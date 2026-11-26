@@ -102,10 +102,10 @@ describe('Placeholder sync (copy-templates.js ↔ uiBundleTemplateUtils.ts)', ()
 });
 
 describe('Windows path length (pack:verify)', () => {
-  it('all template files stay within Windows max allowable path length', function () {
+  it('all template files stay within Windows max allowable path length', ({ skip }) => {
     const templatesRoot = getTemplateRoot();
     if (!templatesRoot) {
-      this.skip();
+      skip();
       return;
     }
 

@@ -59,6 +59,40 @@ describe('ESLint flat config', () => {
     assert.ok(sourceResult.messages.some((message) => message.ruleId === '@typescript-eslint/no-unused-expressions'));
   });
 
+  it('enforces Vitest rules in tests, not in source', async () => {
+    const code = `${header}
+import { expect, it } from 'vitest';
+
+it.only('requires a matcher', () => {
+  expect(true);
+});
+`;
+    const [testResult] = await eslint.lintText(code, { filePath: 'test/eslintConfig.test.ts' });
+    assert.equal(testResult.fatalErrorCount, 0);
+    assert.ok(testResult.messages.some((message) => message.ruleId === 'vitest/no-focused-tests'));
+    assert.ok(testResult.messages.some((message) => message.ruleId === 'vitest/valid-expect'));
+
+    const [sourceResult] = await eslint.lintText(code, { filePath: 'src/index.ts' });
+    assert.equal(sourceResult.fatalErrorCount, 0);
+    assert.ok(!sourceResult.messages.some((message) => message.ruleId?.startsWith('vitest/')));
+  });
+
+  it('allows valid Vitest assertions and Node assertions', async () => {
+    const code = `${header}
+import assert from 'node:assert/strict';
+import { expect, it } from 'vitest';
+
+it('asserts with Vitest', () => {
+  expect(true).toBe(true);
+});
+it('asserts with Node', () => {
+  assert.equal(true, true);
+});
+`;
+    const [result] = await eslint.lintText(code, { filePath: 'test/eslintConfig.test.ts' });
+    assert.deepEqual(result.messages, []);
+  });
+
   it('preserves the Vercel MIT header exemption', async () => {
     const filePath = path.join(root, 'src/service/gitRepoUtils.ts');
     const source = await readFile(filePath, 'utf8');

@@ -26,7 +26,6 @@ import { importGenerator } from '../../src/service/templateService';
 
 chai.use(chaiAsPromised);
 chai.config.truncateThreshold = 100000;
-chai.should();
 
 async function remove(file: string) {
   await fs.promises.rm(file, { force: true, recursive: true });
@@ -198,7 +197,7 @@ describe('TemplateService', () => {
     });
   });
 
-  describe('create custom template', () => {
+  describe('create custom template', { timeout: 20_000 }, () => {
     const TEST_CUSTOM_TEMPLATES_REPO =
       'https://github.com/forcedotcom/salesforcedx-templates/tree/main/test/custom-templates';
     let customTemplatesHome: string;
@@ -291,17 +290,19 @@ describe('TemplateService', () => {
       const templateService = TemplateService.getInstance(process.cwd());
       const localPath = 'this-folder-does-not-exist';
       const customTemplates = localPath;
-      await templateService
-        .create(
-          TemplateType.ApexClass,
-          {
-            template: 'DefaultApexClass',
-            classname: 'LibraryCreateClass',
-            outputdir: path.join('testsoutput', 'customLibraryCreate', 'apexClass')
-          },
-          customTemplates
+      await chai
+        .expect(
+          templateService.create(
+            TemplateType.ApexClass,
+            {
+              template: 'DefaultApexClass',
+              classname: 'LibraryCreateClass',
+              outputdir: path.join('testsoutput', 'customLibraryCreate', 'apexClass')
+            },
+            customTemplates
+          )
         )
-        .should.be.rejectedWith(Error, nls.localize('localCustomTemplateDoNotExist', localPath));
+        .to.be.rejectedWith(Error, nls.localize('localCustomTemplateDoNotExist', localPath));
     });
 
     it('should throw error if cannot retrieve default branch', async () => {
@@ -312,65 +313,73 @@ describe('TemplateService', () => {
       sinon.stub(mockIt, 'getProxyForUrl').returns(undefined);
       const templateService = TemplateService.getInstance(process.cwd());
       const customTemplates = 'https://github.com/forcedotcom/this-repo-does-not-exist';
-      await templateService
-        .create(
-          TemplateType.ApexClass,
-          {
-            template: 'DefaultApexClass',
-            classname: 'LibraryCreateClass',
-            outputdir: path.join('testsoutput', 'customLibraryCreate', 'apexClass')
-          },
-          customTemplates
+      await chai
+        .expect(
+          templateService.create(
+            TemplateType.ApexClass,
+            {
+              template: 'DefaultApexClass',
+              classname: 'LibraryCreateClass',
+              outputdir: path.join('testsoutput', 'customLibraryCreate', 'apexClass')
+            },
+            customTemplates
+          )
         )
-        .should.be.rejectedWith(Error, nls.localize('customTemplatesCannotRetrieveDefaultBranch', customTemplates));
+        .to.be.rejectedWith(Error, nls.localize('customTemplatesCannotRetrieveDefaultBranch', customTemplates));
     });
 
     it('should throw error if repo url is invalid', async () => {
       const templateService = TemplateService.getInstance(process.cwd());
       const customTemplates = 'https://github.com/forcedotcom/salesforcedx-templates/invalid-url';
-      await templateService
-        .create(
-          TemplateType.ApexClass,
-          {
-            template: 'DefaultApexClass',
-            classname: 'LibraryCreateClass',
-            outputdir: path.join('testsoutput', 'customLibraryCreate', 'apexClass')
-          },
-          customTemplates
+      await chai
+        .expect(
+          templateService.create(
+            TemplateType.ApexClass,
+            {
+              template: 'DefaultApexClass',
+              classname: 'LibraryCreateClass',
+              outputdir: path.join('testsoutput', 'customLibraryCreate', 'apexClass')
+            },
+            customTemplates
+          )
         )
-        .should.be.rejectedWith(Error, nls.localize('customTemplatesInvalidRepoUrl', customTemplates));
+        .to.be.rejectedWith(Error, nls.localize('customTemplatesInvalidRepoUrl', customTemplates));
     });
 
     it('should throw error if repo protocol is not https', async () => {
       const templateService = TemplateService.getInstance(process.cwd());
       const customTemplates = TEST_CUSTOM_TEMPLATES_REPO.replace('https', 'http');
-      await templateService
-        .create(
-          TemplateType.ApexClass,
-          {
-            template: 'DefaultApexClass',
-            classname: 'LibraryCreateClass',
-            outputdir: path.join('testsoutput', 'customLibraryCreate', 'apexClass')
-          },
-          customTemplates
+      await chai
+        .expect(
+          templateService.create(
+            TemplateType.ApexClass,
+            {
+              template: 'DefaultApexClass',
+              classname: 'LibraryCreateClass',
+              outputdir: path.join('testsoutput', 'customLibraryCreate', 'apexClass')
+            },
+            customTemplates
+          )
         )
-        .should.be.rejectedWith(Error, nls.localize('customTemplatesShouldUseHttpsProtocol', '"http:"'));
+        .to.be.rejectedWith(Error, nls.localize('customTemplatesShouldUseHttpsProtocol', '"http:"'));
     });
 
     it('should throw error if not a GitHub repo', async () => {
       const templateService = TemplateService.getInstance(process.cwd());
       const customTemplates = TEST_CUSTOM_TEMPLATES_REPO.replace('github.com', 'gitlab.com');
-      await templateService
-        .create(
-          TemplateType.ApexClass,
-          {
-            template: 'DefaultApexClass',
-            classname: 'LibraryCreateClass',
-            outputdir: path.join('testsoutput', 'customLibraryCreate', 'apexClass')
-          },
-          customTemplates
+      await chai
+        .expect(
+          templateService.create(
+            TemplateType.ApexClass,
+            {
+              template: 'DefaultApexClass',
+              classname: 'LibraryCreateClass',
+              outputdir: path.join('testsoutput', 'customLibraryCreate', 'apexClass')
+            },
+            customTemplates
+          )
         )
-        .should.be.rejectedWith(Error, nls.localize('customTemplatesSupportsGitHubOnly', customTemplates));
+        .to.be.rejectedWith(Error, nls.localize('customTemplatesSupportsGitHubOnly', customTemplates));
     });
 
     it('should download the repo if the folder does not exist', async () => {
@@ -410,7 +419,7 @@ describe('TemplateService', () => {
       assert.strictEqual(result, TEST_CUSTOM_TEMPLATES_STORAGE_PATH);
       chai.expect(fs.existsSync(result)).to.be.true;
     });
-  }).timeout(20000);
+  });
 
   describe('create template', () => {
     afterEach(() => {

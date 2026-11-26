@@ -66,7 +66,7 @@ describe('LightningOutGenerator', () => {
   beforeEach(async () => {
     await remove(outputDir);
   });
-  after(async () => {
+  afterAll(async () => {
     await remove(outputDir);
   });
 

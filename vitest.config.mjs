@@ -11,9 +11,12 @@ export default defineConfig({
   test: {
     globals: true,
     include: ['test/**/*.test.ts'],
+    environment: 'node',
     allowOnly: false,
-    testTimeout: 600_000,
-    hookTimeout: 600_000,
+    restoreMocks: true,
+    testTimeout: 600000,
+    hookTimeout: 600000,
+    chaiConfig: { truncateThreshold: 100000 },
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],

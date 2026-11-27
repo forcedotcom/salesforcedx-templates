@@ -1,9 +1,0 @@
-{
-  "extends": "../tsconfig",
-  "compilerOptions": {
-    "rootDir": "../",
-    "types": ["node", "vitest/globals"]
-  },
-  "include": ["./**/*.ts"],
-  "exclude": ["./fixtures/**"]
-}

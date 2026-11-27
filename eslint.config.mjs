@@ -23,7 +23,7 @@ export default defineConfig(
     extends: [typescriptEslint.configs['flat/recommended-type-checked']],
     languageOptions: {
       parserOptions: {
-        projectService: true,
+        project: './tsconfig.eslint.json',
         tsconfigRootDir: import.meta.dirname
       },
       globals: globals.node
@@ -202,6 +202,9 @@ export default defineConfig(
     extends: [vitest.configs.recommended],
     languageOptions: { globals: vitest.environments.env.globals },
     rules: {
+      // The suite uses Vitest's supported Chai-style assertions (`expect(value).to.be.true`);
+      // valid-expect does not recognize those property matchers.
+      'vitest/valid-expect': 'off',
       'vitest/expect-expect': [
         'error',
         {
@@ -215,7 +218,8 @@ export default defineConfig(
             'assertFileExists',
             'assertErrorThrown',
             'assertTemplateNames',
-            'assertTemplatesCopied'
+            'assertTemplatesCopied',
+            'assertBundleDependencies'
           ]
         }
       ],
@@ -231,7 +235,7 @@ export default defineConfig(
           ignoreRestSiblings: true
         }
       ],
-      // Chai property assertions are intentional expressions.
+      // Vitest supports property assertions as intentional expressions.
       '@typescript-eslint/no-unused-expressions': 'off',
       '@typescript-eslint/unbound-method': 'off',
       '@typescript-eslint/require-await': 'off',

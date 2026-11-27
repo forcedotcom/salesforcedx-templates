@@ -4,7 +4,7 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
-import { expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DIR } from '../../src/service/gitRepoUtils';
 import * as os from 'node:os';
 import path from 'path';
@@ -17,6 +17,6 @@ describe('DIR', () => {
     vi.mocked(os.homedir).mockReturnValue(homedir);
     const sfdxStateFolder = '.sfdx';
     const dir = DIR();
-    expect(dir).toEqual(path.join(homedir, sfdxStateFolder));
+    expect(dir).to.eql(path.join(homedir, sfdxStateFolder));
   });
 });

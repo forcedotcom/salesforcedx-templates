@@ -436,17 +436,13 @@ describe('TemplateService', () => {
         throw new Error('error');
       });
       const templateService = TemplateService.getInstance(process.cwd());
-      try {
-        await templateService.create(TemplateType.ApexClass, {
+      expect(() =>
+        templateService.create(TemplateType.ApexClass, {
           template: 'DefaultApexClass',
           classname: 'LibraryCreateClass',
           outputdir: path.join('testsoutput', 'libraryCreate', 'apexClass')
-        });
-        throw new Error('should have thrown an error');
-      } catch (error) {
-        const err = error as Error;
-        expect(err.message).to.equal('error');
-      }
+        })
+      ).toThrow('error');
     });
   });
 

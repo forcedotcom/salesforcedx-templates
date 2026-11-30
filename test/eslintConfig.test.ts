@@ -14,7 +14,11 @@ import { describe, it } from 'vitest';
 const root = path.resolve(__dirname, '..');
 const eslint = new ESLint({
   cwd: root,
-  overrideConfigFile: path.join(root, 'eslint.config.mjs')
+  overrideConfigFile: path.join(root, 'eslint.config.mjs'),
+  // lintText reuses filenames with different contents; CI's immutable TypeScript programs cannot.
+  overrideConfig: {
+    languageOptions: { parserOptions: { disallowAutomaticSingleRunInference: true } }
+  }
 });
 const header = `/*
  * Copyright (c) 2020, salesforce.com, inc.
@@ -64,6 +68,45 @@ describe('ESLint flat config', () => {
       ]?.[0],
       0
     );
+  });
+
+  it('enforces compatible Vitest rules in tests, not in source', async () => {
+    const code = `${header}
+import { expect, it } from 'vitest';
+
+it.only('requires a matcher', () => {
+  expect(true);
+});
+`;
+    const [testResult] = await eslint.lintText(code, { filePath: 'test/eslintConfig.test.ts' });
+    assert.equal(testResult.fatalErrorCount, 0);
+    assert.ok(testResult.messages.some((message) => message.ruleId === 'vitest/no-focused-tests'));
+    assert.equal(
+      (await eslint.calculateConfigForFile(path.join(root, 'test/eslintConfig.test.ts')))?.rules[
+        'vitest/valid-expect'
+      ]?.[0],
+      0
+    );
+
+    const [sourceResult] = await eslint.lintText(code, { filePath: 'src/index.ts' });
+    assert.equal(sourceResult.fatalErrorCount, 0);
+    assert.ok(!sourceResult.messages.some((message) => message.ruleId?.startsWith('vitest/')));
+  });
+
+  it('allows valid Vitest assertions and Node assertions', async () => {
+    const code = `${header}
+import assert from 'node:assert/strict';
+import { expect, it } from 'vitest';
+
+it('asserts with Vitest', () => {
+  expect(true).toBe(true);
+});
+it('asserts with Node', () => {
+  assert.equal(true, true);
+});
+`;
+    const [result] = await eslint.lintText(code, { filePath: 'test/eslintConfig.test.ts' });
+    assert.deepEqual(result.messages, []);
   });
 
   it('preserves the Vercel MIT header exemption', async () => {

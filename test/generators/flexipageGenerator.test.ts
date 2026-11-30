@@ -355,12 +355,7 @@ describe('FlexipageGenerator', () => {
         internal: true
       });
 
-      try {
-        await generator.generate();
-        expect.fail('Should have thrown an error');
-      } catch (error: any) {
-        expect(error.message).to.match(/template.*not found|MissingFlexipageTemplate/i);
-      }
+      await expect(generator.generate()).rejects.toThrow(/template.*not found|MissingFlexipageTemplate/i);
     });
 
     it('should handle subdirectories in custom templates', async () => {

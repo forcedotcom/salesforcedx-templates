@@ -49,6 +49,7 @@
     "@typescript-eslint/eslint-plugin": "^8.72.1",
     "@typescript-eslint/parser": "^8.72.1",
     "@vitest/coverage-v8": "^4.1.12",
+    "@vitest/eslint-plugin": "^1.6.28",
     "commitizen": "^4.3.2",
     "cz-conventional-changelog": "^3.3.0",
     "esbuild": "^0.28.2",
@@ -182,7 +183,8 @@
         "scripts/**/*",
         "package.json",
         "pnpm-lock.yaml",
-        "tsconfig.json"
+        "tsconfig.json",
+        "vitest.config.mjs"
       ],
       "output": []
     },
@@ -206,7 +208,8 @@
       ]
     },
     "compile": {
-      "command": "tsc --build --pretty",
+      "#comment": "Wireit caches compilation; recreate all outputs rather than trusting stale TypeScript incremental metadata.",
+      "command": "tsc --build --force --pretty",
       "clean": "if-file-deleted",
       "files": [
         "src/**/*.ts",

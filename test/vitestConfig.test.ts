@@ -7,6 +7,7 @@
 
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { describe, it } from 'vitest';
 import packageJson from '../package.json';
 
 describe('Vitest configuration', () => {

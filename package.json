@@ -208,7 +208,8 @@
       ]
     },
     "compile": {
-      "command": "tsc --build --pretty",
+      "#comment": "Wireit caches compilation; recreate all outputs rather than trusting stale TypeScript incremental metadata.",
+      "command": "tsc --build --force --pretty",
       "clean": "if-file-deleted",
       "files": [
         "src/**/*.ts",

@@ -171,7 +171,7 @@ export const DETAIL_PLACEHOLDER = '_det_';
 /** Replaced with literal "formatted". */
 export const FORMATTED_PLACEHOLDER = '_fmt_';
 
-/** All placeholder keys; used by tests to assert sync with copy-templates.js */
+/** All placeholder keys; used by tests to assert sync with copy-templates.mjs */
 export const PLACEHOLDER_KEYS = [
   'PACKAGE_DIR_PLACEHOLDER',
   'MAIN_DEFAULT_PLACEHOLDER',

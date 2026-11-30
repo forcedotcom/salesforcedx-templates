@@ -29,6 +29,7 @@
   "devDependencies": {
     "@commitlint/cli": "^17.8.1",
     "@commitlint/config-conventional": "^17.8.1",
+    "@effect/platform-node": "^4.1.7",
     "@salesforce/dev-config": "^4.3.3",
     "@salesforce/dev-scripts": "^14.0.0",
     "@salesforce/prettier-config": "^0.0.4",
@@ -55,6 +56,7 @@
     "chai-as-promised": "^7.1.2",
     "commitizen": "^4.3.2",
     "cz-conventional-changelog": "^3.3.0",
+    "effect": "^4.1.7",
     "esbuild": "^0.28.2",
     "eslint": "^10.12.0",
     "eslint-config-prettier": "^10.1.8",
@@ -134,12 +136,12 @@
       ]
     },
     "precommit:scan-ts": {
-      "command": "node ./scripts/scanTs.js",
+      "command": "node ./scripts/scanTs.mjs",
       "dependencies": [
         "precommit:format"
       ],
       "files": [
-        "scripts/scanTs.js",
+        "scripts/scanTs.mjs",
         "src/**/*.ts",
         "tsconfig.json",
         "package.json",
@@ -195,12 +197,12 @@
       "output": []
     },
     "prepush:verify-bundling": {
-      "command": "node scripts/verify-for-bundling.js",
+      "command": "node scripts/verify-for-bundling.mjs",
       "dependencies": [
         "prepush:test"
       ],
       "files": [
-        "scripts/verify-for-bundling.js",
+        "scripts/verify-for-bundling.mjs",
         "src/templates/**/*",
         "lib/templates/**/*"
       ],
@@ -229,12 +231,12 @@
       ]
     },
     "build:copy-templates": {
-      "command": "node scripts/copy-templates",
+      "command": "node scripts/copy-templates.mjs",
       "dependencies": [
         "compile"
       ],
       "files": [
-        "scripts/copy-templates.js"
+        "scripts/copy-templates.mjs"
       ],
       "output": [
         "src/templates/uiBundles/**",
@@ -247,12 +249,12 @@
       ]
     },
     "build:templates": {
-      "command": "node scripts/build-templates",
+      "command": "node scripts/build-templates.mjs",
       "dependencies": [
         "build:copy-templates"
       ],
       "files": [
-        "scripts/build-templates.js",
+        "scripts/build-templates.mjs",
         "src/templates/**"
       ],
       "output": [

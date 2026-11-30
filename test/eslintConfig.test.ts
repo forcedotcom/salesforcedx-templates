@@ -14,7 +14,11 @@ import { describe, it } from 'vitest';
 const root = path.resolve(__dirname, '..');
 const eslint = new ESLint({
   cwd: root,
-  overrideConfigFile: path.join(root, 'eslint.config.mjs')
+  overrideConfigFile: path.join(root, 'eslint.config.mjs'),
+  // lintText reuses filenames with different contents; CI's immutable TypeScript programs cannot.
+  overrideConfig: {
+    languageOptions: { parserOptions: { disallowAutomaticSingleRunInference: true } }
+  }
 });
 const header = `/*
  * Copyright (c) 2020, salesforce.com, inc.

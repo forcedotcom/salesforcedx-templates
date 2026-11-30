@@ -1,3 +1,12 @@
+## [66.21.4](https://github.com/forcedotcom/salesforcedx-templates/compare/66.21.3...66.21.4) (2026-11-30)
+
+
+### Bug Fixes
+
+* **deps:** update template package.json dependencies ([#980](https://github.com/forcedotcom/salesforcedx-templates/issues/980)) ([a7615da](https://github.com/forcedotcom/salesforcedx-templates/commit/a7615da3de388d0e472edc53633e29d4d232d2e5))
+
+
+
 ## [66.21.3](https://github.com/forcedotcom/salesforcedx-templates/compare/66.21.2...66.21.3) (2026-11-25)
 
 

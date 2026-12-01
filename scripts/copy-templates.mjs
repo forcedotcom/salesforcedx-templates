@@ -243,7 +243,9 @@ const runCommand = Effect.fn('runCommand')(function* (command) {
 
 const lockfileInstallCommand = Effect.gen(function* () {
   const version = (yield* runCommand(
-    ChildProcess.make('npm', ['--version'], { shell: process.platform === 'win32' })
+    process.platform === 'win32'
+      ? ChildProcess.make('npm --version', { shell: true })
+      : ChildProcess.make('npm', ['--version'])
   )).trim();
   const major = Number(version.split('.')[0]);
   const install = ['install', '--package-lock-only', '--ignore-scripts'];
@@ -265,10 +267,9 @@ const generateUiBundleLockFiles = Effect.fn('generateUiBundleLockFiles')(functio
     const rel = path.relative(currDir, dir);
     console.log(`Generating package-lock.json in ${rel}`);
     yield* runCommand(
-      ChildProcess.make(command, args, {
-        cwd: dir,
-        shell: process.platform === 'win32'
-      })
+      process.platform === 'win32'
+        ? ChildProcess.make([command, ...args].join(' '), { cwd: dir, shell: true })
+        : ChildProcess.make(command, args, { cwd: dir })
     ).pipe(Effect.mapError((cause) => new Error(`Failed to generate package-lock.json in ${rel}`, { cause })));
   }
 });

@@ -85,13 +85,15 @@ NodeRuntime.runMain(copyAllTemplates().pipe(Effect.provide(FileSystem.layerNoop(
       assert.doesNotMatch(result.stdout, /Templates copied successfully/);
     });
 
-    it('propagates npm command failures with the exit code and captured output', () => {
-      write(
-        'scripts/copy-failed-command.mjs',
-        `import { NodeRuntime, NodeServices } from '@effect/platform-node';
+    for (const platform of [process.platform, 'win32']) {
+      it(`propagates npm command failures on ${platform} with the exit code and captured output`, () => {
+        write(
+          'scripts/copy-failed-command.mjs',
+          `import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { Effect, FileSystem } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { copyAllTemplates } from './copy-templates.mjs';
+Object.defineProperty(process, 'platform', { value: ${JSON.stringify(platform)} });
 const program = Effect.gen(function* () {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   yield* copyAllTemplates().pipe(
@@ -111,13 +113,14 @@ const program = Effect.gen(function* () {
   );
 });
 NodeRuntime.runMain(program.pipe(Effect.provide(NodeServices.layer)));`
-      );
-      const result = run('copy-failed-command.mjs');
-      assert.strictEqual(result.status, 1);
-      assert.match(result.stdout + result.stderr, /npm failed with exit code 9/);
-      assert.match(result.stdout + result.stderr, /npm-test-failure/);
-      assert.doesNotMatch(result.stdout, /Templates copied successfully/);
-    });
+        );
+        const result = run('copy-failed-command.mjs');
+        assert.strictEqual(result.status, 1);
+        assert.match(result.stdout + result.stderr, /npm(?: --version)? failed with exit code 9/);
+        assert.match(result.stdout + result.stderr, /npm-test-failure/);
+        assert.doesNotMatch(result.stdout, /Templates copied successfully/);
+      });
+    }
 
     it('copies templates and verifies matching directories', () => {
       write('src/templates/nested/config.json', '{"template":true}');

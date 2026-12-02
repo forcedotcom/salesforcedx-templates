@@ -1,29 +1,24 @@
-const { exec } = require('child_process');
-const fs = require('fs');
-const path = require('path');
+import path from 'node:path';
+import { NodeFileSystem, NodeRuntime } from '@effect/platform-node';
+import { Effect, FileSystem } from 'effect';
+import { buildBundle } from './esbuild.config.mjs';
 
-// Run the command
-exec('node ./scripts/esbuild.config.js', (error, stdout, stderr) => {
-  // Combine stdout and stderr to check the entire output
-  const output = `${stdout}\n${stderr}`;
-  if (error) {
-    console.error(stderr);
-    process.exit(1); // Exit with an error code
-  }
-  // Check if the output contains the error string
-  if (output.includes('[require-resolve-not-external]')) {
-    console.error('Error: A dependency that has to be externalized in esbuild process is found. Please resolve it!');
-    process.exit(1); // Exit with an error code
+const testBundle = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const { warnings } = yield* buildBundle;
+  if (warnings.some((warning) => warning.id === 'require-resolve-not-external')) {
+    return yield* Effect.fail(
+      new Error('A dependency that has to be externalized in esbuild process is found. Please resolve it!')
+    );
   }
 
   // Additionally, check the bundled output for problematic require.resolve patterns
   const bundlePath = path.join(process.cwd(), 'dist', 'index.js');
-  if (!fs.existsSync(bundlePath)) {
-    console.error('Error: dist/index.js not found after bundling');
-    process.exit(1);
+  if (!(yield* fs.exists(bundlePath))) {
+    return yield* Effect.fail(new Error('dist/index.js not found after bundling'));
   }
 
-  const bundledCode = fs.readFileSync(bundlePath, 'utf8');
+  const bundledCode = yield* fs.readFileString(bundlePath);
 
   // Look for require.resolve calls to npm packages (not relative/absolute paths)
   // Pattern matches: require.resolve("package-name") or require.resolve("@scope/package/subpath")
@@ -55,10 +50,10 @@ exec('node ./scripts/esbuild.config.js', (error, stdout, stderr) => {
       console.error(`  Line ${issue.line}: ${issue.package}`);
       console.error(`    ${issue.code}`);
     });
-    console.error('\nSolution: Either externalize these packages in esbuild.config.js');
+    console.error('\nSolution: Either externalize these packages in esbuild.config.mjs');
     console.error('or use local file paths instead of require.resolve().');
-    process.exit(1);
+    return yield* Effect.fail(new Error('Bundled code contains require.resolve() calls to npm packages.'));
   }
-
-  process.exit(0); // Exit with success code
 });
+
+NodeRuntime.runMain(testBundle.pipe(Effect.provide(NodeFileSystem.layer)));

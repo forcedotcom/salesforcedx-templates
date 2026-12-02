@@ -94,7 +94,7 @@ jobs:
       - name: Build the project
         run: pnpm build
       - name: check if bundling runs into failures
-        run: node scripts/testEsbuild.js
+        run: node scripts/testEsbuild.mjs
   external-test:
     name: run tests in plugin-templates
     runs-on: 'ubuntu-latest'

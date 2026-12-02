@@ -1,7 +1,7 @@
 # <%- appname %>
 
 Compute app scaffolded by `sf template generate project --template compute --compute-language node`,
-built on the Heroku AppLink Node.js starter (Fastify).
+built on the AppLink Node.js starter (Fastify).
 
 ## Endpoints
 

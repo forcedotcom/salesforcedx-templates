@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ExtlClntAppOauthConfigurablePolicies xmlns="http://soap.sforce.com/2006/04/metadata">
-    <commaSeparatedPermissionSet>sfdcInternalInt__sfdc_salesforce_compute_heroku,sfdcInternalInt__sfdc_herokuintegration,ManageHerokuCompute</commaSeparatedPermissionSet>
     <commaSeparatedProfile>Standard User,System Administrator</commaSeparatedProfile>
     <externalClientApplication><%- appname %></externalClientApplication>
     <ipRelaxationPolicyType>Enforce</ipRelaxationPolicyType>

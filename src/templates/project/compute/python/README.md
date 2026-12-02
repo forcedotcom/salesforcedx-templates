@@ -1,7 +1,7 @@
 # <%- appname %>
 
 Compute app scaffolded by `sf template generate project --template compute --compute-language python`,
-built on the Heroku AppLink Python starter (FastAPI).
+built on the AppLink Python starter (FastAPI).
 
 ## Endpoints
 

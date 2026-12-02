@@ -36,7 +36,6 @@ const DENIED_FILES = [
 
 const EXPECTED_FILES = {
   node: [
-    '.forceignore',
     '.gitignore',
     '.prettierignore',
     '.prettierrc.json',
@@ -57,7 +56,6 @@ const EXPECTED_FILES = {
     path.join('test', 'routes', 'healthcheck.test.js')
   ],
   python: [
-    '.forceignore',
     '.gitignore',
     '.python-version',
     'MyComputeApp.computeApp-meta.xml',
@@ -212,12 +210,23 @@ describe('compute project template', () => {
   });
 
   describe('skill-expected extras', () => {
-    it('ignores build output and dependencies when deploying the app', async () => {
+    it('ignores build output and dependencies from the project .forceignore, not an app-level one', async () => {
       await createCompute({ computeLanguage: 'node' });
-      const ignored = read(appDir, '.forceignore').split('\n');
+      const ignored = read(projectDir, '.forceignore').split('\n');
       ['node_modules/', '.tap/', '.git/', '__pycache__/', 'target/', 'vendor/'].forEach((entry) =>
         expect(ignored).to.include(entry)
       );
+      // Source Deploy/Retrieve ignores a .forceignore that is not at the project root
+      expect(fs.existsSync(path.join(appDir, '.forceignore'))).to.be.false;
+    });
+
+    it('names the node package after the app and leaves out the reference-app author', async () => {
+      await createCompute({ computeLanguage: 'node' });
+      const pkg = JSON.parse(read(appDir, 'package.json')) as Record<string, string>;
+      expect(pkg.name).to.equal('mycomputeapp');
+      expect(pkg.description).to.contain(APP_NAME);
+      expect(pkg).to.not.have.property('author');
+      expect(read(appDir, 'bin', 'invoke.sh').startsWith('#!')).to.be.true;
     });
 
     it('pins Python 3.12', async () => {
@@ -251,9 +260,10 @@ describe('compute project template', () => {
         expect(read(source, 'extlClntAppOauthSettings', `${APP_NAME}_oauth.ecaOauth-meta.xml`)).to.contain(
           'Basic, Api, RefreshToken'
         );
-        expect(read(source, 'extlClntAppOauthPolicies', `${APP_NAME}_oauthPlcy.ecaOauthPlcy-meta.xml`)).to.contain(
-          'ManageHerokuCompute'
-        );
+        // Internal and OrgFarm-only permission sets are not listed; they do not exist in customer orgs
+        const policy = read(source, 'extlClntAppOauthPolicies', `${APP_NAME}_oauthPlcy.ecaOauthPlcy-meta.xml`);
+        expect(policy).to.contain('Standard User,System Administrator');
+        expect(policy).to.not.contain('commaSeparatedPermissionSet');
       });
     });
 

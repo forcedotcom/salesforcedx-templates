@@ -1,7 +1,7 @@
 {
-  "name": "applink-getting-started-nodejs",
+  "name": "<%- appname.toLowerCase() %>",
   "version": "1.0.0",
-  "description": "Heroku AppLink Sample App with Fastify",
+  "description": "<%- appname %> compute app with Fastify",
   "type": "module",
   "main": "src/app.js",
   "directories": {
@@ -17,7 +17,6 @@
     "format:check": "prettier --check \"src/**/*.js\" \"test/**/*.js\" \"*.js\" \"*.json\" \"*.md\""
   },
   "keywords": [],
-  "author": "Heroku DevRel <heroku-dev-advocacy@salesforce.com>",
   "license": "Apache-2.0",
   "engines": {
     "node": ">=20.0.0 <24.0.0"

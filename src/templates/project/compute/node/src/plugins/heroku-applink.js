@@ -63,7 +63,7 @@ export default fp(async function (fastify, _opts) {
    * Parsing is specific to External Service requests that contain additional
    * request context.  Setting parseRequest:false will not parse the request
    * to hydrate Salesforce SDK APIs to request.sdk.  This is required for
-   * requests NOT originating from Heroku External Services such as
+   * requests NOT originating from External Services such as
    * Data Action Target requests.
    *
    * {config: {salesforce: {async: true || customResponseHandlerFunction}}},
@@ -105,7 +105,7 @@ export default fp(async function (fastify, _opts) {
   });
 
   /**
-   * Healthcheck endpoint.  Called by the Heroku AppLink Service Mesh to determine health of app.
+   * Healthcheck endpoint.  Called by the AppLink Service Mesh to determine health of app.
    */
   fastify.get(
     '/healthcheck',

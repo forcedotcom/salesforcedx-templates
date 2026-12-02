@@ -1,6 +1,6 @@
 # <%= projectname %>
 
-This Salesforce DX project contains a starter compute app, built on the Heroku AppLink getting-started app, that you can run locally and deploy to a Salesforce org.
+This Salesforce DX project contains a starter compute app, built on the AppLink getting-started app, that you can run locally and deploy to a Salesforce org.
 
 ## Project Structure
 

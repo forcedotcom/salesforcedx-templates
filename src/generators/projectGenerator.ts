@@ -19,6 +19,17 @@ import { BaseGenerator } from './baseGenerator';
 const GITIGNORE = 'gitignore';
 // Deliberately simple: one @, no whitespace, and no characters that are special in XML
 const CONTACT_EMAIL_PATTERN = /^[^\s@<>&"']+@[^\s@<>&"']+\.[^\s@<>&"']+$/;
+// Source Deploy/Retrieve only reads the .forceignore at the project root, so these build and dependency
+// folders are added there (node_modules/ is already in the shared template)
+const COMPUTE_FORCEIGNORE_ENTRIES = [
+  '',
+  '# Compute app build output and dependencies',
+  '.tap/',
+  '.git/',
+  '__pycache__/',
+  'target/',
+  'vendor/'
+];
 const HUSKY_FOLDER = '.husky';
 const huskyhookarray = ['pre-commit'];
 const vscodearray = ['extensions', 'launch', 'settings'];
@@ -487,11 +498,9 @@ export default class ProjectGenerator extends BaseGenerator<ProjectOptions> {
 
     // validateOptions() guarantees computeLanguage is set for this template
     if (template === 'compute' && computeLanguage) {
-      await this.render(
-        this.templatePath('.forceignore'),
-        this.destinationPath(path.join(this.outputdir, projectname, '.forceignore')),
-        {}
-      );
+      const forceignore = this.destinationPath(path.join(this.outputdir, projectname, '.forceignore'));
+      await this.render(this.templatePath('.forceignore'), forceignore, {});
+      await this._fs.promises.appendFile(forceignore, `${COMPUTE_FORCEIGNORE_ENTRIES.join('\n')}\n`);
       await this.generateComputeApp(
         projectname,
         computeLanguage,

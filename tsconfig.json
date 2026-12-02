@@ -10,9 +10,8 @@
     "transpileOnly": true,
     "experimentalResolver": true,
     "compilerOptions": {
-      "module": "commonjs",
-      "moduleResolution": "node",
-      "ignoreDeprecations": "6.0",
+      "module": "Node16",
+      "moduleResolution": "Node16",
       "rootDir": ".",
       "declaration": false,
       "composite": false

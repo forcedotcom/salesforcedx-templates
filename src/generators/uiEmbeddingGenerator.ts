@@ -7,11 +7,11 @@
 
 import { camelCaseToTitleCase } from '@salesforce/kit';
 import * as path from 'path';
-import { nls } from '../i18n';
-import { CreateUtil } from '../utils';
-import { type UIEmbeddingOptions } from '../utils/types';
-import { isAllowedUIEmbeddingSrcUrl, UI_EMBEDDING_SANDBOX_TOKENS } from '../utils/uiEmbedding';
-import { BaseGenerator } from './baseGenerator';
+import { nls } from '../i18n/index.js';
+import { CreateUtil } from '../utils/index.js';
+import { type UIEmbeddingOptions } from '../utils/types.js';
+import { isAllowedUIEmbeddingSrcUrl, UI_EMBEDDING_SANDBOX_TOKENS } from '../utils/uiEmbedding.js';
+import { BaseGenerator } from './baseGenerator.js';
 
 const VALID_SANDBOX_TOKENS: ReadonlySet<string> = new Set(UI_EMBEDDING_SANDBOX_TOKENS);
 

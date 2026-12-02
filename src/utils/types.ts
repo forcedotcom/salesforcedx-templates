@@ -5,27 +5,27 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import type { LIGHTNING_OUT_ACCESS_MODES } from './lightningOut';
+import type { LIGHTNING_OUT_ACCESS_MODES } from './lightningOut.js';
 import type * as nodeFs from 'node:fs';
-import AnalyticsTemplateGenerator from '../generators/analyticsTemplateGenerator';
-import ApexClassGenerator from '../generators/apexClassGenerator';
-import ApexTriggerGenerator from '../generators/apexTriggerGenerator';
-import { type BaseGenerator } from '../generators/baseGenerator';
-import DigitalExperienceSiteGenerator from '../generators/digitalExperienceSiteGenerator';
-import FlexipageGenerator from '../generators/flexipageGenerator';
-import LightningAppGenerator from '../generators/lightningAppGenerator';
-import LightningComponentGenerator from '../generators/lightningComponentGenerator';
-import LightningEventGenerator from '../generators/lightningEventGenerator';
-import LightningInterfaceGenerator from '../generators/lightningInterfaceGenerator';
-import LightningOutGenerator from '../generators/lightningOutGenerator';
-import LightningTestGenerator from '../generators/lightningTestGenerator';
-import ProjectGenerator from '../generators/projectGenerator';
-import StaticResourceGenerator from '../generators/staticResourceGenerator';
-import UIBundleGenerator from '../generators/uiBundleGenerator';
-import UIEmbeddingGenerator from '../generators/uiEmbeddingGenerator';
-import VisualforceComponentGenerator from '../generators/visualforceComponentGenerator';
-import VisualforcePageGenerator from '../generators/visualforcePageGenerator';
-import { type ProjectTemplate } from './projectTemplates';
+import AnalyticsTemplateGenerator from '../generators/analyticsTemplateGenerator.js';
+import ApexClassGenerator from '../generators/apexClassGenerator.js';
+import ApexTriggerGenerator from '../generators/apexTriggerGenerator.js';
+import { type BaseGenerator } from '../generators/baseGenerator.js';
+import DigitalExperienceSiteGenerator from '../generators/digitalExperienceSiteGenerator.js';
+import FlexipageGenerator from '../generators/flexipageGenerator.js';
+import LightningAppGenerator from '../generators/lightningAppGenerator.js';
+import LightningComponentGenerator from '../generators/lightningComponentGenerator.js';
+import LightningEventGenerator from '../generators/lightningEventGenerator.js';
+import LightningInterfaceGenerator from '../generators/lightningInterfaceGenerator.js';
+import LightningOutGenerator from '../generators/lightningOutGenerator.js';
+import LightningTestGenerator from '../generators/lightningTestGenerator.js';
+import ProjectGenerator from '../generators/projectGenerator.js';
+import StaticResourceGenerator from '../generators/staticResourceGenerator.js';
+import UIBundleGenerator from '../generators/uiBundleGenerator.js';
+import UIEmbeddingGenerator from '../generators/uiEmbeddingGenerator.js';
+import VisualforceComponentGenerator from '../generators/visualforceComponentGenerator.js';
+import VisualforcePageGenerator from '../generators/visualforcePageGenerator.js';
+import { type ProjectTemplate } from './projectTemplates.js';
 
 export type GeneratorClass<TOptions extends TemplateOptions> = new (
   options: TOptions,
@@ -35,13 +35,13 @@ export type GeneratorClass<TOptions extends TemplateOptions> = new (
 
 /**
  * Optional context for generators allowing fs and template path injection.
- * When not provided, defaults to Node's fs and __dirname-based template resolution.
+ * When not provided, defaults to Node's fs and import.meta.dirname-based template resolution.
  * cwd is owned by TemplateService; pass via constructor param.
  */
 export type GeneratorContext = {
   /** Node-fs-compatible object. Defaults to require('node:fs'). Pass memfs for web. */
   readonly fs?: typeof nodeFs;
-  /** Absolute path to built-in templates root. Overrides __dirname-based resolution. */
+  /** Absolute path to built-in templates root. Overrides import.meta.dirname-based resolution. */
   readonly templatesRootPath?: string;
 };
 

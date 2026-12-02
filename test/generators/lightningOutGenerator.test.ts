@@ -8,15 +8,15 @@
 import * as chai from 'chai';
 import * as fs from 'fs';
 import * as path from 'path';
-import { TemplateService, TemplateType } from '../../src';
-import LightningOutGenerator from '../../src/generators/lightningOutGenerator';
-import { getDefaultApiVersion } from '../../src/generators/baseGenerator';
-import { nls } from '../../src/i18n';
+import { TemplateService, TemplateType } from '../../src/index.js';
+import LightningOutGenerator from '../../src/generators/lightningOutGenerator.js';
+import { getDefaultApiVersion } from '../../src/generators/baseGenerator.js';
+import { nls } from '../../src/i18n/index.js';
 import {
   type LightningOutGeneratorOptions,
   type LightningOutGuestOptions,
   type LightningOutOptions
-} from '../../src/utils/types';
+} from '../../src/utils/types.js';
 
 chai.config.truncateThreshold = 100000;
 const { expect } = chai;

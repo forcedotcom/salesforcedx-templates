@@ -6,10 +6,10 @@
  */
 import { camelCaseToTitleCase } from '@salesforce/kit';
 import * as path from 'path';
-import { CreateUtil } from '../utils';
-import { UI_BUNDLES_DIR } from '../utils/constants';
-import { type UIBundleOptions } from '../utils/types';
-import { BaseGenerator } from './baseGenerator';
+import { UI_BUNDLES_DIR } from '../utils/constants.js';
+import { CreateUtil } from '../utils/index.js';
+import { type UIBundleOptions } from '../utils/types.js';
+import { BaseGenerator } from './baseGenerator.js';
 
 export default class UIBundleGenerator extends BaseGenerator<UIBundleOptions> {
   public validateOptions(): void {

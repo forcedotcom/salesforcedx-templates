@@ -9,9 +9,9 @@ import * as chai from 'chai';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as sinon from 'sinon';
-import { TemplateService, TemplateType } from '../../src';
-import FlexipageGenerator from '../../src/generators/flexipageGenerator';
-import { getDefaultApiVersion } from '../../src/generators/baseGenerator';
+import { TemplateService, TemplateType } from '../../src/index.js';
+import FlexipageGenerator from '../../src/generators/flexipageGenerator.js';
+import { getDefaultApiVersion } from '../../src/generators/baseGenerator.js';
 
 chai.config.truncateThreshold = 100000;
 const { expect } = chai;

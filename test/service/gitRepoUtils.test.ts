@@ -6,7 +6,7 @@
  */
 import { type SinonStub, stub } from 'sinon';
 import { expect } from 'chai';
-import { DIR } from '../../src/service/gitRepoUtils';
+import { DIR } from '../../src/service/gitRepoUtils.js';
 import os from 'os';
 import path from 'path';
 

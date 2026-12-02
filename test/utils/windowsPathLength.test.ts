@@ -30,10 +30,9 @@ import {
   COMPONENTS_PLACEHOLDER,
   DETAIL_PLACEHOLDER,
   FORMATTED_PLACEHOLDER
-} from '../../src/utils/uiBundleTemplateUtils';
+} from '../../src/utils/uiBundleTemplateUtils.js';
 
-const copyTemplatesPath = path.join(__dirname, '../../scripts/copy-templates.mjs');
-const { PLACEHOLDERS: copyScriptPlaceholders } = require(copyTemplatesPath);
+const { PLACEHOLDERS: copyScriptPlaceholders } = await import('../../scripts/copy-templates.mjs');
 
 /** Map of placeholder key → value for sync assertion (single source: uiBundleTemplateUtils). */
 const UI_BUNDLE_PLACEHOLDERS: Record<(typeof PLACEHOLDER_KEYS)[number], string> = {

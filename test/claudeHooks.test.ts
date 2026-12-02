@@ -11,7 +11,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync,
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-const repoRoot = path.resolve(__dirname, '..');
+const repoRoot = path.resolve(import.meta.dirname, '..');
 const settings = JSON.parse(readFileSync(path.join(repoRoot, '.claude/settings.json'), 'utf8')) as {
   hooks: Record<string, { matcher?: string; hooks: { command: string; timeout?: number }[] }[]>;
 };

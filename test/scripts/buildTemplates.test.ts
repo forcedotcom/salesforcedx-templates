@@ -11,7 +11,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 
-const buildTemplatesScript = path.resolve(__dirname, '../../scripts/build-templates.mjs');
+const buildTemplatesScript = path.resolve(import.meta.dirname, '../../scripts/build-templates.mjs');
 
 describe('build-templates', () => {
   let root: string;

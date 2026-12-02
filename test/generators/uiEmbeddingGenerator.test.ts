@@ -8,9 +8,9 @@
 import * as chai from 'chai';
 import * as fs from 'fs';
 import * as path from 'path';
-import { TemplateService, TemplateType } from '../../src';
-import UIEmbeddingGenerator from '../../src/generators/uiEmbeddingGenerator';
-import { getDefaultApiVersion } from '../../src/generators/baseGenerator';
+import { TemplateService, TemplateType } from '../../src/index.js';
+import UIEmbeddingGenerator from '../../src/generators/uiEmbeddingGenerator.js';
+import { getDefaultApiVersion } from '../../src/generators/baseGenerator.js';
 
 chai.config.truncateThreshold = 100000;
 const { expect } = chai;

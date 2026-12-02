@@ -5,10 +5,10 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 import * as path from 'path';
-import { nls } from '../i18n';
-import { CreateUtil } from '../utils';
-import { type LightningInterfaceOptions } from '../utils/types';
-import { BaseGenerator } from './baseGenerator';
+import { nls } from '../i18n/index.js';
+import { CreateUtil } from '../utils/index.js';
+import { type LightningInterfaceOptions } from '../utils/types.js';
+import { BaseGenerator } from './baseGenerator.js';
 
 export default class LightningInterfaceGenerator extends BaseGenerator<LightningInterfaceOptions> {
   public validateOptions(): void {

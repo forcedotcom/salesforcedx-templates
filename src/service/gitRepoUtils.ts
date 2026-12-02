@@ -13,12 +13,12 @@ import * as crypto from 'crypto';
 import * as nodeFs from 'fs';
 import got from 'got';
 import { HttpsProxyAgent } from 'hpagent';
-import * as os from 'node:os';
+import os from 'node:os';
 import * as path from 'path';
 import { getProxyForUrl } from 'proxy-from-env';
 import { extract } from 'tar';
 
-import { nls } from '../i18n';
+import { nls } from '../i18n/index.js';
 
 interface RepoInfo {
   username: string;
@@ -50,7 +50,7 @@ export async function getRepoInfo(repoUri: URL): Promise<RepoInfo> {
     // proxy will be empty string if no proxy is set
     const infoResponse = await (
       proxy !== ''
-        ? got(url, {
+        ? got.default(url, {
             agent: {
               https: new HttpsProxyAgent({
                 keepAlive: true,
@@ -62,7 +62,7 @@ export async function getRepoInfo(repoUri: URL): Promise<RepoInfo> {
               })
             }
           })
-        : got(url)
+        : got.default(url)
     ).catch((e) => e);
     if (infoResponse.statusCode !== 200) {
       throw new Error(nls.localize('customTemplatesCannotRetrieveDefaultBranch', repoUri.href));
@@ -120,7 +120,7 @@ export async function loadCustomTemplatesGitRepo(
   await fs.promises.mkdir(customTemplatesPath, { recursive: true });
 
   // Download the repo and extract to the SFDX global state folder
-  const response = await got(`https://codeload.github.com/${username}/${name}/tar.gz/${branch}`);
+  const response = await got.default(`https://codeload.github.com/${username}/${name}/tar.gz/${branch}`);
 
   // Create a temporary file to extract from
   const tempFile = path.join(customTemplatesPath, 'temp.tar.gz');

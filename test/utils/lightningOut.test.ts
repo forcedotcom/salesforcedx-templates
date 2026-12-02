@@ -11,7 +11,7 @@ import {
   originToFileToken,
   checkDeveloperName,
   isValidComponentRef
-} from '../../src/utils/lightningOut';
+} from '../../src/utils/lightningOut.js';
 
 describe('normalizeHostDomains', () => {
   it('lowercases scheme+host and strips the default https port', () => {

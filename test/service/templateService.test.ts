@@ -13,16 +13,16 @@ import got from 'got';
 import os from 'os';
 import path from 'path';
 import sinon from 'sinon';
-import { TemplateService, TemplateType } from '../../src';
-import { nls } from '../../src/i18n';
-import { getStoragePathForCustomTemplates } from '../../src/service/gitRepoUtils';
 import { getProxyForUrl } from 'proxy-from-env';
+import { TemplateService, TemplateType } from '../../src/index.js';
+import { nls } from '../../src/i18n/index.js';
+import { getStoragePathForCustomTemplates } from '../../src/service/gitRepoUtils.js';
 import {
   BaseGenerator,
   setCustomTemplatesRootPathOrGitRepo,
   getDefaultApiVersion
-} from '../../src/generators/baseGenerator';
-import { importGenerator } from '../../src/service/templateService';
+} from '../../src/generators/baseGenerator.js';
+import { importGenerator } from '../../src/service/templateService.js';
 
 chai.use(chaiAsPromised);
 chai.config.truncateThreshold = 100000;

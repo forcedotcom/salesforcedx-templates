@@ -8,8 +8,8 @@
 import * as chai from 'chai';
 import * as path from 'path';
 import * as sinon from 'sinon';
-import UIBundleGenerator from '../../src/generators/uiBundleGenerator';
-import { UI_BUNDLES_DIR } from '../../src/utils/constants';
+import UIBundleGenerator from '../../src/generators/uiBundleGenerator.js';
+import { UI_BUNDLES_DIR } from '../../src/utils/constants.js';
 
 chai.config.truncateThreshold = 100000;
 const { expect } = chai;

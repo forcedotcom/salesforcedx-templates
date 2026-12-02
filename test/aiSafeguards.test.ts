@@ -6,6 +6,9 @@
  */
 
 import { expect } from 'chai';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
 
 const {
   DYNAMIC_GIT_REASON,

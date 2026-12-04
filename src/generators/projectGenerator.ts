@@ -6,7 +6,13 @@
  */
 import * as path from 'path';
 import { CreateUtil } from '../utils';
-import { COMPUTE_LANGUAGES, type ComputeLanguage, PROJECT_TEMPLATES } from '../utils/projectTemplates';
+import {
+  CONTACT_EMAIL_PATTERN,
+  ensureComputeForceignore,
+  writeComputeApp,
+  writeComputeExternalClientApp
+} from '../utils/computeApp';
+import { COMPUTE_LANGUAGES, PROJECT_TEMPLATES } from '../utils/projectTemplates';
 import { type GeneratorContext, type ProjectOptions } from '../utils/types';
 import {
   BUILT_IN_FULL_TEMPLATES,
@@ -17,19 +23,6 @@ import {
 import { BaseGenerator } from './baseGenerator';
 
 const GITIGNORE = 'gitignore';
-// Deliberately simple: one @, no whitespace, and no characters that are special in XML
-const CONTACT_EMAIL_PATTERN = /^[^\s@<>&"']+@[^\s@<>&"']+\.[^\s@<>&"']+$/;
-// Source Deploy/Retrieve only reads the .forceignore at the project root, so these build and dependency
-// folders are added there (node_modules/ is already in the shared template)
-const COMPUTE_FORCEIGNORE_ENTRIES = [
-  '',
-  '# Compute app build output and dependencies',
-  '.tap/',
-  '.git/',
-  '__pycache__/',
-  'target/',
-  'vendor/'
-];
 const HUSKY_FOLDER = '.husky';
 const huskyhookarray = ['pre-commit'];
 const vscodearray = ['extensions', 'launch', 'settings'];
@@ -200,70 +193,6 @@ export default class ProjectGenerator extends BaseGenerator<ProjectOptions> {
         {}
       );
     }
-  }
-
-  /**
-   * Generates the starter compute app under <defaultpackagedir>/main/default/computeApps/<projectname>/.
-   * The project name is also the app name, so it is validated as a DeveloperName in validateOptions().
-   * Files are rendered from compute/<computeLanguage>/ (bundled snapshots, see compute/SOURCE.md).
-   */
-  private async generateComputeApp(projectname: string, language: ComputeLanguage, appDir: string): Promise<void> {
-    const data = { appname: projectname };
-
-    await this.render(
-      this.templatePath('compute', 'computeApp-meta.xml'),
-      this.destinationPath(path.join(appDir, `${projectname}.computeApp-meta.xml`)),
-      data
-    );
-
-    const languageRoot = this.templatePath('compute', language);
-    for (const relativePath of this.listFilesRecursively(languageRoot)) {
-      // npm drops .gitignore files when publishing, so the template is stored without the dot
-      const out = relativePath === GITIGNORE ? `.${GITIGNORE}` : relativePath;
-      const destination = this.destinationPath(path.join(appDir, out));
-      await this.render(path.join(languageRoot, relativePath), destination, data);
-      // bin/ holds helper scripts that are run directly (./bin/invoke.sh), so keep them executable
-      if (relativePath.split(path.sep)[0] === 'bin') {
-        await this._fs.promises.chmod(destination, 0o755);
-      }
-    }
-  }
-
-  /**
-   * Generates the four External Client App metadata files that AppLink callouts need, next to the
-   * computeApps/ folder. The app, its OAuth settings and its policies are all named after the compute app,
-   * which is how the app's api-spec.yaml refers to it (x-sfdc.heroku.authorization.externalClientApp).
-   */
-  private async generateComputeExternalClientApp(
-    appname: string,
-    contactEmail: string,
-    sourceDir: string
-  ): Promise<void> {
-    const data = { appname, contactEmail };
-    const files: [template: string, folder: string, file: string][] = [
-      ['eca.eca-meta.xml', 'externalClientApps', `${appname}.eca-meta.xml`],
-      ['ecaGlblOauth-meta.xml', 'extlClntAppGlobalOauthSets', `${appname}.ecaGlblOauth-meta.xml`],
-      ['ecaOauth-meta.xml', 'extlClntAppOauthSettings', `${appname}_oauth.ecaOauth-meta.xml`],
-      ['ecaOauthPlcy-meta.xml', 'extlClntAppOauthPolicies', `${appname}_oauthPlcy.ecaOauthPlcy-meta.xml`]
-    ];
-    for (const [template, folder, file] of files) {
-      await this.render(
-        this.templatePath('compute', 'eca', template),
-        this.destinationPath(path.join(sourceDir, folder, file)),
-        data
-      );
-    }
-  }
-
-  /** Lists files under root as sorted paths relative to root, descending into subdirectories. */
-  private listFilesRecursively(root: string, relativeDir = ''): string[] {
-    return this._fs
-      .readdirSync(path.join(root, relativeDir), { withFileTypes: true })
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .flatMap((entry) => {
-        const relativePath = path.join(relativeDir, entry.name);
-        return entry.isDirectory() ? this.listFilesRecursively(root, relativePath) : [relativePath];
-      });
   }
 
   public validateOptions(): void {
@@ -500,14 +429,16 @@ export default class ProjectGenerator extends BaseGenerator<ProjectOptions> {
     if (template === 'compute' && computeLanguage) {
       const forceignore = this.destinationPath(path.join(this.outputdir, projectname, '.forceignore'));
       await this.render(this.templatePath('.forceignore'), forceignore, {});
-      await this._fs.promises.appendFile(forceignore, `${COMPUTE_FORCEIGNORE_ENTRIES.join('\n')}\n`);
-      await this.generateComputeApp(
-        projectname,
-        computeLanguage,
-        path.join(...folderlayout, 'computeApps', projectname)
-      );
+      await ensureComputeForceignore(this._fs, forceignore);
+      const host = {
+        fs: this._fs,
+        render: this.render.bind(this),
+        templatePath: this.templatePath.bind(this),
+        destinationPath: this.destinationPath.bind(this)
+      };
+      await writeComputeApp(host, projectname, computeLanguage, path.join(...folderlayout, 'computeApps', projectname));
       if (computeContactEmail) {
-        await this.generateComputeExternalClientApp(projectname, computeContactEmail, path.join(...folderlayout));
+        await writeComputeExternalClientApp(host, projectname, computeContactEmail, path.join(...folderlayout));
       }
     }
 

@@ -8,7 +8,7 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
-import { type ProjectOptions, TemplateService, TemplateType } from '../../src';
+import { type ProjectOptions, TemplateService, TemplateType } from '../../src/index.js';
 
 const OUTPUT_DIR = path.join('testsoutput', 'computeProject');
 const APP_NAME = 'MyComputeApp';

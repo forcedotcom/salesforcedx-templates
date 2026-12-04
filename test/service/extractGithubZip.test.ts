@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { extractGithubZip } from '../../src/service/extractGithubZip';
+import { extractGithubZip } from '../../src/service/extractGithubZip.js';
 
 const zip = (...entries: Zip.ContentEntry[]) =>
   Stream.make(...entries).pipe(Stream.pipeThroughChannel(Zip.encode()), Stream.runCollect, Effect.runPromise);

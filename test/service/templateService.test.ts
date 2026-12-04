@@ -8,20 +8,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import assert from 'node:assert';
 import fs from 'fs';
-import * as githubHttp from '../../src/service/githubHttp';
+import * as githubHttp from '../../src/service/githubHttp.js';
 import os from 'os';
 import path from 'path';
-import { TemplateService, TemplateType } from '../../src';
-import { nls } from '../../src/i18n';
-import { getStoragePathForCustomTemplates } from '../../src/service/gitRepoUtils';
+import { TemplateService, TemplateType } from '../../src/index.js';
+import { nls } from '../../src/i18n/index.js';
+import { getStoragePathForCustomTemplates } from '../../src/service/gitRepoUtils.js';
 import {
   BaseGenerator,
   setCustomTemplatesRootPathOrGitRepo,
   getDefaultApiVersion
-} from '../../src/generators/baseGenerator';
-import { importGenerator } from '../../src/service/templateService';
+} from '../../src/generators/baseGenerator.js';
+import { importGenerator } from '../../src/service/templateService.js';
 
-vi.mock('../../src/service/githubHttp', { spy: true });
+vi.mock('../../src/service/githubHttp.js', { spy: true });
 
 async function remove(file: string) {
   await fs.promises.rm(file, { force: true, recursive: true });

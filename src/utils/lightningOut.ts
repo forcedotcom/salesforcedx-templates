@@ -6,7 +6,7 @@
  */
 
 import { URL } from 'node:url';
-import { nls } from '../i18n';
+import { nls } from '../i18n/index.js';
 
 /**
  * Runtimes supported by a Lightning Out 2.0 app.

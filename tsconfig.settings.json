@@ -1,23 +1,20 @@
 {
-  "extends": "./node_modules/@salesforce/dev-config/tsconfig",
+  "extends": "@tsconfig/node22/tsconfig.json",
   "compilerOptions": {
-    "module": "nodenext",
-    "target": "es6",
-    "lib": ["es6", "dom"],
+    "module": "NodeNext",
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM"],
     "sourceMap": true,
     "declaration": true,
     "rootDir": "./src",
-    "moduleResolution": "nodenext",
-    "types": ["node"],
+    "moduleResolution": "NodeNext",
+    "types": ["node", "vitest/globals"],
     "noImplicitAny": true,
+    "noUnusedLocals": true,
     "outDir": "./lib",
     "preserveConstEnums": true,
     "strict": true,
     "allowSyntheticDefaultImports": true,
-
-    // We can replace the TS generated snippets with require statements
-    // from the tslib dependency, making our code more efficient
-    "importHelpers": true,
     "resolveJsonModule": true
 
     // Commenting composite out since it prevents the debugger from working

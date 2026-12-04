@@ -10,8 +10,9 @@ import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, it } from 'vitest';
-import packageJson from '../../package.json';
+import packageJson from '../../package.json' with { type: 'json' };
 
 describe('compile', () => {
   let root: string;
@@ -33,7 +34,10 @@ describe('compile', () => {
     const compile = (): void => {
       execFileSync(
         process.execPath,
-        [require.resolve('typescript/bin/tsc'), ...packageJson.wireit.compile.command.split(' ').slice(1)],
+        [
+          fileURLToPath(import.meta.resolve('typescript/bin/tsc')),
+          ...packageJson.wireit.compile.command.split(' ').slice(1)
+        ],
         { cwd: root }
       );
     };

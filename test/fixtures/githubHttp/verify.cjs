@@ -13,19 +13,18 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
-const Effect = require('effect/Effect');
-const Stream = require('effect/Stream');
-const Zip = require('effect/encoding/Zip');
-const NodeFileSystem = require('@effect/platform-node/NodeFileSystem');
-const { getGithub, githubHttpLayer } = require('../../../src/service/githubHttp');
-const { extractGithubZip } = require('../../../src/service/extractGithubZip');
-const {
-  getRepoInfo,
-  getStoragePathForCustomTemplates,
-  loadCustomTemplatesGitRepo
-} = require('../../../src/service/gitRepoUtils');
-
 async function main() {
+  const [Effect, Stream, Zip, NodeFileSystem, { getGithub, githubHttpLayer }, { extractGithubZip }, gitRepoUtils] =
+    await Promise.all([
+      import('effect/Effect'),
+      import('effect/Stream'),
+      import('effect/encoding/Zip'),
+      import('@effect/platform-node/NodeFileSystem'),
+      import('../../../lib/service/githubHttp.js'),
+      import('../../../lib/service/extractGithubZip.js'),
+      import('../../../lib/service/gitRepoUtils.js')
+    ]);
+  const { getRepoInfo, getStoragePathForCustomTemplates, loadCustomTemplatesGitRepo } = gitRepoUtils;
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'templates-http-'));
   process.env.HOME = root;
   const archive = Buffer.concat(

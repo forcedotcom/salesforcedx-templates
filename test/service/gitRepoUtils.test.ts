@@ -10,8 +10,8 @@ import {
   getRepoInfo,
   getStoragePathForCustomTemplates,
   loadCustomTemplatesGitRepo
-} from '../../src/service/gitRepoUtils';
-import { nls } from '../../src/i18n';
+} from '../../src/service/gitRepoUtils.js';
+import { nls } from '../../src/i18n/index.js';
 import fs from 'fs';
 import * as os from 'node:os';
 import path from 'path';

@@ -21,9 +21,9 @@ import * as SchemaIssue from 'effect/SchemaIssue';
 import * as nodeFs from 'fs';
 import * as os from 'node:os';
 import * as path from 'path';
-import { nls } from '../i18n';
-import { extractGithubZip } from './extractGithubZip';
-import { getGithub, githubHttpLayer } from './githubHttp';
+import { nls } from '../i18n/index.js';
+import { extractGithubZip } from './extractGithubZip.js';
+import { getGithub, githubHttpLayer } from './githubHttp.js';
 
 class GithubRepoError extends Schema.TaggedError<GithubRepoError>()('GithubRepoError', { message: Schema.String }) {}
 

@@ -199,4 +199,4 @@ const noVerifyDenial = (command) =>
       : undefined;
   }).reason;
 
-module.exports = { NO_VERIFY_REASON, DYNAMIC_GIT_REASON, noVerifyDenial };
+export { NO_VERIFY_REASON, DYNAMIC_GIT_REASON, noVerifyDenial };

@@ -1,3 +1,39 @@
+## [66.21.5](https://github.com/forcedotcom/salesforcedx-templates/compare/66.21.4...66.21.5) (2026-12-01)
+
+
+### Bug Fixes
+
+* **deps-dev:** bump eslint in /src/templates/project ([c840b3d](https://github.com/forcedotcom/salesforcedx-templates/commit/c840b3dbb341907817d8bdecc690cc175bf83d28))
+
+
+
+## [66.21.4](https://github.com/forcedotcom/salesforcedx-templates/compare/66.21.3...66.21.4) (2026-11-30)
+
+
+### Bug Fixes
+
+* **deps:** update template package.json dependencies ([#980](https://github.com/forcedotcom/salesforcedx-templates/issues/980)) ([a7615da](https://github.com/forcedotcom/salesforcedx-templates/commit/a7615da3de388d0e472edc53633e29d4d232d2e5))
+
+
+
+## [66.21.3](https://github.com/forcedotcom/salesforcedx-templates/compare/66.21.2...66.21.3) (2026-11-25)
+
+
+### Bug Fixes
+
+* **deps:** bump generated-template UI bundle dependencies to 13.2.1 - W-25028040 ([#978](https://github.com/forcedotcom/salesforcedx-templates/issues/978)) ([2a45d1c](https://github.com/forcedotcom/salesforcedx-templates/commit/2a45d1cc3b6144686e5b6a9801c0c24cf64c3945))
+
+
+
+## [66.21.2](https://github.com/forcedotcom/salesforcedx-templates/compare/66.21.1...66.21.2) (2026-11-24)
+
+
+### Bug Fixes
+
+* **deps:** bump glob from 10.4.5 to 10.5.0 ([#974](https://github.com/forcedotcom/salesforcedx-templates/issues/974)) ([f56e5f9](https://github.com/forcedotcom/salesforcedx-templates/commit/f56e5f98043749f150d5ad45077b1643155a2994))
+
+
+
 ## [66.21.1](https://github.com/forcedotcom/salesforcedx-templates/compare/66.21.0...66.21.1) (2026-11-22)
 
 

@@ -15,6 +15,7 @@ import * as HttpClient from 'effect/http/HttpClient';
 import type * as HttpClientError from 'effect/http/HttpClientError';
 import * as Layer from 'effect/Layer';
 import * as Option from 'effect/Option';
+import * as Predicate from 'effect/Predicate';
 import * as Result from 'effect/Result';
 import * as Schedule from 'effect/Schedule';
 import * as Schema from 'effect/Schema';
@@ -35,10 +36,16 @@ const transientTransport = Schema.Struct({
   ])
 });
 
-const optionalProxy = (name: string) => Config.String(name).pipe(Config.option, Config.map(Option.getOrUndefined));
+const proxyConfig = (name: string, alias: string) =>
+  Config.String(name).pipe(Config.orElse(() => Config.String(alias)));
+
+// Select raw strings before interpreting URLs; an explicit empty setting stops fallback.
+const httpProxyConfig = proxyConfig('http_proxy', 'HTTP_PROXY').pipe(
+  Config.orElse(() => proxyConfig('all_proxy', 'ALL_PROXY'))
+);
 
 const proxyWithProtocol = (proxy: string | undefined, protocol: 'http' | 'https') =>
-  proxy === undefined || proxy === '' || proxy.includes('://') ? proxy : `${protocol}://${proxy}`;
+  Predicate.isUndefined(proxy) || proxy === '' || proxy.includes('://') ? proxy : `${protocol}://${proxy}`;
 
 class GithubProxyError extends Schema.TaggedError<GithubProxyError>()('GithubProxyError', {
   message: Schema.String,
@@ -46,22 +53,18 @@ class GithubProxyError extends Schema.TaggedError<GithubProxyError>()('GithubPro
 }) {}
 
 const proxyOptions = Config.all({
-  httpLower: optionalProxy('http_proxy'),
-  httpUpper: optionalProxy('HTTP_PROXY'),
-  httpsLower: optionalProxy('https_proxy'),
-  httpsUpper: optionalProxy('HTTPS_PROXY'),
-  allLower: optionalProxy('all_proxy'),
-  allUpper: optionalProxy('ALL_PROXY')
+  httpProxy: httpProxyConfig.pipe(Config.option, Config.map(Option.getOrUndefined)),
+  httpsProxy: proxyConfig('https_proxy', 'HTTPS_PROXY').pipe(
+    Config.orElse(() => httpProxyConfig),
+    Config.option,
+    Config.map(Option.getOrUndefined)
+  )
 }).pipe(
-  Config.map((env) => {
-    const httpProxy = env.httpLower ?? env.httpUpper ?? env.allLower ?? env.allUpper;
-    const httpsProxy = env.httpsLower ?? env.httpsUpper ?? httpProxy;
-    return {
-      httpProxy: proxyWithProtocol(httpProxy, 'http'),
-      // Empty HTTPS settings retain Undici's HTTP fallback, normalized for the HTTPS destination.
-      httpsProxy: proxyWithProtocol(httpsProxy === '' ? httpProxy : httpsProxy, 'https')
-    };
-  })
+  Config.map(({ httpProxy, httpsProxy }) => ({
+    httpProxy: proxyWithProtocol(httpProxy, 'http'),
+    // Empty HTTPS settings retain Undici's HTTP fallback, normalized for the HTTPS destination.
+    httpsProxy: proxyWithProtocol(httpsProxy === '' ? httpProxy : httpsProxy, 'https')
+  }))
 );
 
 export const githubHttpLayer = NodeHttpClient.layerUndiciNoDispatcher.pipe(
@@ -95,7 +98,7 @@ export const getGithub = Effect.fn('GithubHttp.get')(function* (url: string) {
           ({ input, duration, now }: Schedule.Metadata<Duration.Duration, HttpClientError.HttpClientError>) => {
             const retryAfter = input.response?.headers['retry-after'];
             return Effect.succeed(
-              retryAfter === undefined
+              Predicate.isUndefined(retryAfter)
                 ? duration
                 : Headers.parseRetryAfter(retryAfter).pipe(
                     Result.match({
@@ -110,7 +113,8 @@ export const getGithub = Effect.fn('GithubHttp.get')(function* (url: string) {
       while: (error) =>
         (error.reason._tag === 'StatusCodeError' &&
           ([408, 429, 500, 502, 503, 504, 521, 522, 524].includes(error.reason.response.status) ||
-            (error.reason.response.status === 413 && error.reason.response.headers['retry-after'] !== undefined))) ||
+            (error.reason.response.status === 413 &&
+              Predicate.isNotUndefined(error.reason.response.headers['retry-after'])))) ||
         (error.reason._tag === 'TransportError' && Schema.is(transientTransport)(error.reason.cause))
     }),
     (client) => client.get(url, { headers: { 'user-agent': '@salesforce/templates' } })

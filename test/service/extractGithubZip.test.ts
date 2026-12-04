@@ -73,6 +73,13 @@ describe('extractGithubZip', () => {
     await assert.rejects(extract(await zip(Zip.file('repo-main/file', 'ok')), root, '../templates'));
   });
 
+  it('uses undefined for the archive root and rejects an empty selected subtree', async () => {
+    const bytes = await zip(Zip.file('repo-main/file', 'root'));
+    await extract(bytes, root, undefined);
+    assert.equal(await fs.readFile(path.join(root, 'file'), 'utf8'), 'root');
+    await assert.rejects(extract(bytes, path.join(root, 'empty'), ''), { _tag: 'SchemaError' });
+  });
+
   [
     ['templates/', 'templates'],
     ['my%20templates', 'my templates'],

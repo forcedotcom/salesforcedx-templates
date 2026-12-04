@@ -9,6 +9,7 @@ import * as Effect from 'effect/Effect';
 import * as Zip from 'effect/encoding/Zip';
 import * as FileSystem from 'effect/FileSystem';
 import type * as HttpClientError from 'effect/http/HttpClientError';
+import * as Predicate from 'effect/Predicate';
 import * as Schema from 'effect/Schema';
 import * as Stream from 'effect/Stream';
 import * as path from 'node:path';
@@ -34,28 +35,27 @@ class ZipPathError extends Schema.TaggedError<ZipPathError>()('ZipPathError', { 
 export const extractGithubZip = Effect.fn('GithubZip.extract')(function* (
   bytes: Stream.Stream<Uint8Array, HttpClientError.HttpClientError>,
   destination: string,
-  subtree = ''
+  subtree?: string
 ) {
   const fs = yield* FileSystem.FileSystem;
-  const selected =
-    subtree === ''
-      ? undefined
-      : yield* Schema.decodeUnknownEffect(Schema.StringFromUriComponent)(subtree).pipe(
-          // Remove one trailing separator, but leave repeated separators invalid.
-          Effect.map((value) => value.replace(/([^/])\/$/, '$1')),
-          Effect.flatMap(Schema.decodeUnknownEffect(archivePath))
-        );
+  const selected = Predicate.isUndefined(subtree)
+    ? undefined
+    : yield* Schema.decodeUnknownEffect(Schema.StringFromUriComponent)(subtree).pipe(
+        // Remove one trailing separator, but leave repeated separators invalid.
+        Effect.map((value) => value.replace(/([^/])\/$/, '$1')),
+        Effect.flatMap(Schema.decodeUnknownEffect(archivePath))
+      );
   yield* bytes.pipe(
     Stream.pipeThroughChannel(Zip.decode()),
     Stream.runForEach((entry) =>
       Effect.gen(function* () {
         const validated = yield* Schema.decodeUnknownEffect(archivePath)(entry.header.path);
         const relative = validated.replace(/\/$/, '').split('/').slice(1).join('/');
-        if (selected !== undefined && !relative.startsWith(`${selected}/`)) {
+        if (Predicate.isNotUndefined(selected) && !relative.startsWith(`${selected}/`)) {
           yield* entry.body.pipe(Stream.runDrain);
           return;
         }
-        const output = selected === undefined ? relative : relative.slice(selected.length + 1);
+        const output = Predicate.isUndefined(selected) ? relative : relative.slice(selected.length + 1);
         if (output === '') {
           yield* entry.body.pipe(Stream.runDrain);
           return;

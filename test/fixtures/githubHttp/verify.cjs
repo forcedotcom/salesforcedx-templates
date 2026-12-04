@@ -213,14 +213,39 @@ async function main() {
       )
     );
     assert.equal(counts.get('/broken'), 1, 'never replay partial extraction');
-    assert.equal((await getRepoInfo(new URL('https://github.com/fixture/name'))).branch, 'main');
+    assert.deepEqual(await getRepoInfo(new URL('https://github.com/fixture/name')), {
+      username: 'fixture',
+      name: 'name',
+      branch: 'main',
+      filePath: undefined
+    });
     await assert.rejects(getRepoInfo(new URL('https://github.com/fixture/invalid')), /default branch/i);
     await assert.rejects(getRepoInfo(new URL('https://github.com/fixture/bad-json')), /default branch/i);
     const beforeInvalidUrls = forwarded.length + tunnels.length;
-    for (const href of ['http://github.com/fixture/name', 'https://example.com/fixture/name']) {
+    for (const href of [
+      'http://github.com/fixture/name',
+      'https://example.com/fixture/name',
+      'https://github.com/',
+      'https://github.com/fixture',
+      'https://github.com//name',
+      'https://github.com/fixture/',
+      'https://github.com/fixture/name/tree',
+      'https://github.com/fixture/name/tree/',
+      'https://github.com/fixture/name/blob/main',
+      'https://github.com/fixture//tree/main',
+      'https://github.com/fixture/name//main'
+    ]) {
+      await assert.rejects(getRepoInfo(new URL(href)), { _tag: 'GithubRepoError' });
       await assert.rejects(loadCustomTemplatesGitRepo(new URL(href)), { _tag: 'GithubRepoError' });
     }
     assert.equal(forwarded.length + tunnels.length, beforeInvalidUrls);
+
+    for (const suffix of ['/tree/main', '/tree/main/']) {
+      const beforeMetadata = counts.get('/repos/fixture/name');
+      const selected = await loadCustomTemplatesGitRepo(new URL(`https://github.com/fixture/name${suffix}`), true);
+      assert.equal(await fs.readFile(path.join(selected, 'last.txt'), 'utf8'), 'done');
+      assert.equal(counts.get('/repos/fixture/name'), beforeMetadata, 'explicit branch skips metadata');
+    }
 
     const repo = new URL('https://github.com/fixture/name');
     const destination = await loadCustomTemplatesGitRepo(repo);
@@ -255,6 +280,18 @@ async function main() {
 
     clearProxies();
     process.env.https_proxy = 'not a url';
+    // Fallback chooses raw settings, not the first URL that happens to validate.
+    process.env.HTTPS_PROXY = proxyUrl;
+    process.env.ALL_PROXY = proxyUrl;
+    const invalidRepo = new URL('https://github.com/fixture/name/tree/');
+    await assert.rejects(getRepoInfo(invalidRepo), {
+      _tag: 'GithubRepoError',
+      message: `Invalid custom templates repository URL: ${invalidRepo.href}`
+    });
+    await assert.rejects(loadCustomTemplatesGitRepo(invalidRepo), {
+      _tag: 'GithubRepoError',
+      message: `Invalid custom templates repository URL: ${invalidRepo.href}`
+    });
     const cacheOnly = new URL('https://github.com/fixture/cached');
     const beforeInvalidProxy = tunnels.length;
     assert.equal(await loadCustomTemplatesGitRepo(repo), destination);

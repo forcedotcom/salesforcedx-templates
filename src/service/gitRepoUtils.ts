@@ -14,7 +14,10 @@ import * as crypto from 'crypto';
 import * as Effect from 'effect/Effect';
 import * as HttpClientResponse from 'effect/http/HttpClientResponse';
 import * as Layer from 'effect/Layer';
+import * as Predicate from 'effect/Predicate';
 import * as Schema from 'effect/Schema';
+import * as SchemaGetter from 'effect/SchemaGetter';
+import * as SchemaIssue from 'effect/SchemaIssue';
 import * as nodeFs from 'fs';
 import * as os from 'node:os';
 import * as path from 'path';
@@ -26,6 +29,27 @@ class GithubRepoError extends Schema.TaggedError<GithubRepoError>()('GithubRepoE
 
 const defaultBranch = Schema.Struct({ default_branch: Schema.NonEmptyString });
 
+const repoSegments = Schema.Union([
+  Schema.Tuple([Schema.Literal(''), Schema.NonEmptyString, Schema.NonEmptyString]),
+  Schema.TupleWithRest(
+    Schema.Tuple([
+      Schema.Literal(''),
+      Schema.NonEmptyString,
+      Schema.NonEmptyString,
+      Schema.Literal('tree'),
+      Schema.NonEmptyString
+    ]),
+    [Schema.String]
+  )
+]);
+
+const repoInfo = Schema.Struct({
+  username: Schema.NonEmptyString,
+  name: Schema.NonEmptyString,
+  branch: Schema.UndefinedOr(Schema.NonEmptyString),
+  filePath: Schema.UndefinedOr(Schema.NonEmptyString)
+});
+
 const githubRepoUrl = Schema.URL.check(
   Schema.makeFilter((url) =>
     url.protocol === 'https:' ? undefined : nls.localize('customTemplatesShouldUseHttpsProtocol', `"${url.protocol}"`)
@@ -33,6 +57,21 @@ const githubRepoUrl = Schema.URL.check(
   Schema.makeFilter((url) =>
     url.hostname === 'github.com' ? undefined : nls.localize('customTemplatesSupportsGitHubOnly', url.href)
   )
+).pipe(
+  Schema.decodeTo(Schema.Struct({ repoUri: Schema.URL, info: repoInfo }), {
+    decode: SchemaGetter.transformEffect((repoUri) =>
+      Schema.decodeUnknownEffect(repoSegments)(repoUri.pathname.split('/')).pipe(
+        Effect.map(([, username, name, , branch, ...file]) => ({
+          repoUri,
+          info: { username, name, branch, filePath: file.join('/') || undefined }
+        })),
+        Effect.mapError(
+          () => new SchemaIssue.InvalidValue({ message: nls.localize('customTemplatesInvalidRepoUrl', repoUri.href) })
+        )
+      )
+    ),
+    encode: SchemaGetter.transform(({ repoUri }) => repoUri)
+  })
 );
 
 const SFDX_STATE_FOLDER = '.sfdx';
@@ -46,34 +85,32 @@ export const DIR = (): string => path.join(os.homedir(), SFDX_STATE_FOLDER);
  * extract repo info from uri
  * @param repoUri uri to git repo
  */
-const resolveRepoInfo = Effect.fn('Github.resolveRepoInfo')(function* (repoUri: URL) {
-  const [, username, name, t, branch, ...file] = repoUri.pathname.split('/');
-  const filePath = `${file.join('/')}`;
-
+const resolveRepoInfo = Effect.fn('Github.resolveRepoInfo')(function* ({ repoUri, info }: typeof githubRepoUrl.Type) {
   // For repos with no branch information, fetch default branch
-  if (t === undefined) {
+  if (Predicate.isUndefined(info.branch)) {
+    const { username, name } = info;
     return yield* getGithub(`https://api.github.com/repos/${username}/${name}`).pipe(
       Effect.filterOrFail(
         (response) => response.status === 200,
         () => new GithubRepoError({ message: nls.localize('customTemplatesCannotRetrieveDefaultBranch', repoUri.href) })
       ),
       Effect.flatMap(HttpClientResponse.schemaBodyJson(defaultBranch)),
-      Effect.map((info) => ({ username, name, branch: info.default_branch, filePath })),
+      Effect.map(({ default_branch }) => ({ ...info, branch: default_branch })),
       Effect.mapError(
         () => new GithubRepoError({ message: nls.localize('customTemplatesCannotRetrieveDefaultBranch', repoUri.href) })
       )
     );
   }
 
-  if (username && name && branch && t === 'tree') {
-    return { username, name, branch, filePath };
-  } else {
-    return yield* new GithubRepoError({ message: nls.localize('customTemplatesInvalidRepoUrl', repoUri.href) });
-  }
+  return { ...info, branch: info.branch };
 });
 
-export function getRepoInfo(repoUri: URL): Promise<Effect.Success<ReturnType<typeof resolveRepoInfo>>> {
-  return resolveRepoInfo(repoUri).pipe(Effect.scoped, Effect.provide(githubHttpLayer), Effect.runPromise);
+export async function getRepoInfo(repoUri: URL): Promise<Effect.Success<ReturnType<typeof resolveRepoInfo>>> {
+  const repo = await Schema.decodeUnknownEffect(githubRepoUrl)(repoUri).pipe(
+    Effect.mapError((error) => new GithubRepoError({ message: error.message })),
+    Effect.runPromise
+  );
+  return resolveRepoInfo(repo).pipe(Effect.scoped, Effect.provide(githubHttpLayer), Effect.runPromise);
 }
 
 /**
@@ -88,10 +125,10 @@ export function getStoragePathForCustomTemplates(repoUri: URL): string {
   return customTemplatesPath;
 }
 
-const loadRepo = Effect.fn('Github.loadRepo')(function* (repoUri: typeof githubRepoUrl.Type) {
-  const customTemplatesPath = getStoragePathForCustomTemplates(repoUri);
+const loadRepo = Effect.fn('Github.loadRepo')(function* (repo: typeof githubRepoUrl.Type) {
+  const customTemplatesPath = getStoragePathForCustomTemplates(repo.repoUri);
 
-  const { username, name, branch, filePath } = yield* resolveRepoInfo(repoUri);
+  const { username, name, branch, filePath } = yield* resolveRepoInfo(repo);
   yield* extractGithubZip(
     (yield* getGithub(`https://codeload.github.com/${username}/${name}/zip/${branch}`)).stream,
     customTemplatesPath,
@@ -116,7 +153,7 @@ export async function loadCustomTemplatesGitRepo(
     Effect.mapError((error) => new GithubRepoError({ message: error.message })),
     Effect.runPromise
   );
-  const customTemplatesPath = getStoragePathForCustomTemplates(validatedRepoUri);
+  const customTemplatesPath = getStoragePathForCustomTemplates(validatedRepoUri.repoUri);
   // Cache hits must not acquire an HTTP dispatcher or evaluate proxy configuration.
   if (fs.existsSync(customTemplatesPath) && !forceLoadingRemoteRepo) {
     return customTemplatesPath;

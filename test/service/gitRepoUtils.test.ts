@@ -6,7 +6,12 @@
  */
 import { type SinonStub, stub, restore } from 'sinon';
 import { expect } from 'chai';
-import { DIR, getStoragePathForCustomTemplates, loadCustomTemplatesGitRepo } from '../../src/service/gitRepoUtils';
+import {
+  DIR,
+  getRepoInfo,
+  getStoragePathForCustomTemplates,
+  loadCustomTemplatesGitRepo
+} from '../../src/service/gitRepoUtils';
 import { nls } from '../../src/i18n';
 import fs from 'fs';
 import os from 'os';
@@ -32,6 +37,48 @@ describe('DIR', () => {
 
 describe('loadCustomTemplatesGitRepo URL validation', () => {
   afterEach(() => restore());
+
+  for (const pathname of [
+    '/',
+    '/owner',
+    '//repo',
+    '/owner/',
+    '/owner//tree/main',
+    '//repo/tree/main',
+    '/owner/repo/',
+    '/owner/repo/tree',
+    '/owner/repo/tree/',
+    '/owner/repo/blob/main',
+    '/owner/repo//main'
+  ]) {
+    it(`rejects invalid repository path ${pathname} before cache access`, async () => {
+      const repoUri = new URL(`https://github.com${pathname}`);
+      const existsStub = stub(fs, 'existsSync').returns(true);
+      const error = { message: nls.localize('customTemplatesInvalidRepoUrl', repoUri.href), _tag: 'GithubRepoError' };
+      await rejects(getRepoInfo(repoUri), error);
+      for (const force of [false, true]) {
+        await rejects(loadCustomTemplatesGitRepo(repoUri, force, fs), error);
+      }
+      expect(existsStub.called).to.equal(false);
+    });
+  }
+
+  for (const [pathname, branch, filePath] of [
+    ['/owner/repo/tree/main', 'main', undefined],
+    ['/owner/repo/tree/main/', 'main', undefined],
+    ['/owner/repo/tree/main/templates', 'main', 'templates'],
+    ['/owner/repo/tree/feature%2Fone/my%20templates/', 'feature%2Fone', 'my%20templates/'],
+    ['/owner/repo/tree/main/templates//', 'main', 'templates//']
+  ]) {
+    it(`parses ${pathname} without fetching metadata`, async () => {
+      expect(await getRepoInfo(new URL(`https://github.com${pathname}`))).to.deep.equal({
+        username: 'owner',
+        name: 'repo',
+        branch,
+        filePath
+      });
+    });
+  }
 
   for (const href of [
     'http://github.com/owner/repo',

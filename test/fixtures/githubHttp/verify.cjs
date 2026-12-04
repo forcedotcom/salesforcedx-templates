@@ -279,10 +279,11 @@ async function main() {
     }
 
     clearProxies();
-    process.env.https_proxy = 'not a url';
     // Fallback chooses raw settings, not the first URL that happens to validate.
     process.env.HTTPS_PROXY = proxyUrl;
     process.env.ALL_PROXY = proxyUrl;
+    // Windows aliases environment keys case-insensitively: assign the malformed value last.
+    process.env.https_proxy = 'not a url';
     const invalidRepo = new URL('https://github.com/fixture/name/tree/');
     await assert.rejects(getRepoInfo(invalidRepo), {
       _tag: 'GithubRepoError',
@@ -332,7 +333,9 @@ async function main() {
     for (const env of [
       { HTTP_PROXY: schemeLessHttp },
       { ALL_PROXY: schemeLessHttp },
-      { http_proxy: schemeLessHttp, HTTP_PROXY: 'http://127.0.0.1:1' }
+      ...(process.platform === 'win32'
+        ? [{ HTTP_PROXY: 'http://127.0.0.1:1', http_proxy: schemeLessHttp }]
+        : [{ http_proxy: schemeLessHttp, HTTP_PROXY: 'http://127.0.0.1:1' }])
     ]) {
       clearProxies();
       Object.assign(process.env, env);
@@ -346,11 +349,20 @@ async function main() {
     // Each call creates a new scoped dispatcher; inherited machine proxy settings are cleared.
     for (const env of [
       { ALL_PROXY: proxyUrl },
-      { all_proxy: proxyUrl, ALL_PROXY: 'http://127.0.0.1:1' },
-      { https_proxy: proxyUrl, HTTPS_PROXY: 'http://127.0.0.1:1', ALL_PROXY: 'http://127.0.0.1:1' },
       { http_proxy: proxyUrl, ALL_PROXY: 'http://127.0.0.1:1' },
-      { http_proxy: proxyUrl, https_proxy: '', HTTPS_PROXY: 'http://127.0.0.1:1' },
-      { ALL_PROXY: proxyUrl, no_proxy: '', NO_PROXY: '*' }
+      // POSIX preserves distinct case variants; Windows uses the last assignment for either spelling.
+      ...(process.platform === 'win32'
+        ? [
+            { ALL_PROXY: 'http://127.0.0.1:1', all_proxy: proxyUrl },
+            { HTTPS_PROXY: 'http://127.0.0.1:1', https_proxy: proxyUrl, ALL_PROXY: 'http://127.0.0.1:1' },
+            { ALL_PROXY: proxyUrl, NO_PROXY: '*', no_proxy: '' }
+          ]
+        : [
+            { all_proxy: proxyUrl, ALL_PROXY: 'http://127.0.0.1:1' },
+            { https_proxy: proxyUrl, HTTPS_PROXY: 'http://127.0.0.1:1', ALL_PROXY: 'http://127.0.0.1:1' },
+            { http_proxy: proxyUrl, https_proxy: '', HTTPS_PROXY: 'http://127.0.0.1:1' },
+            { ALL_PROXY: proxyUrl, no_proxy: '', NO_PROXY: '*' }
+          ])
     ]) {
       clearProxies();
       Object.assign(process.env, env);
@@ -359,8 +371,15 @@ async function main() {
       assert.equal(tunnels.length, before + 1, JSON.stringify(env));
     }
     for (const env of [
-      { all_proxy: '', ALL_PROXY: 'http://127.0.0.1:1' },
-      { http_proxy: '', HTTP_PROXY: 'http://127.0.0.1:1', ALL_PROXY: 'http://127.0.0.1:1' },
+      ...(process.platform === 'win32'
+        ? [
+            { ALL_PROXY: 'http://127.0.0.1:1', all_proxy: '' },
+            { HTTP_PROXY: 'http://127.0.0.1:1', http_proxy: '', ALL_PROXY: 'http://127.0.0.1:1' }
+          ]
+        : [
+            { all_proxy: '', ALL_PROXY: 'http://127.0.0.1:1' },
+            { http_proxy: '', HTTP_PROXY: 'http://127.0.0.1:1', ALL_PROXY: 'http://127.0.0.1:1' }
+          ]),
       { ALL_PROXY: proxyUrl, no_proxy: '127.0.0.1' },
       { ALL_PROXY: proxyUrl, NO_PROXY: '127.0.0.1' }
     ]) {

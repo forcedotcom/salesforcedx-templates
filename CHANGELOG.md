@@ -1,3 +1,19 @@
+# [66.22.0](https://github.com/forcedotcom/salesforcedx-templates/compare/66.21.5...66.22.0) (2026-12-04)
+
+
+### Bug Fixes
+
+* let the compute node starter pass npm test without full coverage @W-24366431@ ([bd51bb2](https://github.com/forcedotcom/salesforcedx-templates/commit/bd51bb20d30073b20900a755748a8124795544d9))
+* use the root .forceignore and drop reference-app branding @W-24366431@ ([c0d8b70](https://github.com/forcedotcom/salesforcedx-templates/commit/c0d8b70deaa970d16ca25a4215ae04f6da8e8839))
+
+
+### Features
+
+* add compute project template (node, python) @W-24366431@ ([458259a](https://github.com/forcedotcom/salesforcedx-templates/commit/458259a090f3f8849b142e5c6679e239b8f27e95))
+* generate the files the compute skill expects for compute apps @W-24366431@ ([128f280](https://github.com/forcedotcom/salesforcedx-templates/commit/128f280db6439f77c44b41bef8c40222ff78a07c))
+
+
+
 ## [66.21.5](https://github.com/forcedotcom/salesforcedx-templates/compare/66.21.4...66.21.5) (2026-12-01)
 
 

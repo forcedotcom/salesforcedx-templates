@@ -9,14 +9,13 @@ import chai from 'chai';
 import assert from 'node:assert';
 import chaiAsPromised from 'chai-as-promised';
 import fs from 'fs';
-import got from 'got';
+import * as githubHttp from '../../src/service/githubHttp';
 import os from 'os';
 import path from 'path';
 import sinon from 'sinon';
 import { TemplateService, TemplateType } from '../../src';
 import { nls } from '../../src/i18n';
 import { getStoragePathForCustomTemplates } from '../../src/service/gitRepoUtils';
-import { getProxyForUrl } from 'proxy-from-env';
 import {
   BaseGenerator,
   setCustomTemplatesRootPathOrGitRepo,
@@ -305,11 +304,6 @@ describe('TemplateService', () => {
     });
 
     it('should throw error if cannot retrieve default branch', async () => {
-      const mockIt = {
-        getProxyForUrl
-      };
-      // @ts-expect-error - function signature is not compatible with sinon stub
-      sinon.stub(mockIt, 'getProxyForUrl').returns(undefined);
       const templateService = TemplateService.getInstance(process.cwd());
       const customTemplates = 'https://github.com/forcedotcom/this-repo-does-not-exist';
       await templateService
@@ -386,7 +380,7 @@ describe('TemplateService', () => {
 
     it('should not download the repo if the folder already exists', async () => {
       sinon.stub(fs, 'existsSync').returns(true);
-      const gotStub = sinon.spy(got);
+      const githubRequest = sinon.spy(githubHttp, 'getGithub');
 
       await remove(TEST_CUSTOM_TEMPLATES_STORAGE_PATH);
       fs.mkdirSync(TEST_CUSTOM_TEMPLATES_STORAGE_PATH, { recursive: true });
@@ -394,10 +388,11 @@ describe('TemplateService', () => {
 
       await setCustomTemplatesRootPathOrGitRepo(customTemplates);
 
-      sinon.assert.notCalled(gotStub);
+      sinon.assert.notCalled(githubRequest);
     });
 
     it('should download the repo if the folder already exists, but forcing a redownload', async () => {
+      const githubRequest = sinon.spy(githubHttp, 'getGithub');
       sinon.stub(fs, 'existsSync').returns(true);
       await remove(TEST_CUSTOM_TEMPLATES_STORAGE_PATH);
       fs.mkdirSync(TEST_CUSTOM_TEMPLATES_STORAGE_PATH, { recursive: true });
@@ -405,6 +400,7 @@ describe('TemplateService', () => {
 
       const forceLoadingRemoteRepo = true;
       const result = await setCustomTemplatesRootPathOrGitRepo(customTemplates, forceLoadingRemoteRepo);
+      sinon.assert.calledWith(githubRequest, 'https://codeload.github.com/forcedotcom/salesforcedx-templates/zip/main');
 
       // Verify that the function returns a path and the folder exists
       assert.strictEqual(result, TEST_CUSTOM_TEMPLATES_STORAGE_PATH);

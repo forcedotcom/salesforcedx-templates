@@ -9,23 +9,22 @@
  * See https://github.com/vercel/next.js for more information
  */
 
+import * as NodeFileSystem from '@effect/platform-node/NodeFileSystem';
 import * as crypto from 'crypto';
+import * as Effect from 'effect/Effect';
+import * as HttpClientResponse from 'effect/http/HttpClientResponse';
+import * as Layer from 'effect/Layer';
+import * as Schema from 'effect/Schema';
 import * as nodeFs from 'fs';
-import got from 'got';
-import { HttpsProxyAgent } from 'hpagent';
 import * as os from 'node:os';
 import * as path from 'path';
-import { getProxyForUrl } from 'proxy-from-env';
-import { extract } from 'tar';
-
 import { nls } from '../i18n';
+import { extractGithubZip } from './extractGithubZip';
+import { getGithub, githubHttpLayer } from './githubHttp';
 
-interface RepoInfo {
-  username: string;
-  name: string;
-  branch: string;
-  filePath: string;
-}
+class GithubRepoError extends Schema.TaggedError<GithubRepoError>()('GithubRepoError', { message: Schema.String }) {}
+
+const defaultBranch = Schema.Struct({ default_branch: Schema.NonEmptyString });
 
 const SFDX_STATE_FOLDER = '.sfdx';
 
@@ -38,44 +37,34 @@ export const DIR = (): string => path.join(os.homedir(), SFDX_STATE_FOLDER);
  * extract repo info from uri
  * @param repoUri uri to git repo
  */
-export async function getRepoInfo(repoUri: URL): Promise<RepoInfo> {
+const resolveRepoInfo = Effect.fn('Github.resolveRepoInfo')(function* (repoUri: URL) {
   const [, username, name, t, branch, ...file] = repoUri.pathname.split('/');
   const filePath = `${file.join('/')}`;
 
   // For repos with no branch information, fetch default branch
   if (t === undefined) {
-    const url = `https://api.github.com/repos/${username}/${name}`;
-    const proxy = getProxyForUrl(url);
-
-    // proxy will be empty string if no proxy is set
-    const infoResponse = await (
-      proxy !== ''
-        ? got(url, {
-            agent: {
-              https: new HttpsProxyAgent({
-                keepAlive: true,
-                keepAliveMsecs: 1000,
-                maxSockets: 256,
-                maxFreeSockets: 256,
-                scheduling: 'lifo',
-                proxy
-              })
-            }
-          })
-        : got(url)
-    ).catch((e) => e);
-    if (infoResponse.statusCode !== 200) {
-      throw new Error(nls.localize('customTemplatesCannotRetrieveDefaultBranch', repoUri.href));
-    }
-    const info = JSON.parse(infoResponse.body);
-    return { username, name, branch: info['default_branch'], filePath };
+    return yield* getGithub(`https://api.github.com/repos/${username}/${name}`).pipe(
+      Effect.filterOrFail(
+        (response) => response.status === 200,
+        () => new GithubRepoError({ message: nls.localize('customTemplatesCannotRetrieveDefaultBranch', repoUri.href) })
+      ),
+      Effect.flatMap(HttpClientResponse.schemaBodyJson(defaultBranch)),
+      Effect.map((info) => ({ username, name, branch: info.default_branch, filePath })),
+      Effect.mapError(
+        () => new GithubRepoError({ message: nls.localize('customTemplatesCannotRetrieveDefaultBranch', repoUri.href) })
+      )
+    );
   }
 
   if (username && name && branch && t === 'tree') {
     return { username, name, branch, filePath };
   } else {
-    throw new Error(nls.localize('customTemplatesInvalidRepoUrl', repoUri.href));
+    return yield* new GithubRepoError({ message: nls.localize('customTemplatesInvalidRepoUrl', repoUri.href) });
   }
+});
+
+export function getRepoInfo(repoUri: URL): Promise<Effect.Success<ReturnType<typeof resolveRepoInfo>>> {
+  return resolveRepoInfo(repoUri).pipe(Effect.scoped, Effect.provide(githubHttpLayer), Effect.runPromise);
 }
 
 /**
@@ -97,11 +86,11 @@ export function getStoragePathForCustomTemplates(repoUri: URL): string {
  * @param fs node-fs-compatible object, defaults to node:fs
  * @returns path to the local storage location of the repo
  */
-export async function loadCustomTemplatesGitRepo(
+const loadRepo = Effect.fn('Github.loadRepo')(function* (
   repoUri: URL,
   forceLoadingRemoteRepo = false,
   fs: typeof nodeFs = nodeFs
-): Promise<string> {
+) {
   const customTemplatesPath = getStoragePathForCustomTemplates(repoUri);
   // Do not load the remote repo if already the repo is already downloaded.
   if (fs.existsSync(customTemplatesPath) && !forceLoadingRemoteRepo) {
@@ -109,33 +98,31 @@ export async function loadCustomTemplatesGitRepo(
   }
 
   if (repoUri.protocol !== 'https:') {
-    throw new Error(nls.localize('customTemplatesShouldUseHttpsProtocol', `"${repoUri.protocol}"`));
+    return yield* new GithubRepoError({
+      message: nls.localize('customTemplatesShouldUseHttpsProtocol', `"${repoUri.protocol}"`)
+    });
   }
   if (repoUri.hostname !== 'github.com') {
-    throw new Error(nls.localize('customTemplatesSupportsGitHubOnly', repoUri.href));
+    return yield* new GithubRepoError({ message: nls.localize('customTemplatesSupportsGitHubOnly', repoUri.href) });
   }
 
-  const { username, name, branch, filePath } = await getRepoInfo(repoUri);
-
-  await fs.promises.mkdir(customTemplatesPath, { recursive: true });
-
-  // Download the repo and extract to the SFDX global state folder
-  const response = await got(`https://codeload.github.com/${username}/${name}/tar.gz/${branch}`);
-
-  // Create a temporary file to extract from
-  const tempFile = path.join(customTemplatesPath, 'temp.tar.gz');
-  await fs.promises.writeFile(tempFile, new Uint8Array(response.rawBody));
-
-  try {
-    await extract({
-      cwd: customTemplatesPath,
-      strip: filePath ? filePath.split('/').length + 1 : 1,
-      file: tempFile
-    });
-  } finally {
-    // Clean up the temporary file
-    await fs.promises.unlink(tempFile).catch(() => {});
-  }
-
+  const { username, name, branch, filePath } = yield* resolveRepoInfo(repoUri);
+  yield* extractGithubZip(
+    (yield* getGithub(`https://codeload.github.com/${username}/${name}/zip/${branch}`)).stream,
+    customTemplatesPath,
+    filePath
+  );
   return customTemplatesPath;
+});
+
+export function loadCustomTemplatesGitRepo(
+  repoUri: URL,
+  forceLoadingRemoteRepo = false,
+  fs: typeof nodeFs = nodeFs
+): Promise<string> {
+  return loadRepo(repoUri, forceLoadingRemoteRepo, fs).pipe(
+    Effect.scoped,
+    Effect.provide(Layer.mergeAll(githubHttpLayer, NodeFileSystem.layer)),
+    Effect.runPromise
+  );
 }

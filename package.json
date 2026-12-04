@@ -17,19 +17,16 @@
     "/messages"
   ],
   "dependencies": {
+    "@effect/platform-node": "4.2.0",
     "@salesforce/kit": "^4.0.10",
+    "effect": "4.2.0",
     "ejs": "^3.1.10",
-    "got": "^11.8.6",
-    "hpagent": "^1.2.0",
     "mime-types": "^3.0.2",
-    "proxy-from-env": "^1.1.0",
-    "tar": "^7.5.23",
     "tslib": "^2.9.1"
   },
   "devDependencies": {
     "@commitlint/cli": "^17.8.1",
     "@commitlint/config-conventional": "^17.8.1",
-    "@effect/platform-node": "^4.1.7",
     "@salesforce/dev-config": "^4.3.3",
     "@salesforce/dev-scripts": "^14.0.0",
     "@salesforce/prettier-config": "^0.0.4",
@@ -48,7 +45,6 @@
     "@types/mime-types": "^3.0.1",
     "@types/mocha": "^10.0.10",
     "@types/node": "^22",
-    "@types/proxy-from-env": "^1.0.4",
     "@types/sinon": "^10.0.20",
     "@typescript-eslint/eslint-plugin": "^8.72.1",
     "@typescript-eslint/parser": "^8.72.1",
@@ -56,7 +52,6 @@
     "chai-as-promised": "^7.1.2",
     "commitizen": "^4.3.2",
     "cz-conventional-changelog": "^3.3.0",
-    "effect": "^4.1.7",
     "esbuild": "^0.28.2",
     "eslint": "^10.12.0",
     "eslint-config-prettier": "^10.1.8",
@@ -84,7 +79,7 @@
     "globals": "^17.14.0"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.19.0"
   },
   "scripts": {
     "build": "wireit",

@@ -1,0 +1,102 @@
+/*
+ * Copyright (c) 2026, salesforce.com, inc.
+ * All rights reserved.
+ * Licensed under the BSD 3-Clause license.
+ * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
+ */
+import * as NodeHttpClient from '@effect/platform-node/NodeHttpClient';
+import * as Undici from '@effect/platform-node/Undici';
+import * as Config from 'effect/Config';
+import * as ConfigProvider from 'effect/ConfigProvider';
+import * as Duration from 'effect/Duration';
+import * as Effect from 'effect/Effect';
+import * as Headers from 'effect/http/Headers';
+import * as HttpClient from 'effect/http/HttpClient';
+import type * as HttpClientError from 'effect/http/HttpClientError';
+import * as Layer from 'effect/Layer';
+import * as Option from 'effect/Option';
+import * as Result from 'effect/Result';
+import * as Schedule from 'effect/Schedule';
+import * as Schema from 'effect/Schema';
+
+const transientTransport = Schema.Struct({
+  code: Schema.Literals([
+    'ETIMEDOUT',
+    'ECONNRESET',
+    'EADDRINUSE',
+    'ECONNREFUSED',
+    'EPIPE',
+    'ENOTFOUND',
+    'ENETUNREACH',
+    'EAI_AGAIN',
+    'UND_ERR_CONNECT_TIMEOUT',
+    'UND_ERR_HEADERS_TIMEOUT',
+    'UND_ERR_SOCKET'
+  ])
+});
+
+const optionalProxy = (name: string) => Config.String(name).pipe(Config.option, Config.map(Option.getOrUndefined));
+
+const proxyOptions = Config.all({
+  httpLower: optionalProxy('http_proxy'),
+  httpUpper: optionalProxy('HTTP_PROXY'),
+  httpsLower: optionalProxy('https_proxy'),
+  httpsUpper: optionalProxy('HTTPS_PROXY'),
+  allLower: optionalProxy('all_proxy'),
+  allUpper: optionalProxy('ALL_PROXY')
+}).pipe(
+  Config.map((env) => {
+    const httpProxy = env.httpLower ?? env.httpUpper;
+    const httpsProxy = env.httpsLower ?? env.httpsUpper;
+    const allProxy = env.allLower ?? env.allUpper;
+    return { httpProxy: httpProxy ?? allProxy, httpsProxy: httpsProxy ?? httpProxy ?? allProxy };
+  })
+);
+
+export const githubHttpLayer = NodeHttpClient.layerUndiciNoDispatcher.pipe(
+  Layer.provide(
+    Layer.effect(
+      NodeHttpClient.Dispatcher,
+      Effect.acquireRelease(
+        Effect.suspend(() => proxyOptions.parse(ConfigProvider.fromEnv({ preserveEmptyStrings: true }))).pipe(
+          Effect.map((options) => new Undici.EnvHttpProxyAgent(options))
+        ),
+        (dispatcher) => Effect.promise(() => dispatcher.destroy())
+      )
+    )
+  )
+);
+
+// Retry only the GET request/header phase, never body consumption or filesystem writes.
+export const getGithub = Effect.fn('GithubHttp.get')(function* (url: string) {
+  return yield* (yield* HttpClient.HttpClient).pipe(
+    HttpClient.followRedirects(10),
+    HttpClient.filterStatusOk,
+    HttpClient.retry({
+      times: 2,
+      schedule: Schedule.exponential(Duration.seconds(1)).pipe(
+        Schedule.modifyDelay(
+          ({ input, duration, now }: Schedule.Metadata<Duration.Duration, HttpClientError.HttpClientError>) => {
+            const retryAfter = input.response?.headers['retry-after'];
+            return Effect.succeed(
+              retryAfter === undefined
+                ? duration
+                : Headers.parseRetryAfter(retryAfter).pipe(
+                    Result.match({
+                      onFailure: () => duration,
+                      onSuccess: (value) => Duration.max(duration, Headers.retryAfterDelay(value, now))
+                    })
+                  )
+            );
+          }
+        )
+      ),
+      while: (error) =>
+        (error.reason._tag === 'StatusCodeError' &&
+          ([408, 429, 500, 502, 503, 504, 521, 522, 524].includes(error.reason.response.status) ||
+            (error.reason.response.status === 413 && error.reason.response.headers['retry-after'] !== undefined))) ||
+        (error.reason._tag === 'TransportError' && Schema.is(transientTransport)(error.reason.cause))
+    }),
+    (client) => client.get(url, { headers: { 'user-agent': '@salesforce/templates' } })
+  );
+});

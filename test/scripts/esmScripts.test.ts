@@ -9,6 +9,7 @@ import * as assert from 'node:assert';
 import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { afterEach, beforeEach, describe, it } from 'vitest';
 
 const repoRoot = path.resolve(__dirname, '../..');
 const scripts = [

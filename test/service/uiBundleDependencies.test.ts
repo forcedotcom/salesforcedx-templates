@@ -9,8 +9,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { readFile, rm } from 'node:fs/promises';
 import * as path from 'node:path';
 import { satisfies } from 'semver';
-import { TemplateService, TemplateType } from '../../src';
-import { BUILT_IN_FULL_TEMPLATES } from '../../src/utils/uiBundleTemplateUtils';
+import { TemplateService, TemplateType } from '../../src/index.js';
+import { BUILT_IN_FULL_TEMPLATES } from '../../src/utils/uiBundleTemplateUtils.js';
 
 function assertDependencyVersion(version: string, range: string) {
   expect(satisfies(version, range), `${version} satisfies ${range}`).to.equal(true);

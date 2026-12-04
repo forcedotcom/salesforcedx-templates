@@ -11,15 +11,15 @@ import fs from 'fs';
 import got from 'got';
 import os from 'os';
 import path from 'path';
-import { TemplateService, TemplateType } from '../../src';
-import { nls } from '../../src/i18n';
-import { getStoragePathForCustomTemplates } from '../../src/service/gitRepoUtils';
+import { TemplateService, TemplateType } from '../../src/index.js';
+import { nls } from '../../src/i18n/index.js';
+import { getStoragePathForCustomTemplates } from '../../src/service/gitRepoUtils.js';
 import {
   BaseGenerator,
   setCustomTemplatesRootPathOrGitRepo,
   getDefaultApiVersion
-} from '../../src/generators/baseGenerator';
-import { importGenerator } from '../../src/service/templateService';
+} from '../../src/generators/baseGenerator.js';
+import { importGenerator } from '../../src/service/templateService.js';
 
 vi.mock('got', { spy: true });
 
@@ -201,7 +201,7 @@ describe('TemplateService', () => {
       customTemplatesHome = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'custom-templates-home-'));
       vi.spyOn(os, 'homedir').mockReturnValue(customTemplatesHome);
       TEST_CUSTOM_TEMPLATES_STORAGE_PATH = getStoragePathForCustomTemplates(new URL(TEST_CUSTOM_TEMPLATES_REPO));
-      vi.mocked(got).mockClear();
+      vi.mocked(got.default).mockClear();
       await remove(path.join('testsoutput', 'customLibraryCreate', 'apexclass'));
     });
     afterEach(async () => {

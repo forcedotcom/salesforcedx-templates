@@ -5,7 +5,7 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 import { describe, expect, it, vi } from 'vitest';
-import { DIR } from '../../src/service/gitRepoUtils';
+import { DIR } from '../../src/service/gitRepoUtils.js';
 import * as os from 'node:os';
 import path from 'path';
 

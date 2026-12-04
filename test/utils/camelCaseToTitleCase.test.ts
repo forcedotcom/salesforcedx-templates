@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { camelCaseToTitleCase } from '../../src/utils/camelCaseToTitleCase';
+import { camelCaseToTitleCase } from '../../src/utils/camelCaseToTitleCase.js';
 
 describe('camelCaseToTitleCase', () => {
   it.each([

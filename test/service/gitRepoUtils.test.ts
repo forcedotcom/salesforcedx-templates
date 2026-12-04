@@ -4,8 +4,7 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
-import { type SinonStub, stub, restore } from 'sinon';
-import { expect } from 'chai';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DIR,
   getRepoInfo,
@@ -14,21 +13,16 @@ import {
 } from '../../src/service/gitRepoUtils';
 import { nls } from '../../src/i18n';
 import fs from 'fs';
-import os from 'os';
+import * as os from 'node:os';
 import path from 'path';
 import { rejects } from 'node:assert/strict';
 
+vi.mock('node:os', { spy: true });
+
 describe('DIR', () => {
-  let homedirStub: SinonStub;
-  beforeEach(() => {
-    homedirStub = stub(os, 'homedir');
-  });
-  afterEach(() => {
-    homedirStub.restore();
-  });
   it('should return DIR', () => {
     const homedir = '/Users/johndoe';
-    homedirStub.returns(homedir);
+    vi.mocked(os.homedir).mockReturnValue(homedir);
     const sfdxStateFolder = '.sfdx';
     const dir = DIR();
     expect(dir).to.eql(path.join(homedir, sfdxStateFolder));
@@ -36,7 +30,7 @@ describe('DIR', () => {
 });
 
 describe('loadCustomTemplatesGitRepo URL validation', () => {
-  afterEach(() => restore());
+  afterEach(() => vi.restoreAllMocks());
 
   for (const pathname of [
     '/',
@@ -53,13 +47,13 @@ describe('loadCustomTemplatesGitRepo URL validation', () => {
   ]) {
     it(`rejects invalid repository path ${pathname} before cache access`, async () => {
       const repoUri = new URL(`https://github.com${pathname}`);
-      const existsStub = stub(fs, 'existsSync').returns(true);
+      const existsStub = vi.spyOn(fs, 'existsSync').mockReturnValue(true);
       const error = { message: nls.localize('customTemplatesInvalidRepoUrl', repoUri.href), _tag: 'GithubRepoError' };
       await rejects(getRepoInfo(repoUri), error);
       for (const force of [false, true]) {
         await rejects(loadCustomTemplatesGitRepo(repoUri, force, fs), error);
       }
-      expect(existsStub.called).to.equal(false);
+      expect(existsStub).not.toHaveBeenCalled();
     });
   }
 
@@ -88,24 +82,24 @@ describe('loadCustomTemplatesGitRepo URL validation', () => {
     for (const force of [false, true]) {
       it(`rejects ${href} before checking cache (force=${force})`, async () => {
         const repoUri = new URL(href);
-        const existsStub = stub(fs, 'existsSync').returns(true);
+        const existsStub = vi.spyOn(fs, 'existsSync').mockReturnValue(true);
         const message =
           repoUri.protocol === 'http:'
             ? nls.localize('customTemplatesShouldUseHttpsProtocol', '"http:"')
             : nls.localize('customTemplatesSupportsGitHubOnly', repoUri.href);
 
         await rejects(loadCustomTemplatesGitRepo(repoUri, force, fs), { message, _tag: 'GithubRepoError' });
-        expect(existsStub.called).to.equal(false);
+        expect(existsStub).not.toHaveBeenCalled();
       });
     }
   }
 
   it('accepts an HTTPS GitHub URL and preserves the cache path', async () => {
     const repoUri = new URL('https://github.com/owner/repo/tree/main/templates');
-    const existsStub = stub(fs, 'existsSync').returns(true);
+    const existsStub = vi.spyOn(fs, 'existsSync').mockReturnValue(true);
     const cachePath = getStoragePathForCustomTemplates(repoUri);
 
     expect(await loadCustomTemplatesGitRepo(repoUri, false, fs)).to.equal(cachePath);
-    expect(existsStub.calledOnceWithExactly(cachePath)).to.equal(true);
+    expect(existsStub).toHaveBeenCalledExactlyOnceWith(cachePath);
   });
 });

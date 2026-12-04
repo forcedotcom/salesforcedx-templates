@@ -8,21 +8,22 @@
 import { defineConfig } from 'eslint/config';
 import typescriptEslint from '@typescript-eslint/eslint-plugin';
 import header from '@tony.ganchev/eslint-plugin-header';
+import vitest from '@vitest/eslint-plugin';
 import eslintConfigPrettier from 'eslint-config-prettier/flat';
-import eslintPluginImport from 'eslint-plugin-import-x';
+import eslintPluginImport, { createNodeResolver } from 'eslint-plugin-import-x';
 import jsdoc from 'eslint-plugin-jsdoc';
 import globals from 'globals';
 
 export default defineConfig(
   {
-    ignores: ['lib/**', 'coverage/**', '.nyc_output/**', 'src/templates/**', 'test/fixtures/**']
+    ignores: ['lib/**', 'coverage/**', 'src/templates/**', 'test/fixtures/**']
   },
   {
     files: ['src/**/*.ts', 'test/**/*.ts'],
     extends: [typescriptEslint.configs['flat/recommended-type-checked']],
     languageOptions: {
       parserOptions: {
-        projectService: true,
+        project: './tsconfig.eslint.json',
         tsconfigRootDir: import.meta.dirname
       },
       globals: globals.node
@@ -32,7 +33,10 @@ export default defineConfig(
       import: eslintPluginImport,
       jsdoc
     },
-    // General TypeScript rules from salesforcedx-vscode; editor, Effect, and test-runner rules do not apply here.
+    settings: {
+      'import-x/resolver-next': [createNodeResolver()]
+    },
+    // General TypeScript rules from salesforcedx-vscode; editor and Effect rules do not apply here.
     rules: {
       'header/header': [
         'error',
@@ -195,8 +199,30 @@ export default defineConfig(
   },
   {
     files: ['test/**/*.ts'],
-    languageOptions: { globals: globals.mocha },
+    extends: [vitest.configs.recommended],
+    languageOptions: { globals: vitest.environments.env.globals },
     rules: {
+      // The suite uses Vitest's supported Chai-style assertions (`expect(value).to.be.true`);
+      // valid-expect does not recognize those property matchers.
+      'vitest/valid-expect': 'off',
+      'vitest/expect-expect': [
+        'error',
+        {
+          assertFunctionNames: [
+            'expect',
+            'chai.expect',
+            'assert',
+            'assert.*',
+            'sinon.assert.*',
+            'assertFileContent',
+            'assertFileExists',
+            'assertErrorThrown',
+            'assertTemplateNames',
+            'assertTemplatesCopied',
+            'assertBundleDependencies'
+          ]
+        }
+      ],
       '@typescript-eslint/consistent-type-assertions': 'off',
       '@typescript-eslint/no-unsafe-argument': 'off',
       '@typescript-eslint/no-unsafe-member-access': 'off',
@@ -209,7 +235,7 @@ export default defineConfig(
           ignoreRestSiblings: true
         }
       ],
-      // Chai property assertions are intentional expressions.
+      // Vitest supports property assertions as intentional expressions.
       '@typescript-eslint/no-unused-expressions': 'off',
       '@typescript-eslint/unbound-method': 'off',
       '@typescript-eslint/require-await': 'off',

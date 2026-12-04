@@ -1,0 +1,35 @@
+/*
+ * Copyright (c) 2026, salesforce.com, inc.
+ * All rights reserved.
+ * Licensed under the BSD 3-Clause license.
+ * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
+ */
+
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { describe, it } from 'vitest';
+import packageJson from '../package.json';
+
+describe('Vitest configuration', () => {
+  it('runs coverage through Wireit after building and tracks Vitest configuration changes', () => {
+    assert.match(packageJson.packageManager, /^pnpm@/);
+    assert.equal(packageJson.scripts.test, 'wireit');
+    assert.equal(packageJson.wireit.test.command, 'vitest run --coverage');
+    assert.deepEqual(packageJson.wireit.test.dependencies, ['build']);
+    assert.ok(packageJson.wireit.test.files.includes('vitest.config.mjs'));
+    assert.ok(packageJson.wireit['prepush:test'].files.includes('vitest.config.mjs'));
+    assert.deepEqual(packageJson.wireit.test.output, ['coverage/**']);
+  });
+
+  it('preserves the nyc global minimums for all four coverage metrics', async () => {
+    const { resolveConfig } = await import('vitest/node');
+    const { vitestConfig } = await resolveConfig({ config: path.resolve(__dirname, '../vitest.config.mjs') });
+
+    assert.deepEqual(vitestConfig.coverage.thresholds, {
+      lines: 75,
+      statements: 75,
+      functions: 75,
+      branches: 75
+    });
+  });
+});

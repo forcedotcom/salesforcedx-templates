@@ -4,8 +4,8 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
-import { camelCaseToTitleCase } from '@salesforce/kit';
 import * as path from 'path';
+import { camelCaseToTitleCase } from '../utils/camelCaseToTitleCase.js';
 import { UI_BUNDLES_DIR } from '../utils/constants.js';
 import { CreateUtil } from '../utils/index.js';
 import { type UIBundleOptions } from '../utils/types.js';

@@ -1,8 +1,0 @@
-{
-  "loader": "ts-node/esm",
-  "watch-extensions": "ts",
-  "watch-files": ["src/**/*.ts", "test/**/*.ts"],
-  "recursive": true,
-  "reporter": "spec",
-  "timeout": 5000
-}

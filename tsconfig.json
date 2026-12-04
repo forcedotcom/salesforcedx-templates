@@ -6,17 +6,6 @@
     "allowSyntheticDefaultImports": true,
     "skipLibCheck": true
   },
-  "ts-node": {
-    "transpileOnly": true,
-    "experimentalResolver": true,
-    "compilerOptions": {
-      "module": "Node16",
-      "moduleResolution": "Node16",
-      "rootDir": ".",
-      "declaration": false,
-      "composite": false
-    }
-  },
   "include": ["./src/**/*"],
   "exclude": [
     "./src/templates/lightningcomponent/lwc/typeScript/*",

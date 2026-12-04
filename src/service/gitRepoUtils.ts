@@ -26,6 +26,15 @@ class GithubRepoError extends Schema.TaggedError<GithubRepoError>()('GithubRepoE
 
 const defaultBranch = Schema.Struct({ default_branch: Schema.NonEmptyString });
 
+const githubRepoUrl = Schema.URL.check(
+  Schema.makeFilter((url) =>
+    url.protocol === 'https:' ? undefined : nls.localize('customTemplatesShouldUseHttpsProtocol', `"${url.protocol}"`)
+  ),
+  Schema.makeFilter((url) =>
+    url.hostname === 'github.com' ? undefined : nls.localize('customTemplatesSupportsGitHubOnly', url.href)
+  )
+);
+
 const SFDX_STATE_FOLDER = '.sfdx';
 
 /**
@@ -79,17 +88,8 @@ export function getStoragePathForCustomTemplates(repoUri: URL): string {
   return customTemplatesPath;
 }
 
-const loadRepo = Effect.fn('Github.loadRepo')(function* (repoUri: URL) {
+const loadRepo = Effect.fn('Github.loadRepo')(function* (repoUri: typeof githubRepoUrl.Type) {
   const customTemplatesPath = getStoragePathForCustomTemplates(repoUri);
-
-  if (repoUri.protocol !== 'https:') {
-    return yield* new GithubRepoError({
-      message: nls.localize('customTemplatesShouldUseHttpsProtocol', `"${repoUri.protocol}"`)
-    });
-  }
-  if (repoUri.hostname !== 'github.com') {
-    return yield* new GithubRepoError({ message: nls.localize('customTemplatesSupportsGitHubOnly', repoUri.href) });
-  }
 
   const { username, name, branch, filePath } = yield* resolveRepoInfo(repoUri);
   yield* extractGithubZip(
@@ -112,12 +112,16 @@ export async function loadCustomTemplatesGitRepo(
   forceLoadingRemoteRepo = false,
   fs: typeof nodeFs = nodeFs
 ): Promise<string> {
-  const customTemplatesPath = getStoragePathForCustomTemplates(repoUri);
+  const validatedRepoUri = await Schema.decodeUnknownEffect(githubRepoUrl)(repoUri).pipe(
+    Effect.mapError((error) => new GithubRepoError({ message: error.message })),
+    Effect.runPromise
+  );
+  const customTemplatesPath = getStoragePathForCustomTemplates(validatedRepoUri);
   // Cache hits must not acquire an HTTP dispatcher or evaluate proxy configuration.
   if (fs.existsSync(customTemplatesPath) && !forceLoadingRemoteRepo) {
     return customTemplatesPath;
   }
-  return loadRepo(repoUri).pipe(
+  return loadRepo(validatedRepoUri).pipe(
     Effect.scoped,
     Effect.provide(Layer.mergeAll(githubHttpLayer, NodeFileSystem.layer)),
     Effect.runPromise

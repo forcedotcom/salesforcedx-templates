@@ -216,6 +216,12 @@ async function main() {
     assert.equal((await getRepoInfo(new URL('https://github.com/fixture/name'))).branch, 'main');
     await assert.rejects(getRepoInfo(new URL('https://github.com/fixture/invalid')), /default branch/i);
     await assert.rejects(getRepoInfo(new URL('https://github.com/fixture/bad-json')), /default branch/i);
+    const beforeInvalidUrls = forwarded.length + tunnels.length;
+    for (const href of ['http://github.com/fixture/name', 'https://example.com/fixture/name']) {
+      await assert.rejects(loadCustomTemplatesGitRepo(new URL(href)), { _tag: 'GithubRepoError' });
+    }
+    assert.equal(forwarded.length + tunnels.length, beforeInvalidUrls);
+
     const repo = new URL('https://github.com/fixture/name');
     const destination = await loadCustomTemplatesGitRepo(repo);
     assert.equal(await fs.readFile(path.join(destination, 'last.txt'), 'utf8'), 'done');

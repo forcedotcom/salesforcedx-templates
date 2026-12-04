@@ -19,7 +19,11 @@ const Zip = require('effect/encoding/Zip');
 const NodeFileSystem = require('@effect/platform-node/NodeFileSystem');
 const { getGithub, githubHttpLayer } = require('../../../src/service/githubHttp');
 const { extractGithubZip } = require('../../../src/service/extractGithubZip');
-const { getRepoInfo, loadCustomTemplatesGitRepo } = require('../../../src/service/gitRepoUtils');
+const {
+  getRepoInfo,
+  getStoragePathForCustomTemplates,
+  loadCustomTemplatesGitRepo
+} = require('../../../src/service/gitRepoUtils');
 
 async function main() {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'templates-http-'));
@@ -27,7 +31,9 @@ async function main() {
   const archive = Buffer.concat(
     await Stream.make(
       Zip.file('repo-main/large.bin', new Uint8Array(2 * 1024 * 1024), { method: 'Store' }),
-      Zip.file('repo-main/last.txt', 'done')
+      Zip.file('repo-main/last.txt', 'done'),
+      Zip.file('repo-main/templates/file', 'templates'),
+      Zip.file('repo-main/my templates/file', 'spaces')
     ).pipe(Stream.pipeThroughChannel(Zip.encode()), Stream.runCollect, Effect.runPromise)
   );
   const output = path.join(root, 'streamed');
@@ -85,23 +91,63 @@ async function main() {
   );
   const tunnels = [];
   const sockets = new Set();
-  const proxy = http.createServer();
-  proxy.on('connect', (req, socket, head) => {
+  const plainServer = http.createServer((req, res) => {
+    assert.equal(req.headers['user-agent'], '@salesforce/templates');
+    res.end('plain');
+  });
+  const forwarded = [];
+  const proxy = http.createServer((req, res) => {
+    const url = new URL(req.url);
+    assert.equal(url.hostname, 'plain.invalid');
+    forwarded.push(req.url);
+    const upstream = http.request(
+      {
+        hostname: '127.0.0.1',
+        port: plainServer.address().port,
+        path: url.pathname,
+        method: req.method,
+        headers: req.headers
+      },
+      (response) => {
+        res.writeHead(response.statusCode, response.headers);
+        response.pipe(res);
+      }
+    );
+    upstream.on('error', (error) => res.destroy(error));
+    req.pipe(upstream);
+  });
+  const tlsProxy = https.createServer({
+    cert: await fs.readFile(path.join(__dirname, 'cert.pem')),
+    key: await fs.readFile(path.join(__dirname, 'key.pem'))
+  });
+  const tlsTunnels = [];
+  const connect = (req, socket, head) => {
     tunnels.push(req.url);
-    const upstream = net.connect(server.address().port, '127.0.0.1', () => {
-      socket.write('HTTP/1.1 200 Connection Established\r\n\r\n');
-      upstream.write(head);
-      socket.pipe(upstream).pipe(socket);
-    });
+    const upstream = net.connect(
+      req.url === 'plain.invalid:80' ? plainServer.address().port : server.address().port,
+      '127.0.0.1',
+      () => {
+        socket.write('HTTP/1.1 200 Connection Established\r\n\r\n');
+        upstream.write(head);
+        socket.pipe(upstream).pipe(socket);
+      }
+    );
     [socket, upstream].forEach((connection) => {
       sockets.add(connection);
       connection.on('close', () => sockets.delete(connection));
     });
     upstream.on('error', () => socket.destroy());
     socket.on('error', () => upstream.destroy());
+  };
+  proxy.on('connect', connect);
+  tlsProxy.on('connect', (req, socket, head) => {
+    tlsTunnels.push(req.url);
+    connect(req, socket, head);
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise((resolve) => plainServer.listen(0, '127.0.0.1', resolve));
   await new Promise((resolve) => proxy.listen(0, '127.0.0.1', resolve));
+  await new Promise((resolve) => tlsProxy.listen(0, '127.0.0.1', resolve));
   const proxyUrl = `http://127.0.0.1:${proxy.address().port}`;
   const proxyKeys = [
     'http_proxy',
@@ -182,6 +228,78 @@ async function main() {
     assert.ok(tunnels.includes('codeload.github.com:443'));
     assert.ok(tunnels.includes('archive.invalid:443'));
 
+    for (const [subtree, content] of [
+      ['templates/', 'templates'],
+      ['my%20templates', 'spaces'],
+      ['my%20templates/', 'spaces']
+    ]) {
+      const selected = await loadCustomTemplatesGitRepo(
+        new URL(`https://github.com/fixture/name/tree/main/${subtree}`),
+        true
+      );
+      assert.deepEqual(await fs.readdir(selected), ['file']);
+      assert.equal(await fs.readFile(path.join(selected, 'file'), 'utf8'), content);
+    }
+    for (const subtree of ['%2e%2e%2ftemplates', 'templates/%2e%2e%2fescape', '%', '%E0%A4']) {
+      await assert.rejects(
+        loadCustomTemplatesGitRepo(new URL(`https://github.com/fixture/name/tree/main/${subtree}`), true),
+        { _tag: 'SchemaError' }
+      );
+    }
+
+    clearProxies();
+    process.env.https_proxy = 'not a url';
+    const cacheOnly = new URL('https://github.com/fixture/cached');
+    const beforeInvalidProxy = tunnels.length;
+    assert.equal(await loadCustomTemplatesGitRepo(repo), destination);
+    assert.equal(
+      await loadCustomTemplatesGitRepo(cacheOnly, false, { existsSync: () => true }),
+      getStoragePathForCustomTemplates(cacheOnly)
+    );
+    assert.equal(tunnels.length, beforeInvalidProxy);
+    await assert.rejects(loadCustomTemplatesGitRepo(repo, true), (error) => {
+      assert.equal(error._tag, 'GithubProxyError');
+      assert.equal(error.message, 'Cannot configure GitHub HTTP proxy');
+      assert.ok(error.cause instanceof Error, 'retain the external constructor failure as the typed error cause');
+      return true;
+    });
+
+    // Scheme-less proxy addresses use the destination protocol, matching proxy-from-env 1.1.
+    // Both HTTPS GitHub hosts must CONNECT through the local TLS proxy, not a plain HTTP proxy.
+    const schemeLess = `127.0.0.1:${tlsProxy.address().port}`;
+    for (const env of [
+      { HTTPS_PROXY: schemeLess },
+      { ALL_PROXY: schemeLess },
+      { http_proxy: schemeLess },
+      { http_proxy: schemeLess, https_proxy: '' }
+    ]) {
+      clearProxies();
+      Object.assign(process.env, env);
+      const beforeTls = tlsTunnels.length;
+      const downloaded = await loadCustomTemplatesGitRepo(repo, true);
+      assert.equal(await fs.readFile(path.join(downloaded, 'last.txt'), 'utf8'), 'done');
+      assert.deepEqual(
+        tlsTunnels.slice(beforeTls),
+        ['api.github.com:443', 'codeload.github.com:443'],
+        JSON.stringify(env)
+      );
+    }
+
+    const schemeLessHttp = `127.0.0.1:${proxy.address().port}`;
+    for (const env of [
+      { HTTP_PROXY: schemeLessHttp },
+      { ALL_PROXY: schemeLessHttp },
+      { http_proxy: schemeLessHttp, HTTP_PROXY: 'http://127.0.0.1:1' }
+    ]) {
+      clearProxies();
+      Object.assign(process.env, env);
+      const beforeTls = tlsTunnels.length;
+      const before = forwarded.length;
+      assert.equal(await requestUrl('http://plain.invalid/metadata'), 'plain');
+      assert.equal(forwarded.length, before + 1, JSON.stringify(env));
+      assert.equal(tlsTunnels.length, beforeTls, 'HTTP destination uses a plain HTTP proxy');
+    }
+
     // Each call creates a new scoped dispatcher; inherited machine proxy settings are cleared.
     for (const env of [
       { ALL_PROXY: proxyUrl },
@@ -213,8 +331,12 @@ async function main() {
     sockets.forEach((socket) => socket.destroy());
     server.closeAllConnections();
     server.close();
+    plainServer.closeAllConnections();
+    plainServer.close();
     proxy.closeAllConnections();
     proxy.close();
+    tlsProxy.closeAllConnections();
+    tlsProxy.close();
     await fs.rm(root, { recursive: true, force: true });
   }
 }

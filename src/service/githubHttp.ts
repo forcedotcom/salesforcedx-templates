@@ -37,6 +37,14 @@ const transientTransport = Schema.Struct({
 
 const optionalProxy = (name: string) => Config.String(name).pipe(Config.option, Config.map(Option.getOrUndefined));
 
+const proxyWithProtocol = (proxy: string | undefined, protocol: 'http' | 'https') =>
+  proxy === undefined || proxy === '' || proxy.includes('://') ? proxy : `${protocol}://${proxy}`;
+
+class GithubProxyError extends Schema.TaggedError<GithubProxyError>()('GithubProxyError', {
+  message: Schema.String,
+  cause: Schema.Defect()
+}) {}
+
 const proxyOptions = Config.all({
   httpLower: optionalProxy('http_proxy'),
   httpUpper: optionalProxy('HTTP_PROXY'),
@@ -46,10 +54,13 @@ const proxyOptions = Config.all({
   allUpper: optionalProxy('ALL_PROXY')
 }).pipe(
   Config.map((env) => {
-    const httpProxy = env.httpLower ?? env.httpUpper;
-    const httpsProxy = env.httpsLower ?? env.httpsUpper;
-    const allProxy = env.allLower ?? env.allUpper;
-    return { httpProxy: httpProxy ?? allProxy, httpsProxy: httpsProxy ?? httpProxy ?? allProxy };
+    const httpProxy = env.httpLower ?? env.httpUpper ?? env.allLower ?? env.allUpper;
+    const httpsProxy = env.httpsLower ?? env.httpsUpper ?? httpProxy;
+    return {
+      httpProxy: proxyWithProtocol(httpProxy, 'http'),
+      // Empty HTTPS settings retain Undici's HTTP fallback, normalized for the HTTPS destination.
+      httpsProxy: proxyWithProtocol(httpsProxy === '' ? httpProxy : httpsProxy, 'https')
+    };
   })
 );
 
@@ -59,7 +70,12 @@ export const githubHttpLayer = NodeHttpClient.layerUndiciNoDispatcher.pipe(
       NodeHttpClient.Dispatcher,
       Effect.acquireRelease(
         Effect.suspend(() => proxyOptions.parse(ConfigProvider.fromEnv({ preserveEmptyStrings: true }))).pipe(
-          Effect.map((options) => new Undici.EnvHttpProxyAgent(options))
+          Effect.flatMap((options) =>
+            Effect.try({
+              try: () => new Undici.EnvHttpProxyAgent(options),
+              catch: (cause) => new GithubProxyError({ message: 'Cannot configure GitHub HTTP proxy', cause })
+            })
+          )
         ),
         (dispatcher) => Effect.promise(() => dispatcher.destroy())
       )

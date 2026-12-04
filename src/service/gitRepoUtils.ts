@@ -79,23 +79,8 @@ export function getStoragePathForCustomTemplates(repoUri: URL): string {
   return customTemplatesPath;
 }
 
-/**
- * Load custom templates Git repo. Currently only supports GitHub.
- * @param repoUri repo uri
- * @param forceLoadingRemoteRepo by default do not reload remote repo if the repo is already downloaded
- * @param fs node-fs-compatible object, defaults to node:fs
- * @returns path to the local storage location of the repo
- */
-const loadRepo = Effect.fn('Github.loadRepo')(function* (
-  repoUri: URL,
-  forceLoadingRemoteRepo = false,
-  fs: typeof nodeFs = nodeFs
-) {
+const loadRepo = Effect.fn('Github.loadRepo')(function* (repoUri: URL) {
   const customTemplatesPath = getStoragePathForCustomTemplates(repoUri);
-  // Do not load the remote repo if already the repo is already downloaded.
-  if (fs.existsSync(customTemplatesPath) && !forceLoadingRemoteRepo) {
-    return customTemplatesPath;
-  }
 
   if (repoUri.protocol !== 'https:') {
     return yield* new GithubRepoError({
@@ -115,12 +100,24 @@ const loadRepo = Effect.fn('Github.loadRepo')(function* (
   return customTemplatesPath;
 });
 
-export function loadCustomTemplatesGitRepo(
+/**
+ * Load custom templates Git repo. Currently only supports GitHub.
+ * @param repoUri repo uri
+ * @param forceLoadingRemoteRepo by default do not reload remote repo if the repo is already downloaded
+ * @param fs node-fs-compatible object, defaults to node:fs
+ * @returns path to the local storage location of the repo
+ */
+export async function loadCustomTemplatesGitRepo(
   repoUri: URL,
   forceLoadingRemoteRepo = false,
   fs: typeof nodeFs = nodeFs
 ): Promise<string> {
-  return loadRepo(repoUri, forceLoadingRemoteRepo, fs).pipe(
+  const customTemplatesPath = getStoragePathForCustomTemplates(repoUri);
+  // Cache hits must not acquire an HTTP dispatcher or evaluate proxy configuration.
+  if (fs.existsSync(customTemplatesPath) && !forceLoadingRemoteRepo) {
+    return customTemplatesPath;
+  }
+  return loadRepo(repoUri).pipe(
     Effect.scoped,
     Effect.provide(Layer.mergeAll(githubHttpLayer, NodeFileSystem.layer)),
     Effect.runPromise

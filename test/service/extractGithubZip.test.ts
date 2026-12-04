@@ -73,6 +73,28 @@ describe('extractGithubZip', () => {
     await assert.rejects(extract(await zip(Zip.file('repo-main/file', 'ok')), root, '../templates'));
   });
 
+  [
+    ['templates/', 'templates'],
+    ['my%20templates', 'my templates'],
+    ['my%20templates/', 'my templates']
+  ].forEach(([subtree, directory]) => {
+    it(`normalizes URL subtree ${subtree} before matching archive paths`, async () => {
+      await extract(await zip(Zip.file(`repo-main/${directory}/file`, 'selected')), root, subtree);
+      assert.equal(await fs.readFile(path.join(root, 'file'), 'utf8'), 'selected');
+    });
+  });
+
+  ['%2e%2e%2ftemplates', 'templates/%2e%2e%2fescape', '%2ftemplates', 'templates//', '%', '%E0%A4'].forEach(
+    (subtree) => {
+      it(`rejects unsafe or malformed URL subtree ${subtree} with a typed schema error`, async () => {
+        await assert.rejects(extract(await zip(Zip.file('repo-main/templates/file', 'bad')), root, subtree), {
+          _tag: 'SchemaError'
+        });
+        assert.deepEqual(await fs.readdir(root), []);
+      });
+    }
+  );
+
   ['directory', 'dangling file', 'destination'].forEach((kind) => {
     it(`refuses an existing ${kind} symbolic link`, async () => {
       const outside = path.join(root, 'outside');

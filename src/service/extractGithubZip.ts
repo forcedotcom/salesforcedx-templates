@@ -37,7 +37,14 @@ export const extractGithubZip = Effect.fn('GithubZip.extract')(function* (
   subtree = ''
 ) {
   const fs = yield* FileSystem.FileSystem;
-  const selected = subtree === '' ? undefined : yield* Schema.decodeUnknownEffect(archivePath)(subtree);
+  const selected =
+    subtree === ''
+      ? undefined
+      : yield* Schema.decodeUnknownEffect(Schema.StringFromUriComponent)(subtree).pipe(
+          // Remove one trailing separator, but leave repeated separators invalid.
+          Effect.map((value) => value.replace(/([^/])\/$/, '$1')),
+          Effect.flatMap(Schema.decodeUnknownEffect(archivePath))
+        );
   yield* bytes.pipe(
     Stream.pipeThroughChannel(Zip.decode()),
     Stream.runForEach((entry) =>

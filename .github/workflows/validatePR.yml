@@ -8,4 +8,4 @@ on:
 
 jobs:
   pr-validation:
-    uses: salesforcecli/github-workflows/.github/workflows/validatePR.yml@7a73e06604a17eb64a77792d30386f3357335d01 # main
+    uses: salesforcecli/github-workflows/.github/workflows/validatePR.yml@main

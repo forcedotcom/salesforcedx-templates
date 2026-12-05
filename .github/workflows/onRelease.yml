@@ -20,14 +20,14 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.event.release.tag_name || inputs.tag  }}
-      - uses: salesforcecli/github-workflows/.github/actions/getPreReleaseTag@7a73e06604a17eb64a77792d30386f3357335d01 # main
+      - uses: salesforcecli/github-workflows/.github/actions/getPreReleaseTag@main
         id: distTag
 
   npm:
     permissions:
       id-token: write
       contents: read
-    uses: salesforcecli/github-workflows/.github/workflows/npmPublish.yml@7a73e06604a17eb64a77792d30386f3357335d01 # main
+    uses: salesforcecli/github-workflows/.github/workflows/npmPublish.yml@main
     needs: [getDistTag]
     with:
       trustedPublishing: true

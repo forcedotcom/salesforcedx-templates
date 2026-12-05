@@ -36,7 +36,7 @@ jobs:
           fi
   linux-unit-tests:
     needs: pnpm-lockfile-check
-    uses: salesforcecli/github-workflows/.github/workflows/unitTestsLinux.yml@7a73e06604a17eb64a77792d30386f3357335d01 # main
+    uses: salesforcecli/github-workflows/.github/workflows/unitTestsLinux.yml@main
     with:
       # The shared dependency check uses Yarn; the pnpm check runs above.
       skipTsDepCheck: true
@@ -50,7 +50,7 @@ jobs:
       wireit-install-command: 'true'
   windows-unit-tests:
     needs: pnpm-lockfile-check
-    uses: salesforcecli/github-workflows/.github/workflows/unitTestsWindows.yml@7a73e06604a17eb64a77792d30386f3357335d01 # main
+    uses: salesforcecli/github-workflows/.github/workflows/unitTestsWindows.yml@main
     with:
       package-manager: pnpm
       package-manager-version: 12.8.2
@@ -113,7 +113,7 @@ jobs:
           pnpm pack --out templates.tgz
       - run: echo "$RUNNER_TEMP/sf-bin" >> "$GITHUB_PATH"
       - name: Install CLI
-        uses: salesforcecli/github-workflows/.github/actions/retry@7a73e06604a17eb64a77792d30386f3357335d01 # main
+        uses: salesforcecli/github-workflows/.github/actions/retry@main
         with:
           max_attempts: 3
           command: pnpm add --global @salesforce/cli@nightly
@@ -140,7 +140,7 @@ jobs:
         working-directory: plugin-templates
         run: pnpm build
       - name: Run tests
-        uses: salesforcecli/github-workflows/.github/actions/retry@7a73e06604a17eb64a77792d30386f3357335d01 # main
+        uses: salesforcecli/github-workflows/.github/actions/retry@main
         with:
           max_attempts: 3
           command: cd plugin-templates && pnpm test:nuts

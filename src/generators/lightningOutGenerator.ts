@@ -7,7 +7,7 @@
 
 import { URL } from 'node:url';
 import * as path from 'path';
-import { nls } from '../i18n';
+import { nls } from '../i18n/index.js';
 import {
   checkDeveloperName,
   isValidComponentRef,
@@ -15,9 +15,9 @@ import {
   LIGHTNING_OUT_RUNTIMES,
   normalizeHostDomains,
   type NormalizedHostDomains
-} from '../utils/lightningOut';
-import { type LightningOutGeneratorOptions } from '../utils/types';
-import { BaseGenerator } from './baseGenerator';
+} from '../utils/lightningOut.js';
+import { type LightningOutGeneratorOptions } from '../utils/types.js';
+import { BaseGenerator } from './baseGenerator.js';
 
 const VALID_RUNTIMES: ReadonlySet<string> = new Set(LIGHTNING_OUT_RUNTIMES);
 const VALID_ACCESS: ReadonlySet<string> = new Set(LIGHTNING_OUT_ACCESS_MODES);
@@ -30,7 +30,8 @@ const CONTROL_CHARS_RE = /[\u0000-\u001f\u007f-\u009f\ufffe\uffff]/;
 const LONE_SURROGATE_RE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
 
 export default class LightningOutGenerator extends BaseGenerator<LightningOutGeneratorOptions> {
-  private normalizedHostDomains!: NormalizedHostDomains;
+  // validateOptions() initializes this during super(); do not emit a field that resets it afterward.
+  declare private normalizedHostDomains: NormalizedHostDomains;
 
   /**
    * CLWR guest: only the LightningOutApp file is emitted, so eca/hostDomains are not required.

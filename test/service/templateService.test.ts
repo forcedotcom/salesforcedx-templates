@@ -8,20 +8,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import assert from 'node:assert';
 import fs from 'fs';
-import got from 'got';
+import * as githubHttp from '../../src/service/githubHttp.js';
 import os from 'os';
 import path from 'path';
-import { TemplateService, TemplateType } from '../../src';
-import { nls } from '../../src/i18n';
-import { getStoragePathForCustomTemplates } from '../../src/service/gitRepoUtils';
+import { TemplateService, TemplateType } from '../../src/index.js';
+import { nls } from '../../src/i18n/index.js';
+import { getStoragePathForCustomTemplates } from '../../src/service/gitRepoUtils.js';
 import {
   BaseGenerator,
   setCustomTemplatesRootPathOrGitRepo,
   getDefaultApiVersion
-} from '../../src/generators/baseGenerator';
-import { importGenerator } from '../../src/service/templateService';
+} from '../../src/generators/baseGenerator.js';
+import { importGenerator } from '../../src/service/templateService.js';
 
-vi.mock('got', { spy: true });
+vi.mock('../../src/service/githubHttp.js', { spy: true });
 
 async function remove(file: string) {
   await fs.promises.rm(file, { force: true, recursive: true });
@@ -201,7 +201,7 @@ describe('TemplateService', () => {
       customTemplatesHome = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'custom-templates-home-'));
       vi.spyOn(os, 'homedir').mockReturnValue(customTemplatesHome);
       TEST_CUSTOM_TEMPLATES_STORAGE_PATH = getStoragePathForCustomTemplates(new URL(TEST_CUSTOM_TEMPLATES_REPO));
-      vi.mocked(got).mockClear();
+      vi.mocked(githubHttp.getGithub).mockClear();
       await remove(path.join('testsoutput', 'customLibraryCreate', 'apexclass'));
     });
     afterEach(async () => {
@@ -311,7 +311,12 @@ describe('TemplateService', () => {
           },
           customTemplates
         )
-      ).rejects.toThrow(new Error(nls.localize('customTemplatesCannotRetrieveDefaultBranch', customTemplates)));
+      ).rejects.toThrowError(
+        expect.objectContaining({
+          _tag: 'GithubRepoError',
+          message: nls.localize('customTemplatesCannotRetrieveDefaultBranch', customTemplates)
+        })
+      );
     });
 
     it('should throw error if repo url is invalid', async () => {
@@ -327,7 +332,12 @@ describe('TemplateService', () => {
           },
           customTemplates
         )
-      ).rejects.toThrow(new Error(nls.localize('customTemplatesInvalidRepoUrl', customTemplates)));
+      ).rejects.toThrowError(
+        expect.objectContaining({
+          _tag: 'GithubRepoError',
+          message: nls.localize('customTemplatesInvalidRepoUrl', customTemplates)
+        })
+      );
     });
 
     it('should throw error if repo protocol is not https', async () => {
@@ -343,7 +353,12 @@ describe('TemplateService', () => {
           },
           customTemplates
         )
-      ).rejects.toThrow(new Error(nls.localize('customTemplatesShouldUseHttpsProtocol', '"http:"')));
+      ).rejects.toThrowError(
+        expect.objectContaining({
+          _tag: 'GithubRepoError',
+          message: nls.localize('customTemplatesShouldUseHttpsProtocol', '"http:"')
+        })
+      );
     });
 
     it('should throw error if not a GitHub repo', async () => {
@@ -359,7 +374,12 @@ describe('TemplateService', () => {
           },
           customTemplates
         )
-      ).rejects.toThrow(new Error(nls.localize('customTemplatesSupportsGitHubOnly', customTemplates)));
+      ).rejects.toThrowError(
+        expect.objectContaining({
+          _tag: 'GithubRepoError',
+          message: nls.localize('customTemplatesSupportsGitHubOnly', customTemplates)
+        })
+      );
     });
 
     it('should download the repo if the folder does not exist', async () => {
@@ -374,23 +394,30 @@ describe('TemplateService', () => {
     });
 
     it('should not download the repo if the folder already exists', async () => {
+      vi.spyOn(fs, 'existsSync').mockReturnValue(true);
+      const githubRequest = vi.spyOn(githubHttp, 'getGithub');
+
       await remove(TEST_CUSTOM_TEMPLATES_STORAGE_PATH);
       fs.mkdirSync(TEST_CUSTOM_TEMPLATES_STORAGE_PATH, { recursive: true });
       const customTemplates = TEST_CUSTOM_TEMPLATES_REPO;
 
       await setCustomTemplatesRootPathOrGitRepo(customTemplates);
 
-      expect(got).not.toHaveBeenCalled();
+      expect(githubRequest).not.toHaveBeenCalled();
     });
 
     it('should download the repo if the folder already exists, but forcing a redownload', async () => {
+      const githubRequest = vi.spyOn(githubHttp, 'getGithub');
+      vi.spyOn(fs, 'existsSync').mockReturnValue(true);
       await remove(TEST_CUSTOM_TEMPLATES_STORAGE_PATH);
       fs.mkdirSync(TEST_CUSTOM_TEMPLATES_STORAGE_PATH, { recursive: true });
       const customTemplates = TEST_CUSTOM_TEMPLATES_REPO;
 
       const forceLoadingRemoteRepo = true;
       const result = await setCustomTemplatesRootPathOrGitRepo(customTemplates, forceLoadingRemoteRepo);
-      expect(got).toHaveBeenCalledWith('https://codeload.github.com/forcedotcom/salesforcedx-templates/tar.gz/main');
+      expect(githubRequest).toHaveBeenCalledWith(
+        'https://codeload.github.com/forcedotcom/salesforcedx-templates/zip/main'
+      );
 
       // Verify that the function returns a path and the folder exists
       assert.strictEqual(result, TEST_CUSTOM_TEMPLATES_STORAGE_PATH);

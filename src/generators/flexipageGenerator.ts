@@ -7,10 +7,10 @@
 import * as fs from 'fs';
 import { readdir } from 'node:fs/promises';
 import * as path from 'path';
-import { nls } from '../i18n';
-import { CreateUtil } from '../utils';
-import { type FlexipageOptions } from '../utils/types';
-import { BaseGenerator, setCustomTemplatesRootPathOrGitRepo } from './baseGenerator';
+import { nls } from '../i18n/index.js';
+import { CreateUtil } from '../utils/index.js';
+import { type FlexipageOptions } from '../utils/types.js';
+import { BaseGenerator, setCustomTemplatesRootPathOrGitRepo } from './baseGenerator.js';
 
 const VALID_TEMPLATES = ['RecordPage', 'AppPage', 'HomePage'] as const;
 const MAX_SECONDARY_FIELDS = 11;

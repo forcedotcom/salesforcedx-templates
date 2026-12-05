@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { describe, it } from 'vitest';
-import packageJson from '../package.json';
+import packageJson from '../package.json' with { type: 'json' };
 
 describe('Vitest configuration', () => {
   it('runs coverage through Wireit after building and tracks Vitest configuration changes', () => {
@@ -23,7 +23,7 @@ describe('Vitest configuration', () => {
 
   it('preserves the nyc global minimums for all four coverage metrics', async () => {
     const { resolveConfig } = await import('vitest/node');
-    const { vitestConfig } = await resolveConfig({ config: path.resolve(__dirname, '../vitest.config.mjs') });
+    const { vitestConfig } = await resolveConfig({ config: path.resolve(import.meta.dirname, '../vitest.config.mjs') });
 
     assert.deepEqual(vitestConfig.coverage.thresholds, {
       lines: 75,

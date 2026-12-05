@@ -5,16 +5,16 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 import * as path from 'path';
-import { CreateUtil } from '../utils';
-import { COMPUTE_LANGUAGES, type ComputeLanguage, PROJECT_TEMPLATES } from '../utils/projectTemplates';
-import { type GeneratorContext, type ProjectOptions } from '../utils/types';
+import { CreateUtil } from '../utils/index.js';
+import { COMPUTE_LANGUAGES, type ComputeLanguage, PROJECT_TEMPLATES } from '../utils/projectTemplates.js';
+import { type GeneratorContext, type ProjectOptions } from '../utils/types.js';
 import {
   BUILT_IN_FULL_TEMPLATES,
   FULL_TEMPLATE_DEFAULT_NAMES,
   generateBuiltInFullTemplate,
   renderEjsFile
-} from '../utils/uiBundleTemplateUtils';
-import { BaseGenerator } from './baseGenerator';
+} from '../utils/uiBundleTemplateUtils.js';
+import { BaseGenerator } from './baseGenerator.js';
 
 const GITIGNORE = 'gitignore';
 // Deliberately simple: one @, no whitespace, and no characters that are special in XML

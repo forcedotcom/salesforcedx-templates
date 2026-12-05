@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   automerge:
-    uses: salesforcecli/github-workflows/.github/workflows/automerge.yml@main
+    uses: salesforcecli/github-workflows/.github/workflows/automerge.yml@7a73e06604a17eb64a77792d30386f3357335d01 # main
     with:
       package-manager-version: '12.8.2'
     secrets:

@@ -90,11 +90,11 @@ jobs:
       - uses: forcedotcom/salesforcedx-vscode/.github/actions/setup-pnpm@faea38a95d42dd464e254e10579eb910655e468d
         with:
           node-version: ${{ matrix.node-version }}
-      - uses: google/wireit@setup-github-actions-caching/v2
+      - uses: google/wireit@9d7c2e5346f8ef1b1ab6014c4e96c74e234f7ed5 # setup-github-actions-caching/v2
       - name: Build the project
         run: pnpm build
       - name: check if bundling runs into failures
-        run: node scripts/testEsbuild.js
+        run: node scripts/testEsbuild.mjs
   external-test:
     name: run tests in plugin-templates
     runs-on: 'ubuntu-latest'
@@ -106,7 +106,7 @@ jobs:
       - uses: forcedotcom/salesforcedx-vscode/.github/actions/setup-pnpm@faea38a95d42dd464e254e10579eb910655e468d
         with:
           node-version: ${{ matrix.node-version }}
-      - uses: google/wireit@setup-github-actions-caching/v2
+      - uses: google/wireit@9d7c2e5346f8ef1b1ab6014c4e96c74e234f7ed5 # setup-github-actions-caching/v2
       - name: Build and pack templates
         run: |
           pnpm build
@@ -140,7 +140,7 @@ jobs:
         working-directory: plugin-templates
         run: pnpm build
       - name: Run tests
-        uses: salesforcecli/github-workflows/.github/actions/retry@main
+        uses: salesforcecli/github-workflows/.github/actions/retry@7a73e06604a17eb64a77792d30386f3357335d01 # main
         with:
           max_attempts: 3
           command: cd plugin-templates && pnpm test:nuts

@@ -5,8 +5,8 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import { messages } from './i18n';
-import { Localization, Message } from './localization';
+import { messages } from './i18n.js';
+import { Localization, Message } from './localization.js';
 
 function loadMessageBundle(): Message {
   try {
@@ -19,4 +19,4 @@ function loadMessageBundle(): Message {
 }
 
 export const nls = new Localization(loadMessageBundle());
-export { Localization, Message } from './localization';
+export { Localization, Message } from './localization.js';

@@ -5,7 +5,7 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import { nls } from '../i18n';
+import { nls } from '../i18n/index.js';
 import {
   type CreateOutput,
   type GeneratorClass,
@@ -13,7 +13,7 @@ import {
   generators,
   type TemplateOptions,
   type TemplateType
-} from '../utils/types';
+} from '../utils/types.js';
 
 export function importGenerator<TOptions extends TemplateOptions>(
   templateType: TemplateType

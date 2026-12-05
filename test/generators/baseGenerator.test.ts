@@ -6,8 +6,8 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import { type TemplateOptions } from '../../src';
-import { BaseGenerator, getDefaultApiVersion, validateCustomTemplate } from '../../src/generators/baseGenerator';
+import { type TemplateOptions } from '../../src/index.js';
+import { BaseGenerator, getDefaultApiVersion, validateCustomTemplate } from '../../src/generators/baseGenerator.js';
 
 describe('BaseGenerator', () => {
   const API_VERSION = getDefaultApiVersion();

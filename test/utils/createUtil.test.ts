@@ -4,8 +4,8 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
-import { nls } from '../../src/i18n';
-import { CreateUtil } from '../../src/utils';
+import { nls } from '../../src/i18n/index.js';
+import { CreateUtil } from '../../src/utils/index.js';
 
 import { assert, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import fs from 'fs';
@@ -46,7 +46,7 @@ describe('CreateUtil', () => {
 
   describe('getCommandTemplatesForFiletype', () => {
     const templateType = 'apexclass';
-    const templatesPath = path.resolve(__dirname, '../../src/templates', templateType);
+    const templatesPath = path.resolve(import.meta.dirname, '../../src/templates', templateType);
 
     let readdirStub: Mock;
     let fakeFs: typeof fs;
@@ -79,7 +79,7 @@ describe('CreateUtil', () => {
 
   describe('getCommandTemplatesInSubdirs', () => {
     const templateType = 'lightningcomponent';
-    const templatePath = path.resolve(__dirname, '../../src/templates', templateType);
+    const templatePath = path.resolve(import.meta.dirname, '../../src/templates', templateType);
     const auraPath = path.join(templatePath, 'aura');
 
     function dirent(name: string, isDirectory: boolean): fs.Dirent {

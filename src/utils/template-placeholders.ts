@@ -12,7 +12,7 @@ import * as path from 'path';
  * Some keys (e.g., FEATURES_PLACEHOLDER, EXAMPLES_PLACEHOLDER) have multiple entries for different app template shapes/layouts.
  * Do not add .json - this .ts is compiled to lib/ so no copy step is needed.
  */
-export default [
+export const templatePlaceholdersSpec = [
   {
     key: 'PACKAGE_DIR_PLACEHOLDER',
     placeholder: '_p_',
@@ -155,3 +155,5 @@ export default [
     replacement: 'formatted'
   }
 ];
+
+export default templatePlaceholdersSpec;

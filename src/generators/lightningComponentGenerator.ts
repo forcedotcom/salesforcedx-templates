@@ -6,11 +6,11 @@
  */
 
 import * as path from 'path';
-import { nls } from '../i18n';
-import { CreateUtil } from '../utils';
-import { camelCaseToTitleCase } from '../utils/camelCaseToTitleCase';
-import { type LightningComponentOptions } from '../utils/types';
-import { BaseGenerator } from './baseGenerator';
+import { nls } from '../i18n/index.js';
+import { camelCaseToTitleCase } from '../utils/camelCaseToTitleCase.js';
+import { CreateUtil } from '../utils/index.js';
+import { type LightningComponentOptions } from '../utils/types.js';
+import { BaseGenerator } from './baseGenerator.js';
 
 export default class LightningComponentGenerator extends BaseGenerator<LightningComponentOptions> {
   public validateOptions(): void {

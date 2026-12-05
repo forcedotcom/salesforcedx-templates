@@ -12,7 +12,7 @@ import {
   ensureLowercaseUrlName,
   toAlphanumericForPath,
   WINDOWS_MAX_ALLOWABLE_PATH_LENGTH
-} from '../../src/utils/uiBundleTemplateUtils';
+} from '../../src/utils/uiBundleTemplateUtils.js';
 
 describe('uiBundleTemplateUtils', () => {
   describe('toAlphanumericForPath', () => {

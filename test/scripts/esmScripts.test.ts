@@ -150,6 +150,21 @@ NodeRuntime.runMain(program.pipe(Effect.provide(NodeServices.layer)));`
       assert.match(result.stdout, /exists only in one of the directories: missing.txt/);
     });
 
+    it('fails verification when template contents differ', () => {
+      write('lib/templates/.hidden', 'changed template');
+      const result = run('verify-for-bundling.mjs');
+      assert.strictEqual(result.status, 1);
+      assert.match(result.stdout, /Difference found in file: .hidden/);
+    });
+
+    it('compares binary templates without UTF-8 decoding', () => {
+      fs.writeFileSync(path.join(root, 'src/templates/image.bin'), Buffer.from([0x80]));
+      fs.writeFileSync(path.join(root, 'lib/templates/image.bin'), Buffer.from([0x81]));
+      const result = run('verify-for-bundling.mjs');
+      assert.strictEqual(result.status, 1);
+      assert.match(result.stdout, /Difference found in file: image.bin/);
+    });
+
     it('scans relative to the script rather than the current directory and warns about fs.read calls', () => {
       write('src/nested/read.ts', 'fs.readFileSync("artifact.json");');
       const result = run('scanTs.mjs', path.join(root, 'lib'));
@@ -168,8 +183,50 @@ NodeRuntime.runMain(program.pipe(Effect.provide(NodeServices.layer)));`
       for (const script of ['esbuild.config.mjs', 'testEsbuild.mjs']) {
         const result = run(script);
         assert.strictEqual(result.status, 0, result.stdout + result.stderr);
-        assert.match(fs.readFileSync(path.join(root, 'dist/index.js'), 'utf8'), /bundle/);
+        assert.match(fs.readFileSync(path.join(root, 'dist/index.mjs'), 'utf8'), /bundle/);
       }
+    });
+
+    it('bundles ESM exports and import.meta alongside CommonJS dependencies into runnable ESM', () => {
+      write('lib/package.json', JSON.stringify({ type: 'module' }));
+      write('lib/read-file.cjs', 'module.exports = require("node:fs").readFileSync;');
+      write(
+        'lib/index.js',
+        `import readFile from './read-file.cjs';
+export const bundleDirectory = import.meta.dirname;
+export const readTemplate = readFile;`
+      );
+      write(
+        'scripts/check-bundle.mjs',
+        `import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { bundleDirectory, readTemplate } from '../dist/index.mjs';
+assert.equal(bundleDirectory, fileURLToPath(new URL('../dist', import.meta.url)));
+assert.equal(readTemplate, readFileSync);`
+      );
+
+      for (const script of ['esbuild.config.mjs', 'testEsbuild.mjs']) {
+        const build = run(script);
+        assert.strictEqual(build.status, 0, build.stdout + build.stderr);
+        assert.doesNotMatch(build.stderr, /empty-import-meta/);
+        const check = run('check-bundle.mjs');
+        assert.strictEqual(check.status, 0, check.stdout + check.stderr);
+      }
+    });
+
+    it('fails the canary when the ESM bundle cannot load', () => {
+      write('lib/index.js', 'throw new Error("bundle-load-failure");');
+      const result = run('testEsbuild.mjs');
+      assert.strictEqual(result.status, 1);
+      assert.match(result.stdout + result.stderr, /bundle-load-failure/);
+    });
+
+    it('fails the canary when the template payload differs', () => {
+      write('lib/templates/.hidden', 'changed template');
+      const result = run('testEsbuild.mjs');
+      assert.strictEqual(result.status, 1);
+      assert.match(result.stdout, /Difference found in file: .hidden/);
     });
 
     it('fails both esbuild entry points on build errors', () => {
@@ -181,11 +238,12 @@ NodeRuntime.runMain(program.pipe(Effect.provide(NodeServices.layer)));`
       }
     });
 
-    it('rejects esbuild require.resolve warnings', () => {
+    it('rejects unresolved package require.resolve calls in ESM output', () => {
       write('lib/index.js', 'console.log(require.resolve("missing-dependency-for-bundling-test"));');
       const result = run('testEsbuild.mjs');
       assert.strictEqual(result.status, 1);
-      assert.match(result.stdout + result.stderr, /dependency that has to be externalized/);
+      assert.match(result.stdout + result.stderr, /Bundled code contains require.resolve/);
+      assert.match(result.stderr, /missing-dependency-for-bundling-test/);
     });
 
     it('checks bundled require.resolve calls even when esbuild emits no warning', () => {

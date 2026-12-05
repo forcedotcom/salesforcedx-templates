@@ -12,27 +12,11 @@ export const BOT_LOGIN = 'svc-idee-bot';
 export const isStandaloneAiAutoApprove = (body) =>
   new RegExp(`^${APPROVE_TOKEN.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`).test(String(body ?? '').trim());
 
-const FAIL_CONCLUSIONS = new Set(['FAILURE', 'CANCELLED', 'TIMED_OUT', 'ERROR', 'ACTION_REQUIRED', 'STARTUP_FAILURE']);
-
-const RUNNING = new Set(['IN_PROGRESS', 'QUEUED', 'PENDING', 'WAITING', 'REQUESTED', 'EXPECTED']);
-
-const outcome = (check) => String(check.conclusion ?? check.state ?? 'PENDING').toUpperCase();
-const status = (check) => String(check.status ?? '').toUpperCase();
-
-const isCheckGreen = (check) => {
-  const o = outcome(check);
-  if (FAIL_CONCLUSIONS.has(o)) return false;
-  if (RUNNING.has(status(check)) || RUNNING.has(o)) return false;
-  return o === 'SUCCESS' || o === 'SKIPPED' || o === 'NEUTRAL';
-};
-
-export const allChecksGreen = (checks) => checks.length > 0 && checks.every(isCheckGreen);
+export { allGitHubChecksSuccessful as allChecksGreen } from '@salesforce/octokit-effect';
+import { allGitHubChecksSuccessful as allChecksGreen, findApprovedReviewOnHead } from '@salesforce/octokit-effect';
 
 export const hasBotApprovalOnHead = (reviews, headSha, botLogin = BOT_LOGIN) =>
-  Boolean(headSha) &&
-  reviews.some(
-    (review) => review.authorLogin === botLogin && review.state === 'APPROVED' && review.commitOid === headSha
-  );
+  Boolean(findApprovedReviewOnHead(reviews, headSha, botLogin));
 
 /**
  * @returns {{ action: 'skip' | 'approve', reason: string }}

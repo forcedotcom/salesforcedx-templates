@@ -1,0 +1,40 @@
+name: AI Auto Approve Tests
+
+on:
+  push:
+    paths:
+      - 'scripts/ai-auto-approve*'
+      - 'test/ai-auto-approve*'
+      - 'tsconfig.ai-auto.json'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/aiAutoApprove*.yml'
+  pull_request:
+    paths:
+      - 'scripts/ai-auto-approve*'
+      - 'test/ai-auto-approve*'
+      - 'tsconfig.ai-auto.json'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/aiAutoApprove*.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  approval-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Use the event checkout (including the PR merge), not the default branch.
+      - uses: actions/checkout@v4
+      - uses: forcedotcom/salesforcedx-vscode/.github/actions/setup-pnpm@faea38a95d42dd464e254e10579eb910655e468d
+        with:
+          node-version: '24.20.0'
+          install: 'false'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check:ai-auto
+      - run: pnpm test:ai-auto

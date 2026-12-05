@@ -1,8 +1,10 @@
+import { Buffer } from 'node:buffer';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { NodeFileSystem, NodeRuntime } from '@effect/platform-node';
 import { Effect, FileSystem } from 'effect';
 
-const compareDirectories = Effect.gen(function* () {
+export const verifyForBundling = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const dir1 = path.resolve('lib/templates');
   const dir2 = path.resolve('src/templates');
@@ -25,8 +27,9 @@ const compareDirectories = Effect.gen(function* () {
     const filePath1 = path.join(dir1, file);
     const filePath2 = path.join(dir2, file);
     if ((yield* fs.exists(filePath1)) && (yield* fs.exists(filePath2))) {
-      if ((yield* fs.readFileString(filePath1)) !== (yield* fs.readFileString(filePath2))) {
+      if (Buffer.compare(yield* fs.readFile(filePath1), yield* fs.readFile(filePath2)) !== 0) {
         console.log(`Difference found in file: ${file}`);
+        result = false;
       }
     } else {
       console.log(`File or directory exists only in one of the directories: ${file}`);
@@ -36,8 +39,10 @@ const compareDirectories = Effect.gen(function* () {
 
   console.log('Comparison completed.');
   if (!result) {
-    return yield* Effect.fail(new Error('Template directories contain different files.'));
+    return yield* Effect.fail(new Error('Template directories contain different files or contents.'));
   }
 });
 
-NodeRuntime.runMain(compareDirectories.pipe(Effect.provide(NodeFileSystem.layer)));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  NodeRuntime.runMain(verifyForBundling.pipe(Effect.provide(NodeFileSystem.layer)));
+}

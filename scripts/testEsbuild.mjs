@@ -1,7 +1,9 @@
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { NodeFileSystem, NodeRuntime } from '@effect/platform-node';
 import { Effect, FileSystem } from 'effect';
 import { buildBundle } from './esbuild.config.mjs';
+import { verifyForBundling } from './verify-for-bundling.mjs';
 
 const testBundle = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
@@ -13,9 +15,9 @@ const testBundle = Effect.gen(function* () {
   }
 
   // Additionally, check the bundled output for problematic require.resolve patterns
-  const bundlePath = path.join(process.cwd(), 'dist', 'index.js');
+  const bundlePath = path.join(process.cwd(), 'dist', 'index.mjs');
   if (!(yield* fs.exists(bundlePath))) {
-    return yield* Effect.fail(new Error('dist/index.js not found after bundling'));
+    return yield* Effect.fail(new Error('dist/index.mjs not found after bundling'));
   }
 
   const bundledCode = yield* fs.readFileString(bundlePath);
@@ -54,6 +56,9 @@ const testBundle = Effect.gen(function* () {
     console.error('or use local file paths instead of require.resolve().');
     return yield* Effect.fail(new Error('Bundled code contains require.resolve() calls to npm packages.'));
   }
+
+  yield* verifyForBundling;
+  yield* Effect.tryPromise(() => import(pathToFileURL(bundlePath).href));
 });
 
 NodeRuntime.runMain(testBundle.pipe(Effect.provide(NodeFileSystem.layer)));

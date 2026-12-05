@@ -10,8 +10,12 @@ import { build } from 'esbuild';
 
 const sharedConfig = {
   bundle: true,
-  format: 'cjs',
+  format: 'esm',
   platform: 'node',
+  target: 'node22',
+  outExtension: { '.js': '.mjs' },
+  // Bundled CommonJS dependencies still require Node built-ins at runtime.
+  banner: { js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);' },
   external: [], // The allowlist of dependencies that are not bundle-able
   keepNames: true,
   plugins: [],
@@ -19,6 +23,7 @@ const sharedConfig = {
     'dynamic-import': false
   },
   logOverride: {
+    'empty-import-meta': 'error',
     'unsupported-dynamic-import': 'error'
   }
 };

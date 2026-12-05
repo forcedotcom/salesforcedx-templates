@@ -9,7 +9,7 @@ jobs:
   pnpm-lockfile-check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: forcedotcom/salesforcedx-vscode/.github/actions/setup-pnpm@faea38a95d42dd464e254e10579eb910655e468d
         with:
           node-version: '24'
@@ -20,7 +20,7 @@ jobs:
     needs: pnpm-lockfile-check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: forcedotcom/salesforcedx-vscode/.github/actions/setup-pnpm@faea38a95d42dd464e254e10579eb910655e468d
         with:
           node-version: '24'
@@ -65,7 +65,7 @@ jobs:
       matrix:
         node-version: ['22', '24']
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: forcedotcom/salesforcedx-vscode/.github/actions/setup-pnpm@faea38a95d42dd464e254e10579eb910655e468d
         with:
           node-version: ${{ matrix.node-version }}
@@ -86,7 +86,7 @@ jobs:
       matrix:
         node-version: ['22', '24']
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: forcedotcom/salesforcedx-vscode/.github/actions/setup-pnpm@faea38a95d42dd464e254e10579eb910655e468d
         with:
           node-version: ${{ matrix.node-version }}
@@ -102,7 +102,7 @@ jobs:
       matrix:
         node-version: ['22', '24']
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: forcedotcom/salesforcedx-vscode/.github/actions/setup-pnpm@faea38a95d42dd464e254e10579eb910655e468d
         with:
           node-version: ${{ matrix.node-version }}
@@ -121,7 +121,7 @@ jobs:
         env:
           PNPM_CONFIG_GLOBAL_BIN_DIR: ${{ runner.temp }}/sf-bin
       - name: Checkout to external project
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: 'salesforcecli/plugin-templates'
           path: plugin-templates
@@ -140,7 +140,7 @@ jobs:
         working-directory: plugin-templates
         run: pnpm build
       - name: Run tests
-        uses: salesforcecli/github-workflows/.github/actions/retry@7a73e06604a17eb64a77792d30386f3357335d01 # main
+        uses: salesforcecli/github-workflows/.github/actions/retry@main
         with:
           max_attempts: 3
           command: cd plugin-templates && pnpm test:nuts

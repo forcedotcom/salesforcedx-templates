@@ -180,6 +180,7 @@
         "prepush:build"
       ],
       "files": [
+        ".github/workflows/**",
         "src/**/*",
         "test/**/*",
         "scripts/**/*",
@@ -273,6 +274,7 @@
         "build"
       ],
       "files": [
+        ".github/workflows/**",
         "test/**",
         "scripts/**",
         "vitest.config.mjs",

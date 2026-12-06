@@ -8,6 +8,7 @@
 import { TemplateService } from './service/templateService';
 
 export { TemplateService };
+export { nls, Localization, Message } from './i18n';
 export { validateCustomTemplate } from './generators/baseGenerator';
 export * from './utils/types';
 export * from './utils/createUtil';

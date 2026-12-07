@@ -1,3 +1,7 @@
+## [66.23.1](https://github.com/forcedotcom/salesforcedx-templates/compare/66.22.0...66.23.1) (2026-12-07)
+
+
+
 # [66.22.0](https://github.com/forcedotcom/salesforcedx-templates/compare/66.21.5...66.22.0) (2026-12-04)
 
 

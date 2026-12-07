@@ -205,7 +205,7 @@ describe('compute project template', () => {
   describe('skill-expected extras', () => {
     it('ignores build output and dependencies from the project .forceignore, not an app-level one', async () => {
       await createCompute({ computeLanguage: 'node' });
-      const ignored = read(projectDir, '.forceignore').split('\n');
+      const ignored = read(projectDir, '.forceignore').split(/\r?\n/);
       ['node_modules/', '.tap/', '.git/', '__pycache__/', 'target/', 'vendor/'].forEach((entry) =>
         expect(ignored).to.include(entry)
       );

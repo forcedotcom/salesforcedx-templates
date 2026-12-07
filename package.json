@@ -1,6 +1,6 @@
 {
   "name": "@salesforce/templates",
-  "version": "66.22.0",
+  "version": "66.23.0",
   "packageManager": "pnpm@12.8.2",
   "description": "Salesforce JS library for templates",
   "bugs": "https://github.com/forcedotcom/salesforcedx-templates/issues",
@@ -46,6 +46,7 @@
     "@types/mime-types": "^3.0.1",
     "@types/node": "^22",
     "@types/proxy-from-env": "^1.0.4",
+    "@types/semver": "^7.8.0",
     "@typescript-eslint/eslint-plugin": "^8.72.1",
     "@typescript-eslint/parser": "^8.72.1",
     "@vitest/coverage-v8": "^4.1.12",
@@ -66,6 +67,7 @@
     "husky": "^9.1.7",
     "prettier": "^3.9.10",
     "pretty-quick": "^4.2.2",
+    "semver": "^7.8.5",
     "shelljs": "^0.10.0",
     "shx": "^0.4.0",
     "ts-morph": "^24.0.0",

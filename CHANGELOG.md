@@ -1,3 +1,12 @@
+## [66.23.4](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.3...66.23.4) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** bump form-data in /src/templates/project/compute/node ([8994dc3](https://github.com/forcedotcom/salesforcedx-templates/commit/8994dc353d21e9bb29f6af6143d61ca0de7ec212))
+
+
+
 ## [66.23.3](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.2...66.23.3) (2026-12-08)
 
 

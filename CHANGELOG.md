@@ -1,3 +1,12 @@
+## [66.23.9](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.8...66.23.9) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps-dev:** bump ws in /src/templates/project/compute/node ([e88c7fd](https://github.com/forcedotcom/salesforcedx-templates/commit/e88c7fd48b47d3e1f74d48748914f2d9e712c8fb))
+
+
+
 ## [66.23.8](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.7...66.23.8) (2026-12-08)
 
 

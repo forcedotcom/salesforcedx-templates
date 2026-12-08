@@ -1,3 +1,12 @@
+## [66.23.5](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.4...66.23.5) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** bump @isaacs/brace-expansion ([0fca20d](https://github.com/forcedotcom/salesforcedx-templates/commit/0fca20d96fcbfeb7714e4eecfc70a8534e89f1b7))
+
+
+
 ## [66.23.4](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.3...66.23.4) (2026-12-08)
 
 

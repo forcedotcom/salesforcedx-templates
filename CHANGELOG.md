@@ -1,3 +1,12 @@
+## [66.23.2](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.1...66.23.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps-dev:** bump prettier in /src/templates/project ([bed1008](https://github.com/forcedotcom/salesforcedx-templates/commit/bed1008a59e848ece57605328d5a4bd172c39934))
+
+
+
 ## [66.23.1](https://github.com/forcedotcom/salesforcedx-templates/compare/66.22.0...66.23.1) (2026-12-07)
 
 

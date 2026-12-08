@@ -1,3 +1,39 @@
+## [66.23.10](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.9...66.23.10) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** bump tmp and @heroku/applink ([81d9b72](https://github.com/forcedotcom/salesforcedx-templates/commit/81d9b7282662a3d4b0c633a3772d57c65473567e))
+
+
+
+## [66.23.9](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.8...66.23.9) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps-dev:** bump ws in /src/templates/project/compute/node ([e88c7fd](https://github.com/forcedotcom/salesforcedx-templates/commit/e88c7fd48b47d3e1f74d48748914f2d9e712c8fb))
+
+
+
+## [66.23.8](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.7...66.23.8) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** bump find-my-way in /src/templates/project/compute/node ([124ae95](https://github.com/forcedotcom/salesforcedx-templates/commit/124ae952851aa626fe6a472d415e975c3d8b7b18))
+
+
+
+## [66.23.7](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.6...66.23.7) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** bump lodash in /src/templates/project/compute/node ([2d9d501](https://github.com/forcedotcom/salesforcedx-templates/commit/2d9d5011afd7f5d9127f7d54108e6a397639c2d6))
+
+
+
 ## [66.23.6](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.5...66.23.6) (2026-12-08)
 
 

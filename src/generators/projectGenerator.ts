@@ -9,6 +9,7 @@ import { CreateUtil } from '../utils';
 import {
   CONTACT_EMAIL_PATTERN,
   ensureComputeForceignore,
+  toComputeAppHost,
   writeComputeApp,
   writeComputeExternalClientApp
 } from '../utils/computeApp';
@@ -430,12 +431,7 @@ export default class ProjectGenerator extends BaseGenerator<ProjectOptions> {
       const forceignore = this.destinationPath(path.join(this.outputdir, projectname, '.forceignore'));
       await this.render(this.templatePath('.forceignore'), forceignore, {});
       await ensureComputeForceignore(this._fs, forceignore);
-      const host = {
-        fs: this._fs,
-        render: this.render.bind(this),
-        templatePath: this.templatePath.bind(this),
-        destinationPath: this.destinationPath.bind(this)
-      };
+      const host = toComputeAppHost(this, this._fs);
       await writeComputeApp(host, projectname, computeLanguage, path.join(...folderlayout, 'computeApps', projectname));
       if (computeContactEmail) {
         await writeComputeExternalClientApp(host, projectname, computeContactEmail, path.join(...folderlayout));

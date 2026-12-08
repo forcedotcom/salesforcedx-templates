@@ -9,6 +9,7 @@ import { CreateUtil } from '../utils';
 import {
   CONTACT_EMAIL_PATTERN,
   ensureComputeForceignore,
+  toComputeAppHost,
   writeComputeApp,
   writeComputeExternalClientApp
 } from '../utils/computeApp';
@@ -50,12 +51,7 @@ export default class ComputeAppGenerator extends BaseGenerator<ComputeAppOptions
       throw new Error(`The compute app '${appname}' already exists at ${appDir}. Choose a different name.`);
     }
 
-    const host = {
-      fs: this._fs,
-      render: this.render.bind(this),
-      templatePath: this.templatePath.bind(this),
-      destinationPath: this.destinationPath.bind(this)
-    };
+    const host = toComputeAppHost(this, this._fs);
     await writeComputeApp(host, appname, computeLanguage, appDir);
 
     if (computeContactEmail) {

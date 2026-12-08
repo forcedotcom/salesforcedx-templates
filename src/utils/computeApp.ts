@@ -4,6 +4,7 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
+import type { BaseGenerator } from '../generators/baseGenerator';
 import type * as nodeFs from 'fs';
 import * as path from 'path';
 import { type ComputeLanguage } from './projectTemplates';
@@ -19,15 +20,26 @@ export const COMPUTE_FORCEIGNORE_HEADER = '# Compute app build output and depend
 export const COMPUTE_FORCEIGNORE_PATTERNS = ['.tap/', '.git/', '__pycache__/', 'target/', 'vendor/'];
 
 /**
- * What the compute helpers need from the generator that calls them. BaseGenerator already provides
- * render, templatePath and destinationPath; the file system is passed in because it is protected there.
+ * What the compute helpers need from the generator that calls them: its own render, templatePath and
+ * destinationPath (so the custom-template fallback and EJS handling stay the generator's), plus the file system,
+ * which is passed in because it is protected on BaseGenerator. Build it with toComputeAppHost.
  */
-export type ComputeAppHost = {
+export type ComputeAppHost = Pick<BaseGenerator<any>, 'render' | 'templatePath' | 'destinationPath'> & {
   fs: typeof nodeFs;
-  render: (source: string, destination: string, data?: Record<string, unknown>) => Promise<void>;
-  templatePath: (...paths: string[]) => string;
-  destinationPath: (...paths: string[]) => string;
 };
+
+/** Builds the host the compute helpers take from a generator, so every caller passes the same set of members. */
+export function toComputeAppHost(
+  generator: Pick<ComputeAppHost, 'render' | 'templatePath' | 'destinationPath'>,
+  fs: typeof nodeFs
+): ComputeAppHost {
+  return {
+    fs,
+    render: generator.render.bind(generator),
+    templatePath: generator.templatePath.bind(generator),
+    destinationPath: generator.destinationPath.bind(generator)
+  };
+}
 
 /** Lists files under root as sorted paths relative to root, descending into subdirectories. */
 function listFilesRecursively(fs: typeof nodeFs, root: string, relativeDir = ''): string[] {

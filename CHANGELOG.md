@@ -1,3 +1,12 @@
+## [66.23.7](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.6...66.23.7) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** bump lodash in /src/templates/project/compute/node ([2d9d501](https://github.com/forcedotcom/salesforcedx-templates/commit/2d9d5011afd7f5d9127f7d54108e6a397639c2d6))
+
+
+
 ## [66.23.6](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.5...66.23.6) (2026-12-08)
 
 

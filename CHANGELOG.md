@@ -1,3 +1,12 @@
+## [66.23.10](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.9...66.23.10) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** bump tmp and @heroku/applink ([81d9b72](https://github.com/forcedotcom/salesforcedx-templates/commit/81d9b7282662a3d4b0c633a3772d57c65473567e))
+
+
+
 ## [66.23.9](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.8...66.23.9) (2026-12-08)
 
 

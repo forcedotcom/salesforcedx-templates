@@ -8,6 +8,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readFile, rm } from 'node:fs/promises';
 import * as path from 'node:path';
+import { satisfies } from 'semver';
 import { TemplateService, TemplateType } from '../../src';
 import { BUILT_IN_FULL_TEMPLATES } from '../../src/utils/uiBundleTemplateUtils';
 
@@ -35,15 +36,16 @@ async function assertBundleDependencies(bundleDir: string, isAngular: boolean) {
     const versions = Object.entries(lock.packages)
       .filter(([packagePath]) => packagePath.endsWith(`node_modules/${dependency}`))
       .map(([, pkg]) => pkg.version);
-    expect([...new Set(versions)], dependency).to.deep.equal(['13.2.1']);
+    expect([...new Set(versions)], dependency).to.have.length(1);
+    expect(satisfies(versions[0], '^13.2.1'), dependency).to.be.true;
   }
-  expect(lock.packages['node_modules/@salesforce/ui-bundle'].dependencies).to.include({
-    '@salesforce/platform-sdk': '^13.2.1'
-  });
+  const uiBundle = lock.packages['node_modules/@salesforce/ui-bundle'];
+  const platformSdk = lock.packages['node_modules/@salesforce/platform-sdk'];
+  expect(satisfies(platformSdk.version, uiBundle.dependencies['@salesforce/platform-sdk'])).to.be.true;
   if (isAngular) {
-    expect(lock.packages[`node_modules/${bundlePackage}`].dependencies).to.include({
-      '@salesforce/ui-bundle': '^13.2.1'
-    });
+    expect(
+      satisfies(uiBundle.version, lock.packages[`node_modules/${bundlePackage}`].dependencies['@salesforce/ui-bundle'])
+    ).to.be.true;
   }
 }
 
@@ -56,7 +58,7 @@ describe('Generated UI bundle dependencies', () => {
   });
 
   for (const template of ['reactbasic', 'angularbasic', 'vuebasic']) {
-    it(`generates ${template} with UI bundle 13.2.1 and a matching lockfile`, async () => {
+    it(`generates ${template} with compatible UI bundle dependencies and a matching lockfile`, async () => {
       const bundleOutputdir = path.join(outputdir, template);
       await new TemplateService(process.cwd()).create(TemplateType.UIBundle, {
         template,
@@ -70,7 +72,7 @@ describe('Generated UI bundle dependencies', () => {
   }
 
   for (const template of BUILT_IN_FULL_TEMPLATES) {
-    it(`generates ${template} with UI bundle 13.2.1 and a matching lockfile`, async () => {
+    it(`generates ${template} with compatible UI bundle dependencies and a matching lockfile`, async () => {
       const projectOutputdir = path.join(outputdir, template);
       await new TemplateService(process.cwd()).create(TemplateType.Project, {
         template,

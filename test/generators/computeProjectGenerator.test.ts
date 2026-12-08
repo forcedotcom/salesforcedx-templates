@@ -161,8 +161,7 @@ describe('compute project template', () => {
         expect(read(appDir, 'Procfile')).to.contain('heroku-applink-service-mesh');
       });
 
-      it('keeps the bin/ helper scripts executable', async function () {
-        if (process.platform === 'win32') this.skip();
+      it.skipIf(process.platform === 'win32')('keeps the bin/ helper scripts executable', async () => {
         await createCompute({ computeLanguage });
 
         fs.readdirSync(path.join(appDir, 'bin')).forEach((file) => {
@@ -206,7 +205,7 @@ describe('compute project template', () => {
   describe('skill-expected extras', () => {
     it('ignores build output and dependencies from the project .forceignore, not an app-level one', async () => {
       await createCompute({ computeLanguage: 'node' });
-      const ignored = read(projectDir, '.forceignore').split('\n');
+      const ignored = read(projectDir, '.forceignore').split(/\r?\n/);
       ['node_modules/', '.tap/', '.git/', '__pycache__/', 'target/', 'vendor/'].forEach((entry) =>
         expect(ignored).to.include(entry)
       );
@@ -291,16 +290,16 @@ describe('compute project template', () => {
     });
 
     it('rejects an unsupported language, naming the supported ones', async () => {
-      // @ts-expect-error -- deliberately outside the supported language type
-      await expect(createCompute({ computeLanguage: 'ruby' })).rejects.toThrow(
-        "Invalid computeLanguage value: 'ruby'. Must be one of: node, python."
-      );
+      await expect(
+        // @ts-expect-error -- deliberately outside the supported language type
+        createCompute({ computeLanguage: 'ruby' })
+      ).rejects.toThrow("Invalid computeLanguage value: 'ruby'. Must be one of: node, python.");
       expect(fs.existsSync(projectDir)).to.be.false;
     });
 
     ['my-app', 'My__App', '1App', 'App_', '../evil', 'My App'].forEach((projectname) => {
       it(`rejects the project/app name '${projectname}'`, async () => {
-        await expect(createCompute({ computeLanguage: 'node', projectname })).rejects.toThrow();
+        await expect(createCompute({ computeLanguage: 'node', projectname })).rejects.toThrow(Error);
         expect(fs.existsSync(path.join(OUTPUT_DIR, projectname))).to.be.false;
         expect(fs.existsSync(projectDir)).to.be.false;
       });

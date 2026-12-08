@@ -21,7 +21,7 @@ export default class VisualforcePageGenerator extends BaseGenerator<VisualforceP
 
     this.checkTemplateExists('visualforcepage', template, {
       filetype: /\.page$/,
-      onMissing: () => new Error(nls.localize('MissingVisualforcePageTemplate', [template]))
+      onMissing: () => new Error(nls.localize('MissingVisualforcePageTemplate', template))
     });
 
     this.sourceRootWithPartialPath('visualforcepage');

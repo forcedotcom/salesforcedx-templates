@@ -34,7 +34,7 @@ export default class LightningComponentGenerator extends BaseGenerator<Lightning
     this.checkTemplateExists('lightningcomponent', template, {
       subdir: type,
       filetype: type === 'aura' ? /\.cmp$/ : /\.html$/,
-      onMissing: () => new Error(nls.localize('MissingLightningComponentTemplate', [template, type]))
+      onMissing: () => new Error(nls.localize('MissingLightningComponentTemplate', template, type))
     });
 
     if (type === 'aura') {

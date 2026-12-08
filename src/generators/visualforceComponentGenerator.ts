@@ -21,7 +21,7 @@ export default class VisualforceComponentGenerator extends BaseGenerator<Visualf
 
     this.checkTemplateExists('visualforcecomponent', template, {
       filetype: /\.component$/,
-      onMissing: () => new Error(nls.localize('MissingVisualforceComponentTemplate', [template]))
+      onMissing: () => new Error(nls.localize('MissingVisualforceComponentTemplate', template))
     });
 
     this.sourceRootWithPartialPath('visualforcecomponent');

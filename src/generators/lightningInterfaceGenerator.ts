@@ -27,7 +27,7 @@ export default class LightningInterfaceGenerator extends BaseGenerator<Lightning
 
     this.checkTemplateExists('lightninginterface', template, {
       filetype: /\.intf$/,
-      onMissing: () => new Error(nls.localize('MissingLightningInterfaceTemplate', [template]))
+      onMissing: () => new Error(nls.localize('MissingLightningInterfaceTemplate', template))
     });
 
     this.sourceRootWithPartialPath('lightninginterface');

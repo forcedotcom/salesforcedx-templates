@@ -614,7 +614,8 @@ export abstract class BaseGenerator<TOptions extends TemplateOptions> extends No
 
     const created = [...this.changes.created, ...this.changes.forced];
     const outputDir = path.resolve(cwd, this.outputdir);
-    const rawOutput = nls.localize('RawOutput', [
+    const rawOutput = nls.localize(
+      'RawOutput',
       outputDir,
       `${[
         ...(this.changes.created ?? []).map((file) => `  create ${file}`),
@@ -622,7 +623,7 @@ export abstract class BaseGenerator<TOptions extends TemplateOptions> extends No
         ...(this.changes.conflicted ?? []).map((file) => `  conflict ${file}`),
         ...(this.changes.forced ?? []).map((file) => `  force ${file}`)
       ].join('\n')}\n`
-    ]);
+    );
 
     return {
       outputDir,

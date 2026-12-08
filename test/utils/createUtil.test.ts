@@ -4,7 +4,7 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
-import { nls } from '../../src/i18n/index.js';
+import { nls, type MessageKey } from '../../src/i18n/index.js';
 import { CreateUtil } from '../../src/utils/index.js';
 
 import { assert, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
@@ -33,7 +33,7 @@ describe('CreateUtil', () => {
       assertErrorThrown('test__c', 'DoubleUnderscoreError');
     });
 
-    const assertErrorThrown = (input: string, errorName: string) => {
+    const assertErrorThrown = (input: string, errorName: MessageKey) => {
       try {
         CreateUtil.checkInputs(input);
         assert.fail(`Expected checkInputs to throw ${errorName} error.`);

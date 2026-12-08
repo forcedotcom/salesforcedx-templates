@@ -44,7 +44,7 @@ export default class UIEmbeddingGenerator extends BaseGenerator<UIEmbeddingOptio
     const invalid = tokens.filter((t) => !VALID_SANDBOX_TOKENS.has(t));
     if (invalid.length) {
       throw new Error(
-        nls.localize('InvalidUIEmbeddingSandboxToken', [invalid.join(', '), [...VALID_SANDBOX_TOKENS].join(', ')])
+        nls.localize('InvalidUIEmbeddingSandboxToken', invalid.join(', '), [...VALID_SANDBOX_TOKENS].join(', '))
       );
     }
   }

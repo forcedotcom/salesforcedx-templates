@@ -1,3 +1,75 @@
+## [66.23.9](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.8...66.23.9) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps-dev:** bump ws in /src/templates/project/compute/node ([e88c7fd](https://github.com/forcedotcom/salesforcedx-templates/commit/e88c7fd48b47d3e1f74d48748914f2d9e712c8fb))
+
+
+
+## [66.23.8](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.7...66.23.8) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** bump find-my-way in /src/templates/project/compute/node ([124ae95](https://github.com/forcedotcom/salesforcedx-templates/commit/124ae952851aa626fe6a472d415e975c3d8b7b18))
+
+
+
+## [66.23.7](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.6...66.23.7) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** bump lodash in /src/templates/project/compute/node ([2d9d501](https://github.com/forcedotcom/salesforcedx-templates/commit/2d9d5011afd7f5d9127f7d54108e6a397639c2d6))
+
+
+
+## [66.23.6](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.5...66.23.6) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** bump jws in /src/templates/project/compute/node ([53987fd](https://github.com/forcedotcom/salesforcedx-templates/commit/53987fd4d3e12172074df2cb5c9bebd211a44baa))
+
+
+
+## [66.23.5](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.4...66.23.5) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** bump @isaacs/brace-expansion ([0fca20d](https://github.com/forcedotcom/salesforcedx-templates/commit/0fca20d96fcbfeb7714e4eecfc70a8534e89f1b7))
+
+
+
+## [66.23.4](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.3...66.23.4) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** bump form-data in /src/templates/project/compute/node ([8994dc3](https://github.com/forcedotcom/salesforcedx-templates/commit/8994dc353d21e9bb29f6af6143d61ca0de7ec212))
+
+
+
+## [66.23.3](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.2...66.23.3) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** bump tar from 7.5.23 to 7.5.24 ([28bdd61](https://github.com/forcedotcom/salesforcedx-templates/commit/28bdd610f4c6b7941dfec0285bc7607a8affc034))
+
+
+
+## [66.23.2](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.1...66.23.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps-dev:** bump prettier in /src/templates/project ([bed1008](https://github.com/forcedotcom/salesforcedx-templates/commit/bed1008a59e848ece57605328d5a4bd172c39934))
+
+
+
 ## [66.23.1](https://github.com/forcedotcom/salesforcedx-templates/compare/66.22.0...66.23.1) (2026-12-07)
 
 

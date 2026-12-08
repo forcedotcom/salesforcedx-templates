@@ -1,3 +1,12 @@
+## [66.23.8](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.7...66.23.8) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** bump find-my-way in /src/templates/project/compute/node ([124ae95](https://github.com/forcedotcom/salesforcedx-templates/commit/124ae952851aa626fe6a472d415e975c3d8b7b18))
+
+
+
 ## [66.23.7](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.6...66.23.7) (2026-12-08)
 
 

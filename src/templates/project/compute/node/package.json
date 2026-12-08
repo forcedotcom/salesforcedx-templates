@@ -35,7 +35,7 @@
     "eslint-config-prettier": "^9.1.0",
     "eslint-plugin-prettier": "^5.2.1",
     "prettier": "^3.3.3",
-    "tap": "^21.1.0"
+    "tap": "^21.8.1"
   },
   "tap": {
     "allow-incomplete-coverage": true

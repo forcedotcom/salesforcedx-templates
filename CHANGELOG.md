@@ -1,3 +1,12 @@
+# [66.24.0](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.10...66.24.0) (2026-12-08)
+
+
+### Features
+
+* add a standalone compute app generator for existing projects @W-25147385@ ([e850809](https://github.com/forcedotcom/salesforcedx-templates/commit/e8508099ab49dff45b17f40e193685bd0b2d9a41))
+
+
+
 ## [66.23.10](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.9...66.23.10) (2026-12-08)
 
 

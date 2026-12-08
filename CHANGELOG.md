@@ -1,3 +1,12 @@
+## [66.23.6](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.5...66.23.6) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** bump jws in /src/templates/project/compute/node ([53987fd](https://github.com/forcedotcom/salesforcedx-templates/commit/53987fd4d3e12172074df2cb5c9bebd211a44baa))
+
+
+
 ## [66.23.5](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.4...66.23.5) (2026-12-08)
 
 

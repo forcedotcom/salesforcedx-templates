@@ -19,6 +19,7 @@
   ],
   "dependencies": {
     "@effect/platform-node": "4.2.0",
+    "@salesforce/vscode-i18n": "^66.8.0",
     "effect": "4.2.0",
     "ejs": "^3.1.10",
     "mime-types": "^3.0.2",
@@ -269,7 +270,7 @@
       "output": []
     },
     "test": {
-      "command": "vitest run --coverage",
+      "command": "tsc -p tsconfig.test.json && vitest run --coverage",
       "dependencies": [
         "build"
       ],
@@ -277,6 +278,7 @@
         ".github/workflows/**",
         "test/**",
         "scripts/**",
+        "tsconfig*.json",
         "vitest.config.mjs",
         "package.json",
         "pnpm-lock.yaml"

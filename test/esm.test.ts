@@ -35,10 +35,11 @@ describe('built ESM package', () => {
         '--eval',
         `
 import assert from 'node:assert/strict';
-import { CreateUtil, TemplateService, TemplateType } from ${JSON.stringify(entryUrl.href)};
+import { CreateUtil, nls, TemplateService, TemplateType } from ${JSON.stringify(entryUrl.href)};
 import { dirnameTemplatesDefault } from ${JSON.stringify(constantsUrl.href)};
 
 assert.equal(dirnameTemplatesDefault, ${JSON.stringify(fileURLToPath(new URL('../lib/templates', import.meta.url)))});
+assert.equal(nls.localize('MissingApexClassTemplate', 'Example'), 'Template Example not available for Apex classes.');
 assert.ok(CreateUtil.getCommandTemplatesForFiletype(/\\.cls$/, 'apexclass').includes('DefaultApexClass'));
 await new TemplateService().create(TemplateType.ApexClass, {
   template: 'DefaultApexClass',

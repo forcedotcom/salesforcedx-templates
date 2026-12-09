@@ -76,7 +76,7 @@ export default class LightningOutGenerator extends BaseGenerator<LightningOutGen
       missing.push('eca.callbackUrl');
     }
     if (missing.length) {
-      errors.push(nls.localize('MissingLightningOutInputs', [missing.join(', ')]));
+      errors.push(nls.localize('MissingLightningOutInputs', missing.join(', ')));
     }
 
     if (o.appName) {
@@ -92,7 +92,7 @@ export default class LightningOutGenerator extends BaseGenerator<LightningOutGen
       }
     }
     if (o.runtime && !VALID_RUNTIMES.has(o.runtime)) {
-      errors.push(nls.localize('InvalidLightningOutRuntime', [[...VALID_RUNTIMES].join(', ')]));
+      errors.push(nls.localize('InvalidLightningOutRuntime', [...VALID_RUNTIMES].join(', ')));
     }
     if (hostDomains !== undefined && !hostDomainsIsArray) {
       errors.push(nls.localize('InvalidLightningOutHostDomainsType'));
@@ -100,14 +100,14 @@ export default class LightningOutGenerator extends BaseGenerator<LightningOutGen
     if (o.runtime && VALID_RUNTIMES.has(o.runtime) && o.runtime !== 'CLWR') {
       // Both are CLWR-only concepts; LWR_CORE is always authenticated with no site.
       if (site !== undefined) {
-        errors.push(nls.localize('InvalidLightningOutClwrOnly', ['site', o.runtime]));
+        errors.push(nls.localize('InvalidLightningOutClwrOnly', 'site', o.runtime));
       }
       if (access !== undefined) {
-        errors.push(nls.localize('InvalidLightningOutClwrOnly', ['access', o.runtime]));
+        errors.push(nls.localize('InvalidLightningOutClwrOnly', 'access', o.runtime));
       }
     } else {
       if (access !== undefined && !VALID_ACCESS.has(access)) {
-        errors.push(nls.localize('InvalidLightningOutAccess', [[...VALID_ACCESS].join(', ')]));
+        errors.push(nls.localize('InvalidLightningOutAccess', [...VALID_ACCESS].join(', ')));
       }
       if (
         site !== undefined &&
@@ -121,7 +121,7 @@ export default class LightningOutGenerator extends BaseGenerator<LightningOutGen
       o.eca?.contactEmail &&
       (!EMAIL_RE.test(o.eca.contactEmail) || CONTROL_CHARS_RE.test(o.eca.contactEmail))
     ) {
-      errors.push(nls.localize('InvalidLightningOutContactEmail', [o.eca.contactEmail]));
+      errors.push(nls.localize('InvalidLightningOutContactEmail', o.eca.contactEmail));
     }
     if (!guest && o.eca?.callbackUrl) {
       // The raw value is written to the file, so reject what URL parsing would silently strip
@@ -134,7 +134,7 @@ export default class LightningOutGenerator extends BaseGenerator<LightningOutGen
         ok = false;
       }
       if (!ok) {
-        errors.push(nls.localize('InvalidLightningOutCallbackUrl', [o.eca.callbackUrl]));
+        errors.push(nls.localize('InvalidLightningOutCallbackUrl', o.eca.callbackUrl));
       }
     }
     const components = o.components ?? undefined;
@@ -143,7 +143,7 @@ export default class LightningOutGenerator extends BaseGenerator<LightningOutGen
     }
     for (const c of Array.isArray(components) ? components : []) {
       if (typeof c !== 'string' || !isValidComponentRef(c)) {
-        errors.push(nls.localize('InvalidLightningOutComponent', [c]));
+        errors.push(nls.localize('InvalidLightningOutComponent', c));
       }
     }
 
@@ -162,7 +162,7 @@ export default class LightningOutGenerator extends BaseGenerator<LightningOutGen
     }
 
     if (errors.length) {
-      throw new Error(nls.localize('InvalidLightningOutDefinition', [`\n  - ${errors.join('\n  - ')}`]));
+      throw new Error(nls.localize('InvalidLightningOutDefinition', `\n  - ${errors.join('\n  - ')}`));
     }
 
     this.normalizedHostDomains = normalized ?? { origins: [], fileTokens: [] };

@@ -21,7 +21,7 @@ export default class FlexipageGenerator extends BaseGenerator<FlexipageOptions> 
     CreateUtil.checkInputs(this.options.template);
 
     if (!VALID_TEMPLATES.includes(this.options.template)) {
-      throw new Error(nls.localize('InvalidFlexipageTemplate', [this.options.template, VALID_TEMPLATES.join(', ')]));
+      throw new Error(nls.localize('InvalidFlexipageTemplate', this.options.template, VALID_TEMPLATES.join(', ')));
     }
 
     if (this.options.template === 'RecordPage' && !this.options.entityName) {
@@ -32,7 +32,7 @@ export default class FlexipageGenerator extends BaseGenerator<FlexipageOptions> 
     const secondaryFieldsCount = this.options.secondaryFields?.length ?? 0;
     if (secondaryFieldsCount > MAX_SECONDARY_FIELDS) {
       throw new Error(
-        nls.localize('TooManySecondaryFields', [secondaryFieldsCount.toString(), MAX_SECONDARY_FIELDS.toString()])
+        nls.localize('TooManySecondaryFields', secondaryFieldsCount.toString(), MAX_SECONDARY_FIELDS.toString())
       );
     }
 
@@ -70,7 +70,7 @@ export default class FlexipageGenerator extends BaseGenerator<FlexipageOptions> 
     if (customTemplatesRootPath) {
       templateRootPath = path.join(customTemplatesRootPath, 'flexipage', template);
       if (!fs.existsSync(templateRootPath)) {
-        throw new Error(nls.localize('MissingFlexipageTemplate', [template, customTemplatesRootPath]));
+        throw new Error(nls.localize('MissingFlexipageTemplate', template, customTemplatesRootPath));
       }
     } else {
       // Use built-in templates

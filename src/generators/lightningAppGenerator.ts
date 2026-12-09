@@ -26,7 +26,7 @@ export default class LightningAppGenerator extends BaseGenerator<LightningAppOpt
 
     this.checkTemplateExists('lightningapp', template, {
       filetype: /\.app$/,
-      onMissing: () => new Error(nls.localize('MissingLightningAppTemplate', [template]))
+      onMissing: () => new Error(nls.localize('MissingLightningAppTemplate', template))
     });
 
     this.sourceRootWithPartialPath('lightningapp');

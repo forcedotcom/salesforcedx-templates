@@ -20,7 +20,7 @@ export default class ApexTriggerGenerator extends BaseGenerator<ApexTriggerOptio
 
     this.checkTemplateExists('apextrigger', template, {
       filetype: /\.trigger$/,
-      onMissing: () => new Error(nls.localize('MissingApexTriggerTemplate', [template]))
+      onMissing: () => new Error(nls.localize('MissingApexTriggerTemplate', template))
     });
 
     this.sourceRootWithPartialPath('apextrigger');

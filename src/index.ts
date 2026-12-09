@@ -8,7 +8,7 @@
 import { TemplateService } from './service/templateService.js';
 
 export { TemplateService };
-export { nls, Localization, Message } from './i18n/index.js';
+export { nls, type MessageKey } from './i18n/index.js';
 export { validateCustomTemplate } from './generators/baseGenerator.js';
 export * from './utils/types.js';
 export * from './utils/createUtil.js';

@@ -11,12 +11,13 @@ import { describe, it } from 'vitest';
 import packageJson from '../package.json' with { type: 'json' };
 
 describe('Vitest configuration', () => {
-  it('runs coverage through Wireit after building and tracks Vitest configuration changes', () => {
+  it('type-checks before running Vitest coverage and tracks test configuration changes', () => {
     assert.match(packageJson.packageManager, /^pnpm@/);
     assert.equal(packageJson.scripts.test, 'wireit');
-    assert.equal(packageJson.wireit.test.command, 'vitest run --coverage');
+    assert.equal(packageJson.wireit.test.command, 'tsc -p tsconfig.test.json && vitest run --coverage');
     assert.deepEqual(packageJson.wireit.test.dependencies, ['build']);
     assert.ok(packageJson.wireit.test.files.includes('vitest.config.mjs'));
+    assert.ok(packageJson.wireit.test.files.includes('tsconfig*.json'));
     assert.ok(packageJson.wireit['prepush:test'].files.includes('vitest.config.mjs'));
     assert.deepEqual(packageJson.wireit.test.output, ['coverage/**']);
   });

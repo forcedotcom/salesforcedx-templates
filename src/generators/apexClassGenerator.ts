@@ -24,7 +24,7 @@ export default class ApexClassGenerator extends BaseGenerator<ApexClassOptions> 
 
     this.checkTemplateExists('apexclass', template, {
       filetype: /\.cls$/,
-      onMissing: () => new Error(nls.localize('MissingApexClassTemplate', [template]))
+      onMissing: () => new Error(nls.localize('MissingApexClassTemplate', template))
     });
 
     this.sourceRootWithPartialPath('apexclass');

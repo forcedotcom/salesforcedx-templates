@@ -26,7 +26,7 @@ export default class LightningEventGenerator extends BaseGenerator<LightningEven
 
     this.checkTemplateExists('lightningevent', template, {
       filetype: /\.evt$/,
-      onMissing: () => new Error(nls.localize('MissingLightningEventTemplate', [template]))
+      onMissing: () => new Error(nls.localize('MissingLightningEventTemplate', template))
     });
 
     this.sourceRootWithPartialPath('lightningevent');

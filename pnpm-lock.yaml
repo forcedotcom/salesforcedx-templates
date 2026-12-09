@@ -169,6 +169,9 @@ importers:
       '@effect/platform-node':
         specifier: 4.2.0
         version: 4.2.0(effect@4.2.0)(redis@6.4.0)
+      '@salesforce/vscode-i18n':
+        specifier: ^66.8.0
+        version: 66.8.0
       effect:
         specifier: 4.2.0
         version: 4.2.0
@@ -1079,6 +1082,9 @@ packages:
 
   '@salesforce/ui-bundle-template-base-web-app@12.18.0':
     resolution: {integrity: sha512-OGKHrxae9m0JygOsLa5tnB+Hin9gO4B4y/Ui7FX8HjUPKCk2E/RFFEaFLlmtNk2eckmucN7BTfB0sGc6ktDZLQ==}
+
+  '@salesforce/vscode-i18n@66.8.0':
+    resolution: {integrity: sha512-i1OCn0lC/yAwHH3F5Ky3Z66W1UyiucGNhPiaHuW/7PW9xaiMEtYwsPg6oGqT47XwFPhgb8VGjxUd6u0j+XhtJQ==}
 
   '@shikijs/engine-oniguruma@3.23.0':
     resolution: {integrity: sha512-1nWINwKXxKKLqPibT5f4pAFLej9oZzQTsby8942OTlsJzOBZ0MWKiwzMsd+jhzu8YPCHAswGnnN1YtQfirL35g==}
@@ -5243,6 +5249,8 @@ snapshots:
   '@salesforce/ui-bundle-template-base-vue-app@13.2.1': {}
 
   '@salesforce/ui-bundle-template-base-web-app@12.18.0': {}
+
+  '@salesforce/vscode-i18n@66.8.0': {}
 
   '@shikijs/engine-oniguruma@3.23.0':
     dependencies:

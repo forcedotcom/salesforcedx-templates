@@ -20,6 +20,10 @@ Repos that **bundle** `@salesforce/templates` (e.g. with esbuild) and use a temp
 
 Template paths inside the package are kept short (via placeholders in `lib/templates`) so they stay within Windows path limits used by `pack:verify`.
 
+### Localization in v67
+
+The `@salesforce/templates` root exports `nls` and the `MessageKey` type. `nls.localize` checks the key and takes substitutions as positional arguments: `nls.localize('MissingLightningComponentTemplate', template, type)`, not an array. The root no longer exports `Localization` or `Message`; use `createNls` from `@salesforce/vscode-i18n` directly for custom message bundles.
+
 ## Getting Started
 
 If you're interested in contributing, take a look at the [CONTRIBUTING](CONTRIBUTING.md) guide.

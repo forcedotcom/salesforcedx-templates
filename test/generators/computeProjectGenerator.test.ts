@@ -292,10 +292,10 @@ describe('compute project template', () => {
     });
 
     it('rejects an unsupported language, naming the supported ones', async () => {
-      // @ts-expect-error -- deliberately outside the supported language type
-      await expect(createCompute({ computeLanguage: 'ruby' })).rejects.toThrow(
-        "Invalid computeLanguage value: 'ruby'. Must be one of: node, python."
-      );
+      await expect(
+        // @ts-expect-error -- deliberately outside the supported language type
+        createCompute({ computeLanguage: 'ruby' })
+      ).rejects.toThrow("Invalid computeLanguage value: 'ruby'. Must be one of: node, python.");
       expect(fs.existsSync(projectDir)).to.be.false;
     });
 

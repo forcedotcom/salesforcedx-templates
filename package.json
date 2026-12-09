@@ -270,7 +270,7 @@
       "output": []
     },
     "test": {
-      "command": "vitest run --coverage",
+      "command": "tsc -p tsconfig.test.json && vitest run --coverage",
       "dependencies": [
         "build"
       ],
@@ -278,6 +278,7 @@
         ".github/workflows/**",
         "test/**",
         "scripts/**",
+        "tsconfig*.json",
         "vitest.config.mjs",
         "package.json",
         "pnpm-lock.yaml"

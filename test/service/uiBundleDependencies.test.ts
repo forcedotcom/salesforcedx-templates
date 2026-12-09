@@ -31,22 +31,25 @@ async function assertBundleDependencies(bundleDir: string, isAngular: boolean) {
   expect(manifest.dependencies).to.include.all.keys(bundlePackage, '@salesforce/platform-sdk');
   expect(lock.packages[''].dependencies).to.deep.equal(manifest.dependencies);
   expect(lock.packages[''].devDependencies).to.deep.equal(manifest.devDependencies);
-  for (const dependency of [bundlePackage, '@salesforce/ui-bundle', '@salesforce/platform-sdk']) {
-    const versions = Object.entries(lock.packages)
-      .filter(([packagePath]) => packagePath.endsWith(`node_modules/${dependency}`))
-      .map(([, pkg]) => pkg.version);
-    expect(versions, dependency).not.to.be.empty;
+  for (const dependency of new Set([bundlePackage, '@salesforce/ui-bundle', '@salesforce/platform-sdk'])) {
+    const versions = [
+      ...new Set(
+        Object.entries(lock.packages)
+          .filter(([packagePath]) => packagePath.endsWith(`node_modules/${dependency}`))
+          .map(([, pkg]) => pkg.version)
+      )
+    ];
+    expect(versions, dependency).to.have.length(1);
+    const [version] = versions;
+    assertDependencyVersion(version, '^13.2.1');
     const range =
       manifest.dependencies[dependency] ?? lock.packages[`node_modules/${bundlePackage}`].dependencies[dependency];
     expect(range, `${dependency} declared range`).to.be.a('string');
-    for (const version of versions) {
-      assertDependencyVersion(version, range);
-      for (const pkg of Object.values(lock.packages)) {
-        for (const [, dependencyRange] of Object.entries(pkg.dependencies ?? {}).filter(
-          ([name]) => name === dependency
-        )) {
-          assertDependencyVersion(version, dependencyRange);
-        }
+    assertDependencyVersion(version, range);
+    for (const pkg of Object.values(lock.packages)) {
+      const dependencyRange = pkg.dependencies?.[dependency];
+      if (dependencyRange !== undefined) {
+        assertDependencyVersion(version, dependencyRange);
       }
     }
   }
@@ -72,7 +75,7 @@ describe('Generated UI bundle dependencies', () => {
   });
 
   for (const template of ['reactbasic', 'angularbasic', 'vuebasic']) {
-    it(`generates ${template} with UI bundle versions satisfying its manifest and a matching lockfile`, async () => {
+    it(`generates ${template} with compatible UI bundle dependencies and a matching lockfile`, async () => {
       const bundleOutputdir = path.join(outputdir, template);
       await new TemplateService(process.cwd()).create(TemplateType.UIBundle, {
         template,
@@ -86,7 +89,7 @@ describe('Generated UI bundle dependencies', () => {
   }
 
   for (const template of BUILT_IN_FULL_TEMPLATES) {
-    it(`generates ${template} with UI bundle versions satisfying its manifest and a matching lockfile`, async () => {
+    it(`generates ${template} with compatible UI bundle dependencies and a matching lockfile`, async () => {
       const projectOutputdir = path.join(outputdir, template);
       await new TemplateService(process.cwd()).create(TemplateType.Project, {
         template,

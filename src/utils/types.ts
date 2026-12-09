@@ -11,6 +11,7 @@ import AnalyticsTemplateGenerator from '../generators/analyticsTemplateGenerator
 import ApexClassGenerator from '../generators/apexClassGenerator.js';
 import ApexTriggerGenerator from '../generators/apexTriggerGenerator.js';
 import { type BaseGenerator } from '../generators/baseGenerator.js';
+import ComputeAppGenerator from '../generators/computeAppGenerator.js';
 import DigitalExperienceSiteGenerator from '../generators/digitalExperienceSiteGenerator.js';
 import FlexipageGenerator from '../generators/flexipageGenerator.js';
 import LightningAppGenerator from '../generators/lightningAppGenerator.js';
@@ -62,7 +63,8 @@ export type Generators =
   | typeof StaticResourceGenerator
   | typeof VisualforceComponentGenerator
   | typeof VisualforcePageGenerator
-  | typeof UIBundleGenerator;
+  | typeof UIBundleGenerator
+  | typeof ComputeAppGenerator;
 
 /**
  * Available Template types
@@ -88,7 +90,8 @@ export enum TemplateType {
   VisualforceComponent,
   VisualforcePage,
   StaticResource,
-  UIBundle
+  UIBundle,
+  ComputeApp
 }
 
 export const generators = new Map<TemplateType, GeneratorClass<any>>([
@@ -108,7 +111,8 @@ export const generators = new Map<TemplateType, GeneratorClass<any>>([
   [TemplateType.StaticResource, StaticResourceGenerator],
   [TemplateType.VisualforceComponent, VisualforceComponentGenerator],
   [TemplateType.VisualforcePage, VisualforcePageGenerator],
-  [TemplateType.UIBundle, UIBundleGenerator]
+  [TemplateType.UIBundle, UIBundleGenerator],
+  [TemplateType.ComputeApp, ComputeAppGenerator]
 ]);
 
 export type CreateOutput = {
@@ -269,6 +273,18 @@ export interface ProjectOptions extends TemplateOptions {
   /**
    * Contact email for the compute app's External Client App. When set with the 'compute' template, the
    * External Client App metadata that AppLink callouts need is also generated; ignored otherwise.
+   */
+  computeContactEmail?: string;
+}
+
+export interface ComputeAppOptions extends TemplateOptions {
+  /** Name of the compute app. Also the folder name and the name of its External Client App. */
+  appname: string;
+  /** Language of the starter app. */
+  computeLanguage: ComputeLanguage;
+  /**
+   * Contact email for the app's External Client App. When set, the External Client App metadata that
+   * AppLink callouts need is also generated, next to the computeApps folder.
    */
   computeContactEmail?: string;
 }

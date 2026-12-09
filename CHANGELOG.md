@@ -1,3 +1,12 @@
+## [66.24.2](https://github.com/forcedotcom/salesforcedx-templates/compare/66.24.1...66.24.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* write compute External Client App files only when the app is in a computeApps folder ([537805b](https://github.com/forcedotcom/salesforcedx-templates/commit/537805ba0c55991b511f6b57fa950236322cad01))
+
+
+
 ## [66.24.1](https://github.com/forcedotcom/salesforcedx-templates/compare/66.24.0...66.24.1) (2026-12-09)
 
 

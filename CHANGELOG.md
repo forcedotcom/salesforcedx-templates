@@ -1,3 +1,12 @@
+## [66.24.1](https://github.com/forcedotcom/salesforcedx-templates/compare/66.24.0...66.24.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **deps:** bump tar from 7.5.24 to 8.0.2 ([af148ce](https://github.com/forcedotcom/salesforcedx-templates/commit/af148ce51fdc02eb61414959805d4f5b86955096))
+
+
+
 # [66.24.0](https://github.com/forcedotcom/salesforcedx-templates/compare/66.23.10...66.24.0) (2026-12-08)
 
 

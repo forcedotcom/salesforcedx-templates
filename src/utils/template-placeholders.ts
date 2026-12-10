@@ -155,5 +155,3 @@ export const templatePlaceholdersSpec = [
     replacement: 'formatted'
   }
 ];
-
-export default templatePlaceholdersSpec;

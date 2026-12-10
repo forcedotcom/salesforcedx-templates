@@ -12,7 +12,7 @@ import {
   writeComputeApp,
   writeComputeExternalClientApp
 } from '../utils/computeApp.js';
-import { CreateUtil } from '../utils/index.js';
+import { CreateUtil } from '../utils/createUtil.js';
 import { COMPUTE_LANGUAGES, PROJECT_TEMPLATES } from '../utils/projectTemplates.js';
 import { type GeneratorContext, type ProjectOptions } from '../utils/types.js';
 import {

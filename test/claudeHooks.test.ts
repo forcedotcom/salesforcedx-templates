@@ -21,6 +21,7 @@ const markEdit = postToolHooks.hooks[0].command;
 const verifyEdit = postToolHooks.hooks[1].command;
 const verifyStop = settings.hooks.Stop[0].hooks[0].command;
 const failureOutput = 'Failure: "quoted" \\ path\nsecond line\t雪\n';
+const stopSteps = ['compile', 'lint', 'check:knip', 'test'];
 
 describe('Claude verification hooks', () => {
   let root: string;
@@ -31,22 +32,24 @@ describe('Claude verification hooks', () => {
     // Expand Windows 8.3 temp paths to match the child process's cwd.
     root = realpathSync.native(mkdtempSync(path.join(tmpdir(), 'templates hooks ')));
     marker = path.join(root, '.claude/.edit-marker');
-    log = path.join(root, 'yarn-calls.jsonl');
+    log = path.join(root, 'package-manager-calls.jsonl');
     mkdirSync(path.join(root, 'nested'));
     mkdirSync(path.join(root, 'bin'));
     cpSync(path.join(repoRoot, '.claude/hooks'), path.join(root, '.claude/hooks'), { recursive: true });
-    writeFileSync(
-      path.join(root, 'bin/yarn'),
-      `#!/usr/bin/env node
+    for (const command of ['yarn', 'pnpm']) {
+      writeFileSync(
+        path.join(root, 'bin', command),
+        `#!/usr/bin/env node
 const { appendFileSync } = require('node:fs');
-appendFileSync(process.env.HOOK_TEST_LOG, JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd() }) + '\\n');
+appendFileSync(process.env.HOOK_TEST_LOG, JSON.stringify({ command: ${JSON.stringify(command)}, args: process.argv.slice(2), cwd: process.cwd() }) + '\\n');
 if (process.argv[3] === process.env.HOOK_TEST_FAIL_STEP) {
   console.error(${JSON.stringify(failureOutput)}.repeat(100));
   process.exit(1);
 }
 `,
-      { mode: 0o755 }
-    );
+        { mode: 0o755 }
+      );
+    }
   });
 
   afterEach(() => {
@@ -71,12 +74,12 @@ if (process.argv[3] === process.env.HOOK_TEST_FAIL_STEP) {
     return result;
   };
 
-  const yarnCalls = () =>
+  const packageManagerCalls = () =>
     existsSync(log)
       ? readFileSync(log, 'utf8')
           .trim()
           .split('\n')
-          .map((line) => JSON.parse(line) as { args: string[]; cwd: string })
+          .map((line) => JSON.parse(line) as { command: string; args: string[]; cwd: string })
       : [];
 
   it('registers Edit/Write and Stop hooks alongside the existing Bash safeguard', () => {
@@ -92,34 +95,34 @@ if (process.argv[3] === process.env.HOOK_TEST_FAIL_STEP) {
   it('marks edits in the project root even when invoked from a nested directory with spaces', () => {
     runHook(markEdit, { tool_name: 'Write', tool_input: { file_path: path.join(root, 'src/example.ts') } });
     assert.ok(existsSync(marker));
-    assert.deepEqual(yarnCalls(), []);
+    assert.deepEqual(packageManagerCalls(), []);
   });
 
   it('skips verification when there is no edit marker', () => {
     assert.equal(runHook(verifyStop, { stop_hook_active: false }).stdout, '');
-    assert.deepEqual(yarnCalls(), []);
+    assert.deepEqual(packageManagerCalls(), []);
   });
 
   it('allows recursive stops without consuming pending edits', () => {
     runHook(markEdit);
     assert.equal(runHook(verifyStop, { stop_hook_active: true }).stdout, '');
     assert.ok(existsSync(marker));
-    assert.deepEqual(yarnCalls(), []);
+    assert.deepEqual(packageManagerCalls(), []);
   });
 
-  it('runs only compile, lint, test in order and clears the marker after success', () => {
+  it('runs compile, lint, Knip, and test in order and clears the marker after success', () => {
     runHook(markEdit);
     assert.equal(runHook(verifyStop).stdout, '');
     assert.deepEqual(
-      yarnCalls(),
-      ['compile', 'lint', 'test'].map((step) => ({ args: ['run', step], cwd: root }))
+      packageManagerCalls(),
+      stopSteps.map((step) => ({ command: 'pnpm', args: ['run', step], cwd: root }))
     );
     assert.equal(existsSync(marker), false);
     runHook(verifyStop);
-    assert.equal(yarnCalls().length, 3);
+    assert.equal(packageManagerCalls().length, stopSteps.length);
   });
 
-  for (const [index, step] of ['compile', 'lint', 'test'].entries()) {
+  for (const [index, step] of stopSteps.entries()) {
     it(`blocks on ${step} failure, retains the marker, and retries on the next stop`, () => {
       runHook(markEdit);
       const result = runHook(verifyStop, {}, step);
@@ -130,16 +133,16 @@ if (process.argv[3] === process.env.HOOK_TEST_FAIL_STEP) {
       assert.ok(decision.reason.length < 700);
       assert.ok(existsSync(marker));
       assert.deepEqual(
-        yarnCalls().map((call) => call.args),
-        ['compile', 'lint', 'test'].slice(0, index + 1).map((target) => ['run', target])
+        packageManagerCalls().map((call) => call.args),
+        stopSteps.slice(0, index + 1).map((target) => ['run', target])
       );
       runHook(verifyStop);
       assert.equal(existsSync(marker), false);
       assert.deepEqual(
-        yarnCalls()
+        packageManagerCalls()
           .slice(index + 1)
           .map((call) => call.args),
-        ['compile', 'lint', 'test'].map((target) => ['run', target])
+        stopSteps.map((target) => ['run', target])
       );
     });
   }
@@ -147,7 +150,7 @@ if (process.argv[3] === process.env.HOOK_TEST_FAIL_STEP) {
   it('compiles on edit without clearing the stop marker or running other checks', () => {
     runHook(markEdit);
     assert.equal(runHook(verifyEdit).stdout, '');
-    assert.deepEqual(yarnCalls(), [{ args: ['run', 'compile'], cwd: root }]);
+    assert.deepEqual(packageManagerCalls(), [{ command: 'yarn', args: ['run', 'compile'], cwd: root }]);
     assert.ok(existsSync(marker));
   });
 

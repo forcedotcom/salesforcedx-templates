@@ -143,6 +143,15 @@ NodeRuntime.runMain(program.pipe(Effect.provide(NodeServices.layer)));`
       assert.match(result.stdout + result.stderr, /src[/\\]templates/);
     });
 
+    it('ignores Finder metadata when comparing template directories', () => {
+      write('src/templates/.DS_Store', 'only in src');
+      write('lib/templates/nested/.DS_Store', 'only in lib');
+      write('src/templates/nested/.hidden', 'template');
+      write('lib/templates/nested/.hidden', 'template');
+      const result = run('verify-for-bundling.mjs');
+      assert.strictEqual(result.status, 0, result.stdout + result.stderr);
+    });
+
     it('fails verification when a template is missing', () => {
       write('src/templates/missing.txt', 'missing from lib');
       const result = run('verify-for-bundling.mjs');

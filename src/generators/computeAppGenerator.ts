@@ -18,6 +18,9 @@ import { type ComputeAppOptions } from '../utils/types.js';
 import { BaseGenerator } from './baseGenerator.js';
 
 const SFDX_PROJECT_FILE = 'sfdx-project.json';
+const COMPUTE_APPS_DIR = 'computeApps';
+/** The longest app name the deprecated `sf compute generate` accepted. */
+const MAX_APP_NAME_LENGTH = 80;
 
 /**
  * Adds a starter compute app to an existing project. Output matches the compute project template, so the
@@ -28,6 +31,11 @@ export default class ComputeAppGenerator extends BaseGenerator<ComputeAppOptions
   public validateOptions(): void {
     // The app name is used in file paths, XML and source code
     CreateUtil.checkInputs(this.options.appname);
+    if (this.options.appname.length > MAX_APP_NAME_LENGTH) {
+      throw new Error(
+        `The app name is ${this.options.appname.length} characters. Use ${MAX_APP_NAME_LENGTH} or fewer.`
+      );
+    }
 
     const { computeLanguage, computeContactEmail } = this.options;
     if (!computeLanguage || !COMPUTE_LANGUAGES.includes(computeLanguage)) {
@@ -45,6 +53,14 @@ export default class ComputeAppGenerator extends BaseGenerator<ComputeAppOptions
 
     const { appname, computeLanguage, computeContactEmail } = this.options;
     const appDir = this.destinationPath(path.join(this.outputdir, appname));
+
+    // The External Client App files go two folders above the app, so they only land in the project when the
+    // app sits in a computeApps folder. Refuse before writing anything rather than scatter files elsewhere.
+    if (computeContactEmail && path.basename(path.dirname(appDir)) !== COMPUTE_APPS_DIR) {
+      throw new Error(
+        `The External Client App files are placed next to the '${COMPUTE_APPS_DIR}' folder, but the app would be created in ${path.dirname(appDir)}. Use an output directory named '${COMPUTE_APPS_DIR}', or leave out the contact email.`
+      );
+    }
 
     // Generating over an existing app would overwrite the developer's code
     if (this._fs.existsSync(appDir) && this._fs.readdirSync(appDir).length > 0) {

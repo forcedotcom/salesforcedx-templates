@@ -93,6 +93,11 @@ jobs:
       - uses: google/wireit@9d7c2e5346f8ef1b1ab6014c4e96c74e234f7ed5 # setup-github-actions-caching/v2
       - name: Build the project
         run: pnpm build
+      - name: Check packed exports and declarations
+        run: |
+          pnpm pack --out templates.tgz
+          pnpm exec publint --strict templates.tgz
+          pnpm exec attw --profile esm-only templates.tgz
       - name: check if bundling runs into failures
         run: node scripts/testEsbuild.mjs
   external-test:

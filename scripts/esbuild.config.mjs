@@ -31,7 +31,7 @@ const sharedConfig = {
 export const buildBundle = Effect.tryPromise(() =>
   build({
     ...sharedConfig,
-    entryPoints: ['./lib/index.js'],
+    entryPoints: { index: '@salesforce/templates' },
     outdir: 'dist'
   })
 );

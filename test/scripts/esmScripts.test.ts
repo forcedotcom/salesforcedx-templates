@@ -36,7 +36,10 @@ for (const type of ['commonjs', 'module']) {
     beforeEach(() => {
       // Stay inside this checkout so copied scripts resolve its installed development dependencies.
       root = fs.mkdtempSync(path.join(repoRoot, '.esm-scripts-test-'));
-      write('package.json', JSON.stringify({ type }));
+      write(
+        'package.json',
+        JSON.stringify({ name: '@salesforce/templates', type, exports: { '.': { import: './lib/index.js' } } })
+      );
       write('tsconfig.json', JSON.stringify({ include: ['src/**/*.ts'] }));
       write('src/example.ts', 'console.log("example");');
       write('src/templates/.hidden', 'template');

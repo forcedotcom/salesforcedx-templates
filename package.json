@@ -10,12 +10,23 @@
   },
   "main": "lib/index.js",
   "type": "module",
+  "types": "./lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "import": "./lib/index.js"
+    },
+    "./i18n": {
+      "types": "./lib/i18n/index.d.ts",
+      "import": "./lib/i18n/index.js"
+    },
+    "./package.json": "./package.json"
+  },
   "author": "Salesforce",
   "homepage": "https://github.com/forcedotcom/salesforcedx-templates",
   "license": "BSD-3-Clause",
   "files": [
-    "/lib",
-    "/messages"
+    "/lib"
   ],
   "dependencies": {
     "@effect/platform-node": "4.2.0",
@@ -26,6 +37,7 @@
     "tslib": "^2.9.1"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
     "@commitlint/cli": "^17.8.1",
     "@commitlint/config-conventional": "^17.8.1",
     "@salesforce/dev-config": "^4.3.3",
@@ -68,6 +80,7 @@
     "husky": "^9.1.7",
     "prettier": "^3.9.10",
     "pretty-quick": "^4.2.2",
+    "publint": "^0.3.25",
     "semver": "^7.8.6",
     "shx": "^0.4.0",
     "ts-morph": "^24.0.0",

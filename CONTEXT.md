@@ -3,7 +3,7 @@
 ## Language
 
 **Release hold**:
-The gate keeping `@salesforce/templates` 67 unpublished through the compatibility work in WIs 14 (ESM), 18 (exports), 20 (VS Code i18n), and 24 (Effect API); no 67 publish until WI 24.
+The gate keeping `@salesforce/templates` 67 unpublished until ESM, VS Code i18n, and public exports are verified and W-25145112 completes final synchronization and release.
 
 **test-bundle canary**:
 The esbuild artifact consumed by Salesforce VS Code extensions, used as the bundling canary in WI 15.

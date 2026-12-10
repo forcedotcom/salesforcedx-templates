@@ -10,6 +10,7 @@ import typescriptEslint from '@typescript-eslint/eslint-plugin';
 import header from '@tony.ganchev/eslint-plugin-header';
 import vitest from '@vitest/eslint-plugin';
 import eslintConfigPrettier from 'eslint-config-prettier/flat';
+import barrelFiles from 'eslint-plugin-barrel-files';
 import eslintPluginImport, { createNodeResolver } from 'eslint-plugin-import-x';
 import jsdoc from 'eslint-plugin-jsdoc';
 import globals from 'globals';
@@ -29,6 +30,7 @@ export default defineConfig(
       globals: globals.node
     },
     plugins: {
+      'barrel-files': barrelFiles,
       header,
       import: eslintPluginImport,
       jsdoc
@@ -135,6 +137,8 @@ export default defineConfig(
         }
       ],
       '@typescript-eslint/no-useless-constructor': 'error',
+      'barrel-files/avoid-barrel-files': 'error',
+      'barrel-files/avoid-re-export-all': 'error',
       'constructor-super': 'error',
       curly: ['error', 'multi-line'],
       eqeqeq: ['error', 'smart'],
@@ -196,6 +200,11 @@ export default defineConfig(
       radix: 'error',
       'use-isnan': 'error'
     }
+  },
+  {
+    // The package entry point exposes named re-exports.
+    files: ['src/index.ts'],
+    rules: { 'barrel-files/avoid-barrel-files': 'off' }
   },
   {
     files: ['test/**/*.ts'],

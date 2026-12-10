@@ -5,7 +5,7 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 import { nls, type MessageKey } from '../../src/i18n/index.js';
-import { CreateUtil } from '../../src/utils/index.js';
+import { CreateUtil } from '../../src/utils/createUtil.js';
 
 import { assert, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import fs from 'fs';

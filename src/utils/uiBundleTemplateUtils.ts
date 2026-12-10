@@ -8,7 +8,7 @@ import * as fs from 'fs';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import * as path from 'path';
 
-import templatePlaceholdersSpec from './template-placeholders.js';
+import { templatePlaceholdersSpec } from './template-placeholders.js';
 
 /**
  * Trim trailing whitespace from a filename segment and warn when it differs.

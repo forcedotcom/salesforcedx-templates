@@ -7,7 +7,7 @@
 import * as path from 'path';
 import { camelCaseToTitleCase } from '../utils/camelCaseToTitleCase.js';
 import { UI_BUNDLES_DIR } from '../utils/constants.js';
-import { CreateUtil } from '../utils/index.js';
+import { CreateUtil } from '../utils/createUtil.js';
 import { type UIBundleOptions } from '../utils/types.js';
 import { BaseGenerator } from './baseGenerator.js';
 

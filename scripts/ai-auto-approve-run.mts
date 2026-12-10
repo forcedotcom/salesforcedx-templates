@@ -10,7 +10,7 @@ import * as Effect from 'effect/Effect';
 import { BOT_LOGIN, TEAM_ORG, TEAM_SLUG, isStandaloneAiAutoApprove } from './ai-auto-approve.mjs';
 
 /** Validate the local event before constructing a client with the explicit bot credential. */
-export const approveFromEvent = Effect.fn('approveFromEvent')(function* (environment: NodeJS.ProcessEnv) {
+const approveFromEvent = Effect.fn('approveFromEvent')(function* (environment: NodeJS.ProcessEnv) {
   const token = environment.IDEE_GH_TOKEN;
   const eventPath = environment.GITHUB_EVENT_PATH;
   if (!token) return yield* Effect.fail(new Error('IDEE_GH_TOKEN is required'));

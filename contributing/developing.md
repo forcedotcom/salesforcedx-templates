@@ -17,8 +17,8 @@ pnpm build
 
 ## Branches
 
-- We work off of `main` and we release (aka. _production_) branch is `main`.
-- v67 modernization PRs target `v67-modernization`, not `main`. `main` remains the default and release branch.
+- `main` is the default and release branch.
+- Until the [v67 cutover](./publishing.md#v67-cutover-w-25145112), target v67 release-preparation PRs at `v67-modernization`. After cutover, target remaining modernization PRs at `main`.
 - Our work happens in _topic_ branches (feature and/or bug-fix).
   - feature as well as bug-fix branches are based on `main`
     - _Topic_ branches can live in forks (external contributors) or within this repository (committers).

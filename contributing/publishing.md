@@ -12,7 +12,14 @@ Semantic merges to `main` create a GitHub release, which is then published to np
 
 After feature/bug work has been QA'd and closed, it's time to prepare those changes for publishing.
 
-`main` is the default and release branch; it is in production or staged for production. There is no `develop` branch. The v67 modernization uses a temporary `v67-modernization` branch created from `main` so 66.x maintenance and releases can continue there. Target templates-repo modernization PRs at `v67-modernization`; target normal maintenance PRs at `main`. Periodically merge `main` into `v67-modernization`. After the modernization work and release holds are complete, merge `v67-modernization` into `main` and publish v67.
+`main` is the default and release branch. Until the v67 cutover, target v67 release preparation at `v67-modernization` and 66.x maintenance at `main`.
+
+### v67 cutover (W-25145112)
+
+1. Merge current `main` into the release-preparation branch. Merge that PR into `v67-modernization` with a merge commit to preserve `main` ancestry.
+2. Keep [the cutover PR (#993)](https://github.com/forcedotcom/salesforcedx-templates/pull/993) draft until the final candidate passes tests, packed export and declaration checks, plugin-templates NUTs, and the VS Code bundle canary.
+3. Squash-merge #993 into `main` with its conventional `feat:` title and a `BREAKING CHANGE:` footer in the squash commit body. The release workflow uses that footer to bump the current 66.x package version to `67.0.0`; leave the version in `package.json` to the release workflow.
+4. Verify the GitHub release and `npm view @salesforce/templates@67.0.0 version`. Then retire `v67-modernization`. Remaining modernization work targets `main` and does not hold the release; the additive `./effect` export is for a later 67.x minor.
 
 ## Publishing to NPM
 

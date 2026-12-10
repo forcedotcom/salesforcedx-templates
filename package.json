@@ -1,6 +1,6 @@
 {
   "name": "@salesforce/templates",
-  "version": "66.24.2",
+  "version": "67.0.0",
   "packageManager": "pnpm@12.8.2",
   "description": "Salesforce JS library for templates",
   "bugs": "https://github.com/forcedotcom/salesforcedx-templates/issues",

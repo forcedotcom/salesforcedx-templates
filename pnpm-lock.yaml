@@ -204,8 +204,8 @@ importers:
         specifier: ^13.2.1
         version: 13.2.1
       '@salesforce/ui-bundle-template-app-angular-template-b2x':
-        specifier: ^13.2.1
-        version: 13.2.1
+        specifier: ^13.4.0
+        version: 13.4.0
       '@salesforce/ui-bundle-template-app-react-template-b2e':
         specifier: ^13.2.1
         version: 13.2.1
@@ -1391,8 +1391,8 @@ packages:
   '@salesforce/ui-bundle-template-app-angular-template-b2e@13.2.1':
     resolution: {integrity: sha512-Qw2WWOLBlnBt/l6EK7k+OaY5FPkmNK1pYK+ES7rbmwY1It6Nl0f4FlwgdpO084EYH1mHgAPI78FWWK0odL1d9g==}
 
-  '@salesforce/ui-bundle-template-app-angular-template-b2x@13.2.1':
-    resolution: {integrity: sha512-5LP4SpmTU6SXJb7b2IF7eFQl0biY7BHv+Qj/m0576lqFAHo/lsaqKtstNg4RCcKmzXn2n08zquqAh9zl8X0H2g==}
+  '@salesforce/ui-bundle-template-app-angular-template-b2x@13.4.0':
+    resolution: {integrity: sha512-7w8jtKzv4I4kIuBD2O6t9sDAhCr8qh4y9R0qEx3JQNlYz1v35N/jxoL+uSgBWyJqjbJwL3TzZ8Ugx9GLracDkg==}
 
   '@salesforce/ui-bundle-template-app-react-template-b2e@13.2.1':
     resolution: {integrity: sha512-or2Hc0tbqmaespB3X9KEhG+HvIVIey/4u4ISfH9s4y0icIhAQQc/wxKrcJH47kw4DG7G88OKeKs/hucJKowsaw==}
@@ -6053,7 +6053,7 @@ snapshots:
 
   '@salesforce/ui-bundle-template-app-angular-template-b2e@13.2.1': {}
 
-  '@salesforce/ui-bundle-template-app-angular-template-b2x@13.2.1': {}
+  '@salesforce/ui-bundle-template-app-angular-template-b2x@13.4.0': {}
 
   '@salesforce/ui-bundle-template-app-react-template-b2e@13.2.1': {}
 
@@ -6330,7 +6330,7 @@ snapshots:
       '@typescript-eslint/visitor-keys': 8.69.0
       debug: 4.4.3(supports-color@8.1.1)
       minimatch: 10.2.6
-      semver: 7.8.5
+      semver: 7.8.6
       tinyglobby: 0.2.17
       ts-api-utils: 2.5.0(typescript@6.0.3)
       typescript: 6.0.3

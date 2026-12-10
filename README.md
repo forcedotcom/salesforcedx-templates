@@ -23,6 +23,21 @@ Template paths inside the package are kept short (via placeholders in `lib/templ
 
 The `@salesforce/templates` root and `@salesforce/templates/i18n` both export `nls` and the `MessageKey` type. `nls.localize` checks the key and takes substitutions as positional arguments: `nls.localize('MissingLightningComponentTemplate', template, type)`, not an array. The root no longer exports `Localization` or `Message`; use `createNls` from `@salesforce/vscode-i18n` directly for custom message bundles.
 
+### Effect API
+
+`@salesforce/templates/effect` provides lazy Effect v4 APIs. `create` uses the same generator options as the root `TemplateService.create` Promise API.
+
+```ts
+import { TemplateType } from '@salesforce/templates';
+import { create } from '@salesforce/templates/effect';
+import * as Effect from 'effect/Effect';
+
+const program = create(TemplateType.ApexClass, { template: 'DefaultApexClass', classname: 'Example', outputdir: '.' });
+const { created } = await Effect.runPromise(program);
+```
+
+`create` fails with `TemplateCreateError`. `validateCustomTemplate(content, path)` fails with `CustomTemplateValidationError`. Both retain the original error as `cause`.
+
 ## Getting Started
 
 If you're interested in contributing, take a look at the [CONTRIBUTING](CONTRIBUTING.md) guide.

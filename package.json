@@ -16,6 +16,10 @@
       "types": "./lib/index.d.ts",
       "import": "./lib/index.js"
     },
+    "./effect": {
+      "types": "./lib/effect.d.ts",
+      "import": "./lib/effect.js"
+    },
     "./i18n": {
       "types": "./lib/i18n/index.d.ts",
       "import": "./lib/i18n/index.js"
@@ -39,6 +43,7 @@
     "@arethetypeswrong/cli": "^0.18.5",
     "@commitlint/cli": "^17.8.1",
     "@commitlint/config-conventional": "^17.8.1",
+    "@effect/language-service": "^0.87.5",
     "@salesforce/dev-scripts": "^14.0.0",
     "@salesforce/octokit-effect": "0.1.1",
     "@salesforce/prettier-config": "^0.0.4",
@@ -97,6 +102,7 @@
     "build": "wireit",
     "build:templates": "wireit",
     "build:copy-templates": "wireit",
+    "check:effect": "effect-language-service diagnostics --project tsconfig.json",
     "check:knip": "knip",
     "clean:lib": "shx rm -rf lib && shx rm -rf coverage",
     "commit": "git-cz",

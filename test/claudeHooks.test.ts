@@ -21,7 +21,7 @@ const markEdit = postToolHooks.hooks[0].command;
 const verifyEdit = postToolHooks.hooks[1].command;
 const verifyStop = settings.hooks.Stop[0].hooks[0].command;
 const failureOutput = 'Failure: "quoted" \\ path\nsecond line\t雪\n';
-const stopSteps = ['compile', 'lint', 'check:knip', 'test'];
+const stopSteps = ['compile', 'lint', 'check:effect', 'check:knip', 'test'];
 
 describe('Claude verification hooks', () => {
   let root: string;
@@ -110,7 +110,7 @@ if (process.argv[3] === process.env.HOOK_TEST_FAIL_STEP) {
     assert.deepEqual(packageManagerCalls(), []);
   });
 
-  it('runs compile, lint, Knip, and test in order and clears the marker after success', () => {
+  it('runs every verification step in order and clears the marker after success', () => {
     runHook(markEdit);
     assert.equal(runHook(verifyStop).stdout, '');
     assert.deepEqual(

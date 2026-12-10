@@ -94,9 +94,21 @@
     "test": "wireit",
     "test:ai-auto": "node --test test/ai-auto-approve.test.mjs",
     "prepare": "husky",
-    "check:format": "prettier --check ."
+    "check:format": "wireit"
   },
   "wireit": {
+    "check:format": {
+      "#comment": "Fingerprint repository files, including config and ignore files. Let Prettier apply the ignore rules; omit its built-in directory skips and transient cache metadata.",
+      "command": "prettier --check .",
+      "allowUsuallyExcludedPaths": true,
+      "files": [
+        "**/*",
+        "!**/{.git,.sl,.svn,.hg,.jj,node_modules}",
+        "!/.wireit",
+        "!/.eslintcache"
+      ],
+      "output": []
+    },
     "precommit": {
       "dependencies": [
         "precommit:scan-ts"

@@ -73,7 +73,7 @@ jobs:
       - name: Lint
         run: pnpm lint
       - name: Check formatting
-        run: pnpm exec prettier --check .
+        run: pnpm check:format
       - name: Lint commit message
         run: git log -1 --format=%B | pnpm exec commitlint
       - name: Validate GitHub Actions

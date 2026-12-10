@@ -5,7 +5,7 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 import { nls } from '../../src/i18n';
-import { CreateUtil } from '../../src/utils';
+import { CreateUtil } from '../../src/utils/createUtil';
 
 import { assert, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import fs from 'fs';

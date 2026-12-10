@@ -8,7 +8,7 @@ import * as fs from 'fs';
 import { readdir } from 'node:fs/promises';
 import * as path from 'path';
 import { nls } from '../i18n';
-import { CreateUtil } from '../utils';
+import { CreateUtil } from '../utils/createUtil';
 import { type FlexipageOptions } from '../utils/types';
 import { BaseGenerator, setCustomTemplatesRootPathOrGitRepo } from './baseGenerator';
 

@@ -7,8 +7,8 @@
 
 import * as path from 'path';
 import { nls } from '../i18n';
-import { CreateUtil } from '../utils';
 import { camelCaseToTitleCase } from '../utils/camelCaseToTitleCase';
+import { CreateUtil } from '../utils/createUtil';
 import { type UIEmbeddingOptions } from '../utils/types';
 import { isAllowedUIEmbeddingSrcUrl, UI_EMBEDDING_SANDBOX_TOKENS } from '../utils/uiEmbedding';
 import { BaseGenerator } from './baseGenerator';

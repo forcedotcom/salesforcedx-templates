@@ -15,7 +15,6 @@ const repoRoot = path.resolve(import.meta.dirname, '../..');
 const scripts = [
   'copy-templates.mjs',
   'build-templates.mjs',
-  'scanTs.mjs',
   'verify-for-bundling.mjs',
   'esbuild.config.mjs',
   'testEsbuild.mjs'
@@ -30,8 +29,8 @@ for (const type of ['commonjs', 'module']) {
       fs.writeFileSync(path.join(root, file), contents);
     };
 
-    const run = (script: string, cwd = root) =>
-      spawnSync(process.execPath, [path.join(root, 'scripts', script)], { cwd, encoding: 'utf8' });
+    const run = (script: string) =>
+      spawnSync(process.execPath, [path.join(root, 'scripts', script)], { cwd: root, encoding: 'utf8' });
 
     beforeEach(() => {
       // Stay inside this checkout so copied scripts resolve its installed development dependencies.
@@ -40,8 +39,6 @@ for (const type of ['commonjs', 'module']) {
         'package.json',
         JSON.stringify({ name: '@salesforce/templates', type, exports: { '.': { import: './lib/index.js' } } })
       );
-      write('tsconfig.json', JSON.stringify({ include: ['src/**/*.ts'] }));
-      write('src/example.ts', 'console.log("example");');
       write('src/templates/.hidden', 'template');
       write('lib/templates/.hidden', 'template');
       write('lib/index.js', 'console.log("bundle");');
@@ -166,20 +163,6 @@ NodeRuntime.runMain(program.pipe(Effect.provide(NodeServices.layer)));`
       const result = run('verify-for-bundling.mjs');
       assert.strictEqual(result.status, 1);
       assert.match(result.stdout, /Difference found in file: image.bin/);
-    });
-
-    it('scans relative to the script rather than the current directory and warns about fs.read calls', () => {
-      write('src/nested/read.ts', 'fs.readFileSync("artifact.json");');
-      const result = run('scanTs.mjs', path.join(root, 'lib'));
-      assert.strictEqual(result.status, 0, result.stdout + result.stderr);
-      assert.match(result.stderr, /Usage of "fs.readFileSync".*read.ts.*line 1/);
-      assert.match(result.stdout, /Scan complete/);
-    });
-
-    it('reports when the scan finds no fs.read calls', () => {
-      const result = run('scanTs.mjs');
-      assert.strictEqual(result.status, 0, result.stdout + result.stderr);
-      assert.match(result.stdout, /No fs.read\* usages detected/);
     });
 
     it('runs both esbuild entry points', () => {

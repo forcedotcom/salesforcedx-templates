@@ -1,0 +1,17 @@
+false_positive:
+  - id: .github/workflows/onRelease.yml:e098d10e8a898b9736f114a24b867cf1e6babb0cee3ea67ab41b5c9d71185cb5
+    justification: >-
+      This third-party-action rule flags a first-party Salesforce CLI maintained
+      shared action from salesforcecli/github-workflows. It intentionally follows
+      main, consistent with the Salesforce CLI team's shared workflow practice
+      documented in salesforcecli/plugin-orchestrator at
+      91d3c8ee6e756b416976afa42fc33e824d1a1d9f/sfdc_metadata/sast_scan_triage/triage.yaml.
+      This triage applies only to this finding, not other repositories or rules;
+      mutable refs still carry supply-chain risk.
+  - id: .github/workflows/test.yml:49bbdd04f6cc4165f434dfe42f1516dc1b6fcc39adc9f844b193eb21729ad115
+    justification: >-
+      The third-party-action rule flags the retry action from
+      salesforcecli/github-workflows, a first-party Salesforce CLI team action.
+      It intentionally follows main under the team's shared workflow practice.
+      This triage applies to the third-party classification; main remains mutable.
+not_exploitable: []

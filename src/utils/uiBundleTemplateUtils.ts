@@ -8,7 +8,7 @@ import * as fs from 'fs';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import * as path from 'path';
 
-import templatePlaceholdersSpec from './template-placeholders';
+import { templatePlaceholdersSpec } from './template-placeholders.js';
 
 /**
  * Trim trailing whitespace from a filename segment and warn when it differs.
@@ -171,7 +171,7 @@ export const DETAIL_PLACEHOLDER = '_det_';
 /** Replaced with literal "formatted". */
 export const FORMATTED_PLACEHOLDER = '_fmt_';
 
-/** All placeholder keys; used by tests to assert sync with copy-templates.js */
+/** All placeholder keys; used by tests to assert sync with copy-templates.mjs */
 export const PLACEHOLDER_KEYS = [
   'PACKAGE_DIR_PLACEHOLDER',
   'MAIN_DEFAULT_PLACEHOLDER',

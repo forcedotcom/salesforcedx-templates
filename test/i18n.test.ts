@@ -5,27 +5,29 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import { describe, expect, it } from 'vitest';
-import { Localization, Message, nls } from '../src';
-import { Localization as DeepLocalization, Message as DeepMessage, nls as deepNls } from '../src/i18n';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import * as templates from '../src/index.js';
+import { type MessageKey, nls } from '../src/index.js';
 
-describe('public i18n exports', () => {
-  it('re-exports the existing singleton and constructors without changing deep imports', () => {
-    expect(nls).toBe(deepNls);
-    expect(Localization).toBe(DeepLocalization);
-    expect(Message).toBe(DeepMessage);
-  });
+describe('public i18n API', () => {
+  it('localizes bundled messages with typed keys and positional substitutions', () => {
+    expectTypeOf<Parameters<typeof nls.localize>[0]>().toEqualTypeOf<MessageKey>();
+    expectTypeOf<'UnknownMessageKey'>().not.toExtend<MessageKey>();
+    expectTypeOf(nls.localize<'MissingLightningComponentTemplate'>).parameters.toEqualTypeOf<
+      ['MissingLightningComponentTemplate', string, string]
+    >();
 
-  it('localizes bundled messages through the package entry point', () => {
     expect(nls.localize('AlphaNumericNameError')).toBe('Name must contain only alphanumeric characters.');
     expect(nls.localize('MissingApexClassTemplate', 'Example')).toBe(
       'Template Example not available for Apex classes.'
     );
+    expect(nls.localize('MissingLightningComponentTemplate', 'Example', 'lwc')).toBe(
+      'Template Example not available for component type lwc.'
+    );
   });
 
-  it('supports custom message bundles through the package entry point', () => {
-    const localization = new Localization(new Message({ greeting: 'Hello, %s!' }));
-
-    expect(localization.localize('greeting', 'Salesforce')).toBe('Hello, Salesforce!');
+  it('does not export legacy constructors', () => {
+    expect(templates).not.toHaveProperty('Localization');
+    expect(templates).not.toHaveProperty('Message');
   });
 });

@@ -5,10 +5,10 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-export { TemplateService } from './service/templateService';
-export { nls, Localization, Message } from './i18n';
-export { validateCustomTemplate } from './generators/baseGenerator';
-export { generators, TemplateType } from './utils/types';
+export { TemplateService } from './service/templateService.js';
+export { nls, type MessageKey } from './i18n/index.js';
+export { validateCustomTemplate } from './generators/baseGenerator.js';
+export { generators, TemplateType } from './utils/types.js';
 export type {
   AnalyticsTemplateOptions,
   ApexClassOptions,
@@ -37,13 +37,13 @@ export type {
   UIEmbeddingOptions,
   VisualforceComponentOptions,
   VisualforcePageOptions
-} from './utils/types';
-export { CreateUtil } from './utils/createUtil';
+} from './utils/types.js';
+export { CreateUtil } from './utils/createUtil.js';
 export {
   UI_EMBEDDING_SANDBOX_TOKENS,
   isAllowedUIEmbeddingSrcUrl,
   type UIEmbeddingSandboxToken
-} from './utils/uiEmbedding';
+} from './utils/uiEmbedding.js';
 export {
   LIGHTNING_OUT_RUNTIMES,
   LIGHTNING_OUT_ACCESS_MODES,
@@ -53,10 +53,10 @@ export {
   originToFileToken,
   type LightningOutRuntime,
   type NormalizedHostDomains
-} from './utils/lightningOut';
+} from './utils/lightningOut.js';
 export {
   PROJECT_TEMPLATES,
   COMPUTE_LANGUAGES,
   type ComputeLanguage,
   type ProjectTemplate
-} from './utils/projectTemplates';
+} from './utils/projectTemplates.js';

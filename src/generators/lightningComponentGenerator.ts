@@ -6,11 +6,11 @@
  */
 
 import * as path from 'path';
-import { nls } from '../i18n';
-import { camelCaseToTitleCase } from '../utils/camelCaseToTitleCase';
-import { CreateUtil } from '../utils/createUtil';
-import { type LightningComponentOptions } from '../utils/types';
-import { BaseGenerator } from './baseGenerator';
+import { nls } from '../i18n/index.js';
+import { camelCaseToTitleCase } from '../utils/camelCaseToTitleCase.js';
+import { CreateUtil } from '../utils/createUtil.js';
+import { type LightningComponentOptions } from '../utils/types.js';
+import { BaseGenerator } from './baseGenerator.js';
 
 export default class LightningComponentGenerator extends BaseGenerator<LightningComponentOptions> {
   public validateOptions(): void {
@@ -34,7 +34,7 @@ export default class LightningComponentGenerator extends BaseGenerator<Lightning
     this.checkTemplateExists('lightningcomponent', template, {
       subdir: type,
       filetype: type === 'aura' ? /\.cmp$/ : /\.html$/,
-      onMissing: () => new Error(nls.localize('MissingLightningComponentTemplate', [template, type]))
+      onMissing: () => new Error(nls.localize('MissingLightningComponentTemplate', template, type))
     });
 
     if (type === 'aura') {

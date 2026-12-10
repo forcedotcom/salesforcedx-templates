@@ -92,4 +92,4 @@ export const messages = {
   InvalidLightningOutCallbackUrl: 'Invalid callback URL "%s": must be an absolute https URL.',
   InvalidLightningOutComponent:
     'Invalid component reference "%s": expected LWC "namespace-my-component" or "namespace/myComponent", or Aura "namespace:Name".'
-};
+} as const;

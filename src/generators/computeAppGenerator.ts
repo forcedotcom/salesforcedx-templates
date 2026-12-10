@@ -11,11 +11,11 @@ import {
   toComputeAppHost,
   writeComputeApp,
   writeComputeExternalClientApp
-} from '../utils/computeApp';
-import { CreateUtil } from '../utils/createUtil';
-import { COMPUTE_LANGUAGES } from '../utils/projectTemplates';
-import { type ComputeAppOptions } from '../utils/types';
-import { BaseGenerator } from './baseGenerator';
+} from '../utils/computeApp.js';
+import { CreateUtil } from '../utils/createUtil.js';
+import { COMPUTE_LANGUAGES } from '../utils/projectTemplates.js';
+import { type ComputeAppOptions } from '../utils/types.js';
+import { BaseGenerator } from './baseGenerator.js';
 
 const SFDX_PROJECT_FILE = 'sfdx-project.json';
 const COMPUTE_APPS_DIR = 'computeApps';

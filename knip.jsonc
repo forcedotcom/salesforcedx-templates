@@ -1,10 +1,10 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
-  "entry": [".opencode/plugins/*.mjs", "scripts/block-no-verify-cli.js", "scripts/esbuild.config.js"],
+  "entry": [".opencode/plugins/*.mjs", "scripts/block-no-verify-cli.js", "scripts/esbuild.config.mjs"],
   // These are copied into generated projects, which have their own dependencies.
   "ignore": ["src/templates/**"],
   "ignoreDependencies": [
-    "^@salesforce/ui-bundle-template-", // Loaded by name in scripts/copy-templates.js.
+    "^@salesforce/ui-bundle-template-", // Loaded by name in scripts/copy-templates.mjs.
     "@salesforce/dev-scripts",
     "eslint-config-salesforce",
     "eslint-config-salesforce-license",
@@ -16,7 +16,6 @@
   ],
   // Preserve existing declarations from published modules.
   "ignoreIssues": {
-    "src/i18n/localization.ts": ["types"],
     "src/service/gitRepoUtils.ts": ["exports"],
     "src/utils/computeApp.ts": ["exports"],
     "src/utils/uiBundleTemplateUtils.ts": ["exports", "types"]

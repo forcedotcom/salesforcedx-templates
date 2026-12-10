@@ -31,10 +31,9 @@ import {
   COMPONENTS_PLACEHOLDER,
   DETAIL_PLACEHOLDER,
   FORMATTED_PLACEHOLDER
-} from '../../src/utils/uiBundleTemplateUtils';
+} from '../../src/utils/uiBundleTemplateUtils.js';
 
-const copyTemplatesPath = path.join(__dirname, '../../scripts/copy-templates.js');
-const { PLACEHOLDERS: copyScriptPlaceholders } = require(copyTemplatesPath);
+const { PLACEHOLDERS: copyScriptPlaceholders } = await import('../../scripts/copy-templates.mjs');
 
 /** Map of placeholder key → value for sync assertion (single source: uiBundleTemplateUtils). */
 const UI_BUNDLE_PLACEHOLDERS: Record<(typeof PLACEHOLDER_KEYS)[number], string> = {
@@ -94,8 +93,8 @@ function getTemplateRoot(): string {
   return '';
 }
 
-describe('Placeholder sync (copy-templates.js ↔ uiBundleTemplateUtils.ts)', () => {
-  it('placeholder constants in copy-templates.js match uiBundleTemplateUtils.ts', () => {
+describe('Placeholder sync (copy-templates.mjs ↔ uiBundleTemplateUtils.ts)', () => {
+  it('placeholder constants in copy-templates.mjs match uiBundleTemplateUtils.ts', () => {
     for (const key of PLACEHOLDER_KEYS) {
       assert.strictEqual(copyScriptPlaceholders[key], UI_BUNDLE_PLACEHOLDERS[key], `Mismatch for ${key}`);
     }

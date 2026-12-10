@@ -8,7 +8,7 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
-import { type ComputeAppOptions, type ProjectOptions, TemplateService, TemplateType } from '../../src';
+import { type ComputeAppOptions, type ProjectOptions, TemplateService, TemplateType } from '../../src/index.js';
 
 const OUTPUT_DIR = path.join('testsoutput', 'computeApp');
 const APP_NAME = 'MyComputeApp';
@@ -100,7 +100,7 @@ describe('compute app generator', () => {
     await createComputeApp();
     await createComputeApp({ appname: 'SecondApp' });
 
-    const ignored = read(projectDir, '.forceignore').split('\n');
+    const ignored = read(projectDir, '.forceignore').split(/\r?\n/);
     ['.tap/', '.git/', '__pycache__/', 'target/', 'vendor/'].forEach((entry) =>
       expect(
         ignored.filter((line) => line === entry),

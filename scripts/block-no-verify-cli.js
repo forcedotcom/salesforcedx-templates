@@ -12,7 +12,7 @@
  * no-verify guard, prints a deny decision that Claude Code enforces.
  */
 
-const { noVerifyDenial } = require('./ai-safeguards.js');
+import { noVerifyDenial } from './ai-safeguards.js';
 
 const readStdin = () =>
   new Promise((resolveStdin) => {

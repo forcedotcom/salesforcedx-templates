@@ -1,7 +1,4 @@
-import { createRequire } from 'node:module';
-
-const require = createRequire(import.meta.url);
-const { noVerifyDenial } = require('../../scripts/ai-safeguards.js');
+import { noVerifyDenial } from '../../scripts/ai-safeguards.js';
 
 export const GitSafeguards = async () => ({
   'tool.execute.before': async (input, output) => {

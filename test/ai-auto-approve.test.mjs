@@ -84,7 +84,7 @@ test('treats skipped and neutral as green', () => {
 });
 
 test('skips when bot already approved this head', () => {
-  const reviews = [{ authorLogin: 'svc-idee-bot', state: 'APPROVED', commitOid: 'abc123' }];
+  const reviews = [{ user: { login: 'svc-idee-bot' }, state: 'APPROVED', commit_id: 'abc123' }];
   assert.equal(hasBotApprovalOnHead(reviews, 'abc123'), true);
   assert.equal(hasBotApprovalOnHead(reviews, 'other'), false);
   assert.equal(decideAiAutoApprove({ ...base, reviews }).action, 'skip');

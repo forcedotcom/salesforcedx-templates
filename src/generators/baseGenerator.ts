@@ -8,10 +8,10 @@
 import { render } from 'ejs';
 import * as nodeFs from 'fs';
 import * as path from 'path';
-import { nls } from '../i18n';
-import { DEFAULT_API_VERSION, dirnameTemplatesDefault } from '../utils/constants';
-import { CreateUtil } from '../utils/createUtil';
-import { type CreateOutput, type GeneratorContext, type TemplateOptions } from '../utils/types';
+import { nls } from '../i18n/index.js';
+import { DEFAULT_API_VERSION, dirnameTemplatesDefault } from '../utils/constants.js';
+import { CreateUtil } from '../utils/createUtil.js';
+import { type CreateOutput, type GeneratorContext, type TemplateOptions } from '../utils/types.js';
 
 type Changes = {
   created: string[];
@@ -614,7 +614,8 @@ export abstract class BaseGenerator<TOptions extends TemplateOptions> extends No
 
     const created = [...this.changes.created, ...this.changes.forced];
     const outputDir = path.resolve(cwd, this.outputdir);
-    const rawOutput = nls.localize('RawOutput', [
+    const rawOutput = nls.localize(
+      'RawOutput',
       outputDir,
       `${[
         ...(this.changes.created ?? []).map((file) => `  create ${file}`),
@@ -622,7 +623,7 @@ export abstract class BaseGenerator<TOptions extends TemplateOptions> extends No
         ...(this.changes.conflicted ?? []).map((file) => `  conflict ${file}`),
         ...(this.changes.forced ?? []).map((file) => `  force ${file}`)
       ].join('\n')}\n`
-    ]);
+    );
 
     return {
       outputDir,

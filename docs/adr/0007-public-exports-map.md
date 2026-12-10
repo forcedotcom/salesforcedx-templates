@@ -1,3 +1,5 @@
 # Define public package exports
 
-Add a public `exports` map that closes package deep imports while preserving the root API. First add the i18n export and migrate plugin-templates off its deep import (WIs 16–17); WI 18 adds the map and `./effect` target, and WI 24 implements the Effect-native API. Hold the v67 publish until WIs 20 and 24.
+The v67 `exports` map exposes the root Promise API, the final localization API at `./i18n`, and `./package.json` for tooling that locates the bundled templates. Other deep imports are private.
+
+W-23613544 adds `./effect` with its implementation in a later minor. W-25145112 handles final synchronization and release.

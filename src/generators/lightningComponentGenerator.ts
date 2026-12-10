@@ -7,8 +7,8 @@
 
 import * as path from 'path';
 import { nls } from '../i18n';
-import { CreateUtil } from '../utils';
 import { camelCaseToTitleCase } from '../utils/camelCaseToTitleCase';
+import { CreateUtil } from '../utils/createUtil';
 import { type LightningComponentOptions } from '../utils/types';
 import { BaseGenerator } from './baseGenerator';
 

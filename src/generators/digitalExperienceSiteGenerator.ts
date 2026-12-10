@@ -7,7 +7,7 @@
 import * as crypto from 'node:crypto';
 import * as path from 'path';
 import { nls } from '../i18n';
-import { CreateUtil } from '../utils';
+import { CreateUtil } from '../utils/createUtil';
 import { type DigitalExperienceSiteOptions } from '../utils/types';
 import { BaseGenerator } from './baseGenerator';
 

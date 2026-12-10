@@ -5,7 +5,6 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 import * as path from 'path';
-import { CreateUtil } from '../utils';
 import {
   CONTACT_EMAIL_PATTERN,
   ensureComputeForceignore,
@@ -13,6 +12,7 @@ import {
   writeComputeApp,
   writeComputeExternalClientApp
 } from '../utils/computeApp';
+import { CreateUtil } from '../utils/createUtil';
 import { COMPUTE_LANGUAGES, PROJECT_TEMPLATES } from '../utils/projectTemplates';
 import { type GeneratorContext, type ProjectOptions } from '../utils/types';
 import {

@@ -4,10 +4,11 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
-import type { BaseGenerator } from '../generators/baseGenerator';
+import type { BaseGenerator } from '../generators/baseGenerator.js';
+import type { TemplateOptions } from './types.js';
 import type * as nodeFs from 'fs';
 import * as path from 'path';
-import { type ComputeLanguage } from './projectTemplates';
+import { type ComputeLanguage } from './projectTemplates.js';
 
 const GITIGNORE = 'gitignore';
 
@@ -24,7 +25,7 @@ export const COMPUTE_FORCEIGNORE_PATTERNS = ['.tap/', '.git/', '__pycache__/', '
  * destinationPath (so the custom-template fallback and EJS handling stay the generator's), plus the file system,
  * which is passed in because it is protected on BaseGenerator. Build it with toComputeAppHost.
  */
-export type ComputeAppHost = Pick<BaseGenerator<any>, 'render' | 'templatePath' | 'destinationPath'> & {
+export type ComputeAppHost = Pick<BaseGenerator<TemplateOptions>, 'render' | 'templatePath' | 'destinationPath'> & {
   fs: typeof nodeFs;
 };
 

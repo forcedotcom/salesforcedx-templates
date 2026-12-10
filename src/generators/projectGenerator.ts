@@ -11,17 +11,17 @@ import {
   toComputeAppHost,
   writeComputeApp,
   writeComputeExternalClientApp
-} from '../utils/computeApp';
-import { CreateUtil } from '../utils/createUtil';
-import { COMPUTE_LANGUAGES, PROJECT_TEMPLATES } from '../utils/projectTemplates';
-import { type GeneratorContext, type ProjectOptions } from '../utils/types';
+} from '../utils/computeApp.js';
+import { CreateUtil } from '../utils/createUtil.js';
+import { COMPUTE_LANGUAGES, PROJECT_TEMPLATES } from '../utils/projectTemplates.js';
+import { type GeneratorContext, type ProjectOptions } from '../utils/types.js';
 import {
   BUILT_IN_FULL_TEMPLATES,
   FULL_TEMPLATE_DEFAULT_NAMES,
   generateBuiltInFullTemplate,
   renderEjsFile
-} from '../utils/uiBundleTemplateUtils';
-import { BaseGenerator } from './baseGenerator';
+} from '../utils/uiBundleTemplateUtils.js';
+import { BaseGenerator } from './baseGenerator.js';
 
 const GITIGNORE = 'gitignore';
 const HUSKY_FOLDER = '.husky';

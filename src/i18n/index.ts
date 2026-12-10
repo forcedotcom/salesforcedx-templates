@@ -5,18 +5,8 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import { messages } from './i18n';
-import { Localization, Message } from './localization';
+import { createNls, type Nls } from '@salesforce/vscode-i18n';
+import { messages } from './i18n.js';
 
-function loadMessageBundle(): Message {
-  try {
-    const layer = new Message(messages);
-    return layer;
-  } catch {
-    console.error('Cannot find messages in i18n module');
-    return new Message({});
-  }
-}
-
-export const nls = new Localization(loadMessageBundle());
-export { Localization, Message } from './localization';
+export type MessageKey = keyof typeof messages;
+export const nls: Nls<typeof messages> = createNls({ instanceName: '@salesforce/templates', messages });

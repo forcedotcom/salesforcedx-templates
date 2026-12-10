@@ -1,3 +1,18 @@
+# [67.0.0](https://github.com/forcedotcom/salesforcedx-templates/compare/66.24.2...67.0.0) (2026-12-10)
+
+
+### Features
+
+* release ESM-only templates v67 - W-25145112 ([#993](https://github.com/forcedotcom/salesforcedx-templates/issues/993)) ([7392b6c](https://github.com/forcedotcom/salesforcedx-templates/commit/7392b6c4a9ac59f0e008cc6e5a17f6fcb2876f75))
+
+
+### BREAKING CHANGES
+
+* Templates is ESM-only and requires Node.js 22.19 or later.
+Imports are restricted to public package exports, and vscode-i18n replaces the legacy API.
+
+
+
 ## [66.24.2](https://github.com/forcedotcom/salesforcedx-templates/compare/66.24.1...66.24.2) (2026-12-09)
 
 

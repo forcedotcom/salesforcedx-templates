@@ -8,7 +8,7 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
-import { type ProjectOptions, TemplateService, TemplateType } from '../../src';
+import { type ProjectOptions, TemplateService, TemplateType } from '../../src/index.js';
 
 const OUTPUT_DIR = path.join('testsoutput', 'computeProject');
 const APP_NAME = 'MyComputeApp';
@@ -205,7 +205,9 @@ describe('compute project template', () => {
   describe('skill-expected extras', () => {
     it('ignores build output and dependencies from the project .forceignore, not an app-level one', async () => {
       await createCompute({ computeLanguage: 'node' });
-      const ignored = read(projectDir, '.forceignore').split(/\r?\n/);
+      const forceignore = read(projectDir, '.forceignore');
+      const ignored = forceignore.split(/\r?\n/);
+      expect(forceignore.replace(/\r?\n/g, '\r\n').split(/\r?\n/)).to.deep.equal(ignored);
       ['node_modules/', '.tap/', '.git/', '__pycache__/', 'target/', 'vendor/'].forEach((entry) =>
         expect(ignored).to.include(entry)
       );

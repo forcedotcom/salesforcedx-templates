@@ -3,40 +3,39 @@
  * Copies npm-based templates into src/templates/ (uiBundles and project).
  * Run as part of build: pnpm build:copy-templates
  */
-const { execSync } = require('child_process');
-const fs = require('fs');
-const path = require('path');
-const shell = require('shelljs');
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { NodeRuntime, NodeServices } from '@effect/platform-node';
+import { Effect, FileSystem, Stream } from 'effect';
+import { ChildProcess } from 'effect/process';
 
-/** Single source: shared with src/utils/uiBundleTemplateUtils.ts (compiled to lib/utils/template-placeholders.js) */
-const TEMPLATE_PLACEHOLDERS_SPEC = require(
-  path.join(__dirname, '..', 'lib', 'utils', 'template-placeholders.js')
-).default;
+/** Single source: shared with src/utils/uiBundleTemplateUtils.ts. */
+import { templatePlaceholdersSpec as TEMPLATE_PLACEHOLDERS_SPEC } from '../lib/utils/template-placeholders.js';
 
 /**
  * Renames a directory to a placeholder name if it exists. Keeps template paths short for Windows.
  * @returns {string|undefined} The placeholder path if renamed, otherwise undefined.
  */
-function renameDirToPlaceholder(parentDir, dirName, toPath) {
+const renameDirToPlaceholder = Effect.fnUntraced(function* (parentDir, dirName, toPath) {
+  const fs = yield* FileSystem.FileSystem;
   const fullPath = path.join(parentDir, dirName);
-  if (fs.existsSync(fullPath) && fs.statSync(fullPath).isDirectory()) {
+  if ((yield* fs.exists(fullPath)) && (yield* fs.stat(fullPath)).type === 'Directory') {
     const placeholderPath = path.join(parentDir, toPath);
-    fs.renameSync(fullPath, placeholderPath);
+    yield* fs.rename(fullPath, placeholderPath);
     return placeholderPath;
   }
-  return undefined;
-}
+});
 
 /** Optional renames keyed by parent placeholder; from dir comes from config. */
 const PROJECT_OPTIONAL_RENAMES = [
   {
     parent: '_w_',
-    getFrom: (config) => config.appFolderInNpm ?? null,
+    getFrom: (config) => config.appFolderInNpm,
     to: '_a_'
   },
   {
     parent: '_s_',
-    getFrom: (config) => config.appSiteFolderInNpm ?? null,
+    getFrom: (config) => config.appSiteFolderInNpm,
     to: '_a1_'
   }
 ];
@@ -110,29 +109,24 @@ const TEMPLATES = [
   }
 ];
 
-function copyTemplate(config) {
-  try {
-    const packageJsonPath = require.resolve(`${config.packageName}/package.json`, { paths: [currDir] });
+const copyTemplate = Effect.fn('copyTemplate')(
+  function* (config) {
+    const fs = yield* FileSystem.FileSystem;
+    const packageJsonPath = yield* Effect.try(() =>
+      fileURLToPath(import.meta.resolve(`${config.packageName}/package.json`))
+    );
     const packageDir = path.dirname(packageJsonPath);
     const sourceDir = config.getSourceDir(packageDir);
 
-    if (!fs.existsSync(sourceDir)) {
-      console.error(`Source directory not found: ${sourceDir}`);
-      process.exit(1);
+    if (!(yield* fs.exists(sourceDir))) {
+      return yield* Effect.fail(new Error(`Source directory not found: ${sourceDir}`));
     }
 
     const destDir = path.join(templatesRoot, config.destSubpath);
 
-    if (fs.existsSync(destDir)) {
-      shell.rm('-rf', destDir);
-    }
-
-    shell.mkdir('-p', destDir);
-    const result = shell.cp('-r', sourceDir + '/.', destDir);
-    if (result.code !== 0) {
-      console.error(`Failed to copy files: ${result.stderr}`);
-      process.exit(1);
-    }
+    yield* fs.remove(destDir, { recursive: true, force: true });
+    yield* fs.makeDirectory(destDir, { recursive: true });
+    yield* fs.copy(sourceDir, destDir, { overwrite: true });
 
     // Remove build/test artifacts that may exist in source packages
     const artifactDirs = [
@@ -148,18 +142,14 @@ function copyTemplate(config) {
     const artifactFiles = ['package-lock.json', 'tsconfig.tsbuildinfo'];
     for (const dir of artifactDirs) {
       const dirPath = path.join(destDir, dir);
-      if (fs.existsSync(dirPath)) {
-        shell.rm('-rf', dirPath);
-      }
+      yield* fs.remove(dirPath, { recursive: true, force: true });
     }
     for (const file of artifactFiles) {
       const filePath = path.join(destDir, file);
-      if (fs.existsSync(filePath)) {
-        shell.rm('-f', filePath);
-      }
+      yield* fs.remove(filePath, { force: true });
     }
 
-    // Shorten paths per template-placeholders.json; placeholders replaced at generation in uiBundleTemplateUtils.
+    // Shorten paths per template-placeholders.ts; placeholders replaced at generation in uiBundleTemplateUtils.
     // Missing dirs are skipped; no failure.
     if (config.destSubpath.startsWith('project/')) {
       const paths = { dest: destDir };
@@ -175,18 +165,17 @@ function copyTemplate(config) {
       }
 
       // Rename dirInNpm to a placeholder under the first candidate parent that
-      // contains it. Returns { newPath, parentPath } or null.
-      function renameStep(step) {
+      // contains it. Returns { newPath, parentPath, toPath } or undefined.
+      const renameStep = Effect.fnUntraced(function* (step) {
         const toPath = step.toPath ?? step.placeholder;
         for (const parentPath of getParentPaths(step)) {
-          const newPath = renameDirToPlaceholder(parentPath, step.dirInNpm, toPath);
+          const newPath = yield* renameDirToPlaceholder(parentPath, step.dirInNpm, toPath);
           if (newPath) return { newPath, parentPath, toPath };
         }
-        return null;
-      }
+      });
 
       for (const step of TEMPLATE_PLACEHOLDERS_SPEC) {
-        const result = renameStep(step);
+        const result = yield* renameStep(step);
         if (!result) continue;
         const { newPath, parentPath, toPath } = result;
         if (!toPath.includes(path.sep)) {
@@ -194,9 +183,7 @@ function copyTemplate(config) {
         }
         if (step.removeEmptySibling) {
           const emptyDir = path.join(parentPath, step.removeEmptySibling);
-          if (fs.existsSync(emptyDir)) {
-            fs.rmSync(emptyDir, { recursive: true });
-          }
+          yield* fs.remove(emptyDir, { recursive: true, force: true });
         }
       }
 
@@ -205,7 +192,7 @@ function copyTemplate(config) {
         if (!fromDir) continue;
         const parentPath = paths[step.parent];
         if (parentPath) {
-          const newPath = renameDirToPlaceholder(parentPath, fromDir, step.to);
+          const newPath = yield* renameDirToPlaceholder(parentPath, fromDir, step.to);
           if (newPath) {
             paths[step.to] = newPath;
           }
@@ -214,7 +201,7 @@ function copyTemplate(config) {
 
       // Path-shortening steps under _a_ (features, global-search, etc.); _a_ is set by optional renames above.
       for (const step of TEMPLATE_PLACEHOLDERS_SPEC) {
-        const result = renameStep(step);
+        const result = yield* renameStep(step);
         if (!result) continue;
         const { newPath, toPath } = result;
         if (!toPath.includes(path.sep)) {
@@ -224,20 +211,19 @@ function copyTemplate(config) {
     }
 
     console.log(`Copied ${config.packageName} to src/templates/${config.destSubpath}`);
-  } catch (error) {
-    console.error(`Failed to copy ${config.packageName}:`, error.message);
-    process.exit(1);
-  }
-}
+  },
+  (effect, config) =>
+    effect.pipe(Effect.mapError((cause) => new Error(`Failed to copy ${config.packageName}`, { cause })))
+);
 
-function copyAllTemplates() {
+export const copyAllTemplates = Effect.fn('copyAllTemplates')(function* () {
   console.log('Copying templates from npm packages...');
   for (const config of TEMPLATES) {
-    copyTemplate(config);
+    yield* copyTemplate(config);
   }
-  generateUiBundleLockFiles(templatesRoot);
+  yield* generateUiBundleLockFiles(templatesRoot);
   console.log('Templates copied successfully.');
-}
+});
 
 // Node 22 bundles npm 10.9.8. That arborist crashes in #loadPeerSet
 // (`Cannot read properties of null (reading 'edgesOut')`) while resolving
@@ -245,12 +231,28 @@ function copyAllTemplates() {
 // Node 24 bundles npm 11.19.0, which writes a lockfile npm 10 can `npm ci`.
 const NPM_LOCKFILE = '11.19.0';
 
-const lockfileInstallCommand = () => {
-  const version = execSync('npm --version', { encoding: 'utf8' }).trim();
+const runCommand = Effect.fn('runCommand')(function* (command) {
+  const child = yield* command;
+  const output = yield* Stream.mkString(Stream.decodeText(child.all));
+  const exitCode = yield* child.exitCode;
+  if (exitCode !== 0) {
+    return yield* Effect.fail(new Error(`${command.command} failed with exit code ${exitCode}:\n${output}`));
+  }
+  return output;
+}, Effect.scoped);
+
+const lockfileInstallCommand = Effect.gen(function* () {
+  const version = (yield* runCommand(
+    process.platform === 'win32'
+      ? ChildProcess.make('npm --version', { shell: true })
+      : ChildProcess.make('npm', ['--version'])
+  )).trim();
   const major = Number(version.split('.')[0]);
-  const install = 'install --package-lock-only --ignore-scripts';
-  return major >= 11 ? `npm ${install}` : `npx --yes npm@${NPM_LOCKFILE} ${install}`;
-};
+  const install = ['install', '--package-lock-only', '--ignore-scripts'];
+  return major >= 11
+    ? { command: 'npm', args: install }
+    : { command: 'npx', args: ['--yes', `npm@${NPM_LOCKFILE}`, ...install] };
+});
 
 /**
  * Generate package-lock.json for uibundle directories that contain a package.json.
@@ -258,66 +260,58 @@ const lockfileInstallCommand = () => {
  * for uiBundles in project templates). The lock file ships with the template so that
  * `npm ci` works out of the box when users scaffold a new bundle.
  */
-function generateUiBundleLockFiles(templatesDir) {
-  const uiBundleDirs = findUiBundlePackageJsonDirs(templatesDir);
-  const command = lockfileInstallCommand();
+const generateUiBundleLockFiles = Effect.fn('generateUiBundleLockFiles')(function* (templatesDir) {
+  const uiBundleDirs = yield* findUiBundlePackageJsonDirs(templatesDir);
+  const { command, args } = yield* lockfileInstallCommand;
   for (const dir of uiBundleDirs) {
     const rel = path.relative(currDir, dir);
     console.log(`Generating package-lock.json in ${rel}`);
-    try {
-      execSync(command, {
-        cwd: dir,
-        stdio: 'pipe'
-      });
-    } catch (error) {
-      console.error(`Failed to generate package-lock.json in ${rel}: ${error.message}`);
-      process.exit(1);
-    }
+    yield* runCommand(
+      process.platform === 'win32'
+        ? ChildProcess.make([command, ...args].join(' '), { cwd: dir, shell: true })
+        : ChildProcess.make(command, args, { cwd: dir })
+    ).pipe(Effect.mapError((cause) => new Error(`Failed to generate package-lock.json in ${rel}`, { cause })));
   }
-}
+});
 
 /**
  * Walk the templates directory and collect every directory that:
  *  1. Contains a package.json, AND
  *  2. Lives under a path segment named "uiBundles" or "_w_" (the build-time placeholder).
  */
-function findUiBundlePackageJsonDirs(dir) {
+const findUiBundlePackageJsonDirs = Effect.fnUntraced(function* (dir) {
+  const fs = yield* FileSystem.FileSystem;
   const results = [];
 
-  function walk(current, insideUiBundles) {
-    let entries;
-    try {
-      entries = fs.readdirSync(current, { withFileTypes: true });
-    } catch {
-      return;
-    }
+  const walk = Effect.fnUntraced(function* (current, insideUiBundles) {
+    const entries = yield* fs.readDirectory(current);
 
-    const hasPackageJson = entries.some((e) => e.isFile() && e.name === 'package.json');
+    const hasPackageJson =
+      entries.includes('package.json') && (yield* fs.stat(path.join(current, 'package.json'))).type === 'File';
     if (insideUiBundles && hasPackageJson) {
       results.push(current);
       return; // no need to descend further
     }
 
     for (const entry of entries) {
-      if (!entry.isDirectory()) continue;
-      const isUiBundleSegment = entry.name === 'uiBundles' || entry.name === '_w_';
-      walk(path.join(current, entry.name), insideUiBundles || isUiBundleSegment);
+      const fullPath = path.join(current, entry);
+      if ((yield* fs.lstat(fullPath)).type !== 'Directory') continue;
+      const isUiBundleSegment = entry === 'uiBundles' || entry === '_w_';
+      yield* walk(fullPath, insideUiBundles || isUiBundleSegment);
     }
-  }
+  });
 
-  walk(dir, false);
+  yield* walk(dir, false);
   return results;
-}
+});
 
-/** Derived from template-placeholders.json + optional _a_/_a1_; matches uiBundleTemplateUtils PLACEHOLDER_KEYS. */
-const PLACEHOLDERS = Object.fromEntries([
+/** Derived from template-placeholders.ts + optional _a_/_a1_; matches uiBundleTemplateUtils PLACEHOLDER_KEYS. */
+export const PLACEHOLDERS = Object.fromEntries([
   ...TEMPLATE_PLACEHOLDERS_SPEC.map((e) => [e.key, e.placeholder]),
   ['APP_PLACEHOLDER', '_a_'],
   ['APP_SUFFIX_PLACEHOLDER', '_a1_']
 ]);
 
-module.exports = { copyAllTemplates, PLACEHOLDERS };
-
-if (require.main === module) {
-  copyAllTemplates();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  NodeRuntime.runMain(copyAllTemplates().pipe(Effect.provide(NodeServices.layer)));
 }

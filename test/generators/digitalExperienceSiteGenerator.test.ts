@@ -7,8 +7,8 @@
 
 import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import * as path from 'path';
-import { CreateUtil, type DigitalExperienceSiteOptions } from '../../src';
-import DigitalExperienceSiteGenerator from '../../src/generators/digitalExperienceSiteGenerator';
+import { CreateUtil, type DigitalExperienceSiteOptions } from '../../src/index.js';
+import DigitalExperienceSiteGenerator from '../../src/generators/digitalExperienceSiteGenerator.js';
 
 describe('DigitalExperienceSiteGenerator', () => {
   const defaultMockInputs: DigitalExperienceSiteOptions = {

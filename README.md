@@ -14,11 +14,14 @@ This repository provides:
 
 Repos that **bundle** `@salesforce/templates` (e.g. with esbuild) and use a templates manifest must:
 
-1. **Copy built-in templates into the bundle output** before the bundle step that runs `generateTemplatesManifest`. The published package includes templates at `lib/templates`. You can copy from that path, or use the exported path:
-   - `getBuiltinTemplatesPath` (returns the resolved path to `lib/templates` when not on the web platform; `undefined` on web).
+1. **Copy built-in templates into the bundle output** before the bundle step that runs `generateTemplatesManifest`. Resolve `@salesforce/templates/package.json` to locate the package directory, then copy from `lib/templates` inside it.
 2. **Wireit / task order**: Ensure the script that populates `dist/templates` (or your equivalent) runs **before** the `vscode:bundle` (or similar) task. Otherwise the bundle step will fail with `ENOENT: no such file or directory, scandir '.../dist/templates'`.
 
 Template paths inside the package are kept short (via placeholders in `lib/templates`) so they stay within Windows path limits used by `pack:verify`.
+
+### Localization in v67
+
+The `@salesforce/templates` root and `@salesforce/templates/i18n` both export `nls` and the `MessageKey` type. `nls.localize` checks the key and takes substitutions as positional arguments: `nls.localize('MissingLightningComponentTemplate', template, type)`, not an array. The root no longer exports `Localization` or `Message`; use `createNls` from `@salesforce/vscode-i18n` directly for custom message bundles.
 
 ## Getting Started
 

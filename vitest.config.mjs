@@ -19,7 +19,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/templates/**', 'src/i18n/localization.ts'],
+      exclude: ['src/templates/**'],
       reporter: ['text', 'lcov'],
       thresholds: {
         lines: 75,

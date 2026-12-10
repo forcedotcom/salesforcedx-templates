@@ -7,7 +7,7 @@
 
 import { URL } from 'node:url';
 import * as path from 'path';
-import { nls } from '../i18n';
+import { nls } from '../i18n/index.js';
 import {
   checkDeveloperName,
   isValidComponentRef,
@@ -15,9 +15,9 @@ import {
   LIGHTNING_OUT_RUNTIMES,
   normalizeHostDomains,
   type NormalizedHostDomains
-} from '../utils/lightningOut';
-import { type LightningOutGeneratorOptions } from '../utils/types';
-import { BaseGenerator } from './baseGenerator';
+} from '../utils/lightningOut.js';
+import { type LightningOutGeneratorOptions } from '../utils/types.js';
+import { BaseGenerator } from './baseGenerator.js';
 
 const VALID_RUNTIMES: ReadonlySet<string> = new Set(LIGHTNING_OUT_RUNTIMES);
 const VALID_ACCESS: ReadonlySet<string> = new Set(LIGHTNING_OUT_ACCESS_MODES);
@@ -30,7 +30,8 @@ const CONTROL_CHARS_RE = /[\u0000-\u001f\u007f-\u009f\ufffe\uffff]/;
 const LONE_SURROGATE_RE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
 
 export default class LightningOutGenerator extends BaseGenerator<LightningOutGeneratorOptions> {
-  private normalizedHostDomains!: NormalizedHostDomains;
+  // validateOptions() initializes this during super(); do not emit a field that resets it afterward.
+  declare private normalizedHostDomains: NormalizedHostDomains;
 
   /**
    * CLWR guest: only the LightningOutApp file is emitted, so eca/hostDomains are not required.
@@ -75,7 +76,7 @@ export default class LightningOutGenerator extends BaseGenerator<LightningOutGen
       missing.push('eca.callbackUrl');
     }
     if (missing.length) {
-      errors.push(nls.localize('MissingLightningOutInputs', [missing.join(', ')]));
+      errors.push(nls.localize('MissingLightningOutInputs', missing.join(', ')));
     }
 
     if (o.appName) {
@@ -91,7 +92,7 @@ export default class LightningOutGenerator extends BaseGenerator<LightningOutGen
       }
     }
     if (o.runtime && !VALID_RUNTIMES.has(o.runtime)) {
-      errors.push(nls.localize('InvalidLightningOutRuntime', [[...VALID_RUNTIMES].join(', ')]));
+      errors.push(nls.localize('InvalidLightningOutRuntime', [...VALID_RUNTIMES].join(', ')));
     }
     if (hostDomains !== undefined && !hostDomainsIsArray) {
       errors.push(nls.localize('InvalidLightningOutHostDomainsType'));
@@ -99,14 +100,14 @@ export default class LightningOutGenerator extends BaseGenerator<LightningOutGen
     if (o.runtime && VALID_RUNTIMES.has(o.runtime) && o.runtime !== 'CLWR') {
       // Both are CLWR-only concepts; LWR_CORE is always authenticated with no site.
       if (site !== undefined) {
-        errors.push(nls.localize('InvalidLightningOutClwrOnly', ['site', o.runtime]));
+        errors.push(nls.localize('InvalidLightningOutClwrOnly', 'site', o.runtime));
       }
       if (access !== undefined) {
-        errors.push(nls.localize('InvalidLightningOutClwrOnly', ['access', o.runtime]));
+        errors.push(nls.localize('InvalidLightningOutClwrOnly', 'access', o.runtime));
       }
     } else {
       if (access !== undefined && !VALID_ACCESS.has(access)) {
-        errors.push(nls.localize('InvalidLightningOutAccess', [[...VALID_ACCESS].join(', ')]));
+        errors.push(nls.localize('InvalidLightningOutAccess', [...VALID_ACCESS].join(', ')));
       }
       if (
         site !== undefined &&
@@ -120,7 +121,7 @@ export default class LightningOutGenerator extends BaseGenerator<LightningOutGen
       o.eca?.contactEmail &&
       (!EMAIL_RE.test(o.eca.contactEmail) || CONTROL_CHARS_RE.test(o.eca.contactEmail))
     ) {
-      errors.push(nls.localize('InvalidLightningOutContactEmail', [o.eca.contactEmail]));
+      errors.push(nls.localize('InvalidLightningOutContactEmail', o.eca.contactEmail));
     }
     if (!guest && o.eca?.callbackUrl) {
       // The raw value is written to the file, so reject what URL parsing would silently strip
@@ -133,7 +134,7 @@ export default class LightningOutGenerator extends BaseGenerator<LightningOutGen
         ok = false;
       }
       if (!ok) {
-        errors.push(nls.localize('InvalidLightningOutCallbackUrl', [o.eca.callbackUrl]));
+        errors.push(nls.localize('InvalidLightningOutCallbackUrl', o.eca.callbackUrl));
       }
     }
     const components = o.components ?? undefined;
@@ -142,7 +143,7 @@ export default class LightningOutGenerator extends BaseGenerator<LightningOutGen
     }
     for (const c of Array.isArray(components) ? components : []) {
       if (typeof c !== 'string' || !isValidComponentRef(c)) {
-        errors.push(nls.localize('InvalidLightningOutComponent', [c]));
+        errors.push(nls.localize('InvalidLightningOutComponent', c));
       }
     }
 
@@ -161,7 +162,7 @@ export default class LightningOutGenerator extends BaseGenerator<LightningOutGen
     }
 
     if (errors.length) {
-      throw new Error(nls.localize('InvalidLightningOutDefinition', [`\n  - ${errors.join('\n  - ')}`]));
+      throw new Error(nls.localize('InvalidLightningOutDefinition', `\n  - ${errors.join('\n  - ')}`));
     }
 
     this.normalizedHostDomains = normalized ?? { origins: [], fileTokens: [] };

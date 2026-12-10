@@ -7,8 +7,8 @@
 
 import * as assert from 'node:assert';
 import { describe, it } from 'vitest';
-import { PROJECT_TEMPLATES } from '../../src';
-import { BUILT_IN_FULL_TEMPLATES } from '../../src/utils/uiBundleTemplateUtils';
+import { PROJECT_TEMPLATES } from '../../src/index.js';
+import { BUILT_IN_FULL_TEMPLATES } from '../../src/utils/uiBundleTemplateUtils.js';
 
 describe('PROJECT_TEMPLATES', () => {
   it('is exported from the package entry point without duplicates', () => {

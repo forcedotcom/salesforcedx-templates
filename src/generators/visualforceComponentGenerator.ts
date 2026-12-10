@@ -5,10 +5,10 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 import * as path from 'path';
-import { nls } from '../i18n';
-import { CreateUtil } from '../utils/createUtil';
-import { type VisualforceComponentOptions } from '../utils/types';
-import { BaseGenerator } from './baseGenerator';
+import { nls } from '../i18n/index.js';
+import { CreateUtil } from '../utils/createUtil.js';
+import { type VisualforceComponentOptions } from '../utils/types.js';
+import { BaseGenerator } from './baseGenerator.js';
 
 export default class VisualforceComponentGenerator extends BaseGenerator<VisualforceComponentOptions> {
   public validateOptions(): void {
@@ -21,7 +21,7 @@ export default class VisualforceComponentGenerator extends BaseGenerator<Visualf
 
     this.checkTemplateExists('visualforcecomponent', template, {
       filetype: /\.component$/,
-      onMissing: () => new Error(nls.localize('MissingVisualforceComponentTemplate', [template]))
+      onMissing: () => new Error(nls.localize('MissingVisualforceComponentTemplate', template))
     });
 
     this.sourceRootWithPartialPath('visualforcecomponent');

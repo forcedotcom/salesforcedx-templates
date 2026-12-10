@@ -7,7 +7,8 @@
 
 import * as assert from 'node:assert';
 import { describe, it } from 'vitest';
-import { PROJECT_TEMPLATES } from '../../src/index.js';
+import { COMPUTE_LANGUAGES, PROJECT_TEMPLATES } from '../../src/index.js';
+import { checkComputeLanguage, checkProjectTemplate } from '../../src/utils/types.js';
 import { BUILT_IN_FULL_TEMPLATES } from '../../src/utils/uiBundleTemplateUtils.js';
 
 describe('PROJECT_TEMPLATES', () => {
@@ -19,6 +20,27 @@ describe('PROJECT_TEMPLATES', () => {
     const projectTemplates: readonly string[] = PROJECT_TEMPLATES;
     for (const template of BUILT_IN_FULL_TEMPLATES) {
       assert.ok(projectTemplates.includes(template), `${template} missing from PROJECT_TEMPLATES`);
+    }
+  });
+});
+
+describe('option validation', () => {
+  it.each([
+    { name: 'project template', options: PROJECT_TEMPLATES, check: checkProjectTemplate },
+    { name: 'compute language', options: COMPUTE_LANGUAGES, check: checkComputeLanguage }
+  ])('uses the live $name list', ({ options, check }) => {
+    // JavaScript consumers can mutate these TypeScript readonly tuples.
+    const liveOptions = options as unknown as string[];
+    const removed = options[0];
+    liveOptions.splice(0, 1, 'custom');
+    try {
+      assert.doesNotThrow(() => check('custom'));
+      assert.throws(
+        () => check(removed),
+        (error: Error) => error.message.includes(liveOptions.join(', '))
+      );
+    } finally {
+      liveOptions.splice(0, 1, removed);
     }
   });
 });

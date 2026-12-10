@@ -13,8 +13,13 @@ import {
   writeComputeExternalClientApp
 } from '../utils/computeApp.js';
 import { CreateUtil } from '../utils/createUtil.js';
-import { COMPUTE_LANGUAGES, PROJECT_TEMPLATES } from '../utils/projectTemplates.js';
-import { type GeneratorContext, type ProjectOptions } from '../utils/types.js';
+import { COMPUTE_LANGUAGES } from '../utils/projectTemplates.js';
+import {
+  checkComputeLanguage,
+  checkProjectTemplate,
+  type GeneratorContext,
+  type ProjectOptions
+} from '../utils/types.js';
 import {
   BUILT_IN_FULL_TEMPLATES,
   FULL_TEMPLATE_DEFAULT_NAMES,
@@ -198,11 +203,7 @@ export default class ProjectGenerator extends BaseGenerator<ProjectOptions> {
 
   public validateOptions(): void {
     CreateUtil.checkInputs(this.options.template);
-    if (!PROJECT_TEMPLATES.includes(this.options.template)) {
-      throw new Error(
-        `Invalid project template: ${this.options.template}. Valid options: ${PROJECT_TEMPLATES.join(', ')}`
-      );
-    }
+    checkProjectTemplate(this.options.template);
 
     // Validate lwcLanguage if provided
     if (this.options.lwcLanguage && !['javascript', 'typescript'].includes(this.options.lwcLanguage)) {
@@ -220,11 +221,7 @@ export default class ProjectGenerator extends BaseGenerator<ProjectOptions> {
           `The compute template requires computeLanguage. Must be one of: ${COMPUTE_LANGUAGES.join(', ')}.`
         );
       }
-      if (!COMPUTE_LANGUAGES.includes(computeLanguage)) {
-        throw new Error(
-          `Invalid computeLanguage value: '${String(computeLanguage)}'. Must be one of: ${COMPUTE_LANGUAGES.join(', ')}.`
-        );
-      }
+      checkComputeLanguage(computeLanguage);
       const { computeContactEmail } = this.options;
       if (computeContactEmail !== undefined && !CONTACT_EMAIL_PATTERN.test(computeContactEmail)) {
         throw new Error(`Invalid computeContactEmail value: '${computeContactEmail}'. Must be an email address.`);

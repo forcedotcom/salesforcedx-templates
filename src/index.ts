@@ -5,10 +5,10 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-export { TemplateService } from './service/templateService.js';
+export { generators, TemplateService } from './service/templateService.js';
 export { nls, type MessageKey } from './i18n/index.js';
 export { validateCustomTemplate } from './generators/baseGenerator.js';
-export { generators, TemplateType } from './utils/types.js';
+export { TemplateType } from './utils/types.js';
 export type {
   AnalyticsTemplateOptions,
   ApexClassOptions,

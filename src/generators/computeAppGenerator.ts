@@ -13,8 +13,7 @@ import {
   writeComputeExternalClientApp
 } from '../utils/computeApp.js';
 import { CreateUtil } from '../utils/createUtil.js';
-import { COMPUTE_LANGUAGES } from '../utils/projectTemplates.js';
-import { type ComputeAppOptions } from '../utils/types.js';
+import { checkComputeLanguage, type ComputeAppOptions } from '../utils/types.js';
 import { BaseGenerator } from './baseGenerator.js';
 
 const SFDX_PROJECT_FILE = 'sfdx-project.json';
@@ -38,11 +37,7 @@ export default class ComputeAppGenerator extends BaseGenerator<ComputeAppOptions
     }
 
     const { computeLanguage, computeContactEmail } = this.options;
-    if (!computeLanguage || !COMPUTE_LANGUAGES.includes(computeLanguage)) {
-      throw new Error(
-        `Invalid computeLanguage value: '${String(computeLanguage)}'. Must be one of: ${COMPUTE_LANGUAGES.join(', ')}.`
-      );
-    }
+    checkComputeLanguage(computeLanguage);
     if (computeContactEmail !== undefined && !CONTACT_EMAIL_PATTERN.test(computeContactEmail)) {
       throw new Error(`Invalid computeContactEmail value: '${computeContactEmail}'. Must be an email address.`);
     }

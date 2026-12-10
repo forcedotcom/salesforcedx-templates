@@ -5,6 +5,7 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
+import { Match, Option, Result } from 'effect';
 import { render } from 'ejs';
 import * as nodeFs from 'fs';
 import * as path from 'path';
@@ -37,16 +38,17 @@ export async function setCustomTemplatesRootPathOrGitRepo(
       return await loadCustomTemplatesGitRepo(url, forceLoadingRemoteRepo, fs);
     }
   } catch (error) {
-    if (typeof error !== 'object' || error === null || !('code' in error) || error.code !== 'ERR_INVALID_URL') {
-      throw error;
-    }
-
-    const localTemplatesPath = pathOrRepoUri;
-    if (fs.existsSync(localTemplatesPath)) {
-      return localTemplatesPath;
-    } else {
-      throw new Error(nls.localize('localCustomTemplateDoNotExist', localTemplatesPath));
-    }
+    return Match.value(error).pipe(
+      Match.when({ code: 'ERR_INVALID_URL' }, () => {
+        if (fs.existsSync(pathOrRepoUri)) {
+          return pathOrRepoUri;
+        }
+        throw new Error(nls.localize('localCustomTemplateDoNotExist', pathOrRepoUri));
+      }),
+      Match.orElse((unhandled) => {
+        throw unhandled;
+      })
+    );
   }
 }
 
@@ -115,35 +117,6 @@ abstract class NotYeoman {
     }
 
     return filepath;
-  }
-
-  public async render(source: string, destination: string, data?: Record<string, unknown>): Promise<void> {
-    const template = await this._fs.promises.readFile(source, 'utf8');
-    const rendered = render(template, data ?? {});
-
-    if (rendered) {
-      const relativePath = path.relative(this._cwd, destination);
-      const existing = await this._fs.promises.readFile(destination, 'utf8').catch(() => null);
-      if (existing) {
-        if (rendered.trim() === existing.trim()) {
-          this.register('identical', relativePath);
-          return;
-        } else {
-          this.register('conflicted', relativePath);
-          this.register('forced', relativePath);
-        }
-      } else {
-        this.register('created', relativePath);
-      }
-
-      const dir = path.dirname(destination);
-      await this._fs.promises.mkdir(dir, { recursive: true });
-      await this._fs.promises.writeFile(destination, rendered);
-    }
-  }
-
-  private register(verb: keyof Changes, file: string): void {
-    this.changes[verb].push(file);
   }
 }
 
@@ -571,31 +544,38 @@ export abstract class BaseGenerator<TOptions extends TemplateOptions> extends No
 
   public async render(source: string, destination: string, data?: Record<string, unknown>): Promise<void> {
     const isBuiltIn = this.builtInTemplatesRootPath && source.startsWith(this.builtInTemplatesRootPath);
+    const template = await this._fs.promises.readFile(source, 'utf8');
     if (!isBuiltIn) {
-      const template = await this._fs.promises.readFile(source, 'utf8');
       validateCustomTemplate(template, source);
-      const rendered = render(template, data ?? {});
-      if (rendered) {
-        const relativePath = path.relative(this._cwd, destination);
-        const existing = await this._fs.promises.readFile(destination, 'utf8').catch(() => null);
-        if (existing) {
-          if (rendered.trim() === existing.trim()) {
-            this.changes.identical.push(relativePath);
-            return;
-          } else {
-            this.changes.conflicted.push(relativePath);
-            this.changes.forced.push(relativePath);
-          }
-        } else {
-          this.changes.created.push(relativePath);
-        }
-        const dir = path.dirname(destination);
-        await this._fs.promises.mkdir(dir, { recursive: true });
-        await this._fs.promises.writeFile(destination, rendered);
-      }
+    }
+    const rendered = render(template, data ?? {});
+    if (!rendered) {
       return;
     }
-    return super.render(source, destination, data);
+
+    const relativePath = path.relative(this._cwd, destination);
+    // An unreadable or empty destination counts as new; a failed write still rejects.
+    const readDestination = await this._fs.promises.readFile(destination, 'utf8').then(Result.succeed, Result.fail);
+    const existing = Match.value(readDestination).pipe(
+      Match.tagsExhaustive({
+        Success: ({ success }) => Option.liftPredicate((contents: string) => Boolean(contents))(success),
+        Failure: () => Option.none()
+      })
+    );
+    if (Option.isSome(existing)) {
+      if (rendered.trim() === existing.value.trim()) {
+        this.changes.identical.push(relativePath);
+        return;
+      }
+      this.changes.conflicted.push(relativePath);
+      this.changes.forced.push(relativePath);
+    } else {
+      this.changes.created.push(relativePath);
+    }
+
+    const dir = path.dirname(destination);
+    await this._fs.promises.mkdir(dir, { recursive: true });
+    await this._fs.promises.writeFile(destination, rendered);
   }
 
   public async run(opts?: {

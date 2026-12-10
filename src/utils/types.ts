@@ -5,28 +5,29 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import type { LIGHTNING_OUT_ACCESS_MODES } from './lightningOut.js';
+import type AnalyticsTemplateGenerator from '../generators/analyticsTemplateGenerator.js';
+import type ApexClassGenerator from '../generators/apexClassGenerator.js';
+import type ApexTriggerGenerator from '../generators/apexTriggerGenerator.js';
+import type { BaseGenerator } from '../generators/baseGenerator.js';
+import type ComputeAppGenerator from '../generators/computeAppGenerator.js';
+import type DigitalExperienceSiteGenerator from '../generators/digitalExperienceSiteGenerator.js';
+import type FlexipageGenerator from '../generators/flexipageGenerator.js';
+import type LightningAppGenerator from '../generators/lightningAppGenerator.js';
+import type LightningComponentGenerator from '../generators/lightningComponentGenerator.js';
+import type LightningEventGenerator from '../generators/lightningEventGenerator.js';
+import type LightningInterfaceGenerator from '../generators/lightningInterfaceGenerator.js';
+import type LightningOutGenerator from '../generators/lightningOutGenerator.js';
+import type LightningTestGenerator from '../generators/lightningTestGenerator.js';
+import type ProjectGenerator from '../generators/projectGenerator.js';
+import type StaticResourceGenerator from '../generators/staticResourceGenerator.js';
+import type UIBundleGenerator from '../generators/uiBundleGenerator.js';
+import type UIEmbeddingGenerator from '../generators/uiEmbeddingGenerator.js';
+import type VisualforceComponentGenerator from '../generators/visualforceComponentGenerator.js';
+import type VisualforcePageGenerator from '../generators/visualforcePageGenerator.js';
+import { Result, Schema, type Types } from 'effect';
 import type * as nodeFs from 'node:fs';
-import AnalyticsTemplateGenerator from '../generators/analyticsTemplateGenerator.js';
-import ApexClassGenerator from '../generators/apexClassGenerator.js';
-import ApexTriggerGenerator from '../generators/apexTriggerGenerator.js';
-import { type BaseGenerator } from '../generators/baseGenerator.js';
-import ComputeAppGenerator from '../generators/computeAppGenerator.js';
-import DigitalExperienceSiteGenerator from '../generators/digitalExperienceSiteGenerator.js';
-import FlexipageGenerator from '../generators/flexipageGenerator.js';
-import LightningAppGenerator from '../generators/lightningAppGenerator.js';
-import LightningComponentGenerator from '../generators/lightningComponentGenerator.js';
-import LightningEventGenerator from '../generators/lightningEventGenerator.js';
-import LightningInterfaceGenerator from '../generators/lightningInterfaceGenerator.js';
-import LightningOutGenerator from '../generators/lightningOutGenerator.js';
-import LightningTestGenerator from '../generators/lightningTestGenerator.js';
-import ProjectGenerator from '../generators/projectGenerator.js';
-import StaticResourceGenerator from '../generators/staticResourceGenerator.js';
-import UIBundleGenerator from '../generators/uiBundleGenerator.js';
-import UIEmbeddingGenerator from '../generators/uiEmbeddingGenerator.js';
-import VisualforceComponentGenerator from '../generators/visualforceComponentGenerator.js';
-import VisualforcePageGenerator from '../generators/visualforcePageGenerator.js';
-import { type ComputeLanguage, type ProjectTemplate } from './projectTemplates.js';
+import { LIGHTNING_OUT_ACCESS_MODES, LIGHTNING_OUT_RUNTIMES } from './lightningOut.js';
+import { COMPUTE_LANGUAGES, PROJECT_TEMPLATES } from './projectTemplates.js';
 
 export type GeneratorClass<TOptions extends TemplateOptions> = new (
   options: TOptions,
@@ -94,244 +95,283 @@ export enum TemplateType {
   ComputeApp
 }
 
-export const generators = new Map<TemplateType, GeneratorClass<any>>([
-  [TemplateType.AnalyticsTemplate, AnalyticsTemplateGenerator],
-  [TemplateType.ApexClass, ApexClassGenerator],
-  [TemplateType.ApexTrigger, ApexTriggerGenerator],
-  [TemplateType.Flexipage, FlexipageGenerator],
-  [TemplateType.LightningApp, LightningAppGenerator],
-  [TemplateType.LightningComponent, LightningComponentGenerator],
-  [TemplateType.LightningEvent, LightningEventGenerator],
-  [TemplateType.LightningInterface, LightningInterfaceGenerator],
-  [TemplateType.LightningTest, LightningTestGenerator],
-  [TemplateType.DigitalExperienceSite, DigitalExperienceSiteGenerator],
-  [TemplateType.UIEmbedding, UIEmbeddingGenerator],
-  [TemplateType.LightningOut, LightningOutGenerator],
-  [TemplateType.Project, ProjectGenerator],
-  [TemplateType.StaticResource, StaticResourceGenerator],
-  [TemplateType.VisualforceComponent, VisualforceComponentGenerator],
-  [TemplateType.VisualforcePage, VisualforcePageGenerator],
-  [TemplateType.UIBundle, UIBundleGenerator],
-  [TemplateType.ComputeApp, ComputeAppGenerator]
-]);
-
 export type CreateOutput = {
   outputDir: string;
   created: string[];
   rawOutput: string;
 };
 
+const computeLanguage = Schema.Literals(COMPUTE_LANGUAGES);
+const stringArray = Schema.mutable(Schema.Array(Schema.String));
+const lightningOutEca = Schema.Struct({
+  /** ECA DeveloperName (≤ 80 chars). */
+  name: Schema.String,
+  /** Required contact email. */
+  contactEmail: Schema.String,
+  /** Required absolute https callback/redirect URL. */
+  callbackUrl: Schema.String
+});
+
+// Keep these shapes separate from runtime validation: some generators accept custom template
+// names or other values outside the public TypeScript types.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- These schemas define the public option types.
+const optionFields = {
+  template: Schema.Struct({
+    apiversion: Schema.optionalKey(Schema.String),
+    outputdir: Schema.optionalKey(Schema.String)
+  }),
+  analyticsTemplate: Schema.Struct({ templatename: Schema.String }),
+  nonBatchableApexClass: Schema.Struct({
+    classname: Schema.String,
+    template: Schema.Literals([
+      'DefaultApexClass',
+      'BasicUnitTest',
+      'ApexUnitTest',
+      'ApexException',
+      'InboundEmailService',
+      'Queueable'
+    ]),
+    sobjecttype: Schema.optionalKey(Schema.Never)
+  }),
+  batchableApexClass: Schema.Struct({
+    classname: Schema.String,
+    template: Schema.Literal('Batchable'),
+    sobjecttype: Schema.optionalKey(Schema.String)
+  }),
+  apexTrigger: Schema.Struct({
+    triggername: Schema.String,
+    triggerevents: Schema.mutable(
+      Schema.Array(
+        Schema.Literals([
+          'before insert',
+          'before update',
+          'before delete',
+          'after insert',
+          'after update',
+          'after delete',
+          'after undelete'
+        ])
+      )
+    ),
+    sobject: Schema.String,
+    template: Schema.Literal('ApexTrigger')
+  }),
+  lightningApp: Schema.Struct({
+    appname: Schema.String,
+    template: Schema.Literal('DefaultLightningApp'),
+    internal: Schema.Boolean
+  }),
+  lightningComponent: Schema.Struct({
+    componentname: Schema.String,
+    template: Schema.Literals(['default', 'analyticsDashboard', 'analyticsDashboardWithStep', 'typeScript']),
+    type: Schema.Literals(['aura', 'lwc']),
+    internal: Schema.Boolean
+  }),
+  lightningEvent: Schema.Struct({
+    eventname: Schema.String,
+    template: Schema.Literal('DefaultLightningEvt'),
+    internal: Schema.Boolean
+  }),
+  lightningInterface: Schema.Struct({
+    interfacename: Schema.String,
+    template: Schema.Literal('DefaultLightningIntf'),
+    internal: Schema.Boolean
+  }),
+  lightningTest: Schema.Struct({
+    template: Schema.Literal('DefaultLightningTest'),
+    testname: Schema.String,
+    internal: Schema.Boolean
+  }),
+  uiEmbedding: Schema.Struct({
+    componentname: Schema.String,
+    src: Schema.String,
+    sandbox: Schema.String,
+    title: Schema.String,
+    internal: Schema.Boolean
+  }),
+  lightningOutBase: Schema.Struct({
+    /** LightningOutApp DeveloperName AND <applicationName> value (≤ 64 chars). */
+    appName: Schema.String,
+    /** Optional component references exposed by the app (LWC "c/x" or Aura "c:X"). */
+    components: Schema.optionalKey(stringArray),
+    /**
+     * CLWR only. Experience site (Network) name, emitted as <sites><siteName>.
+     * Deployable at API 69.0+; the caller owns any API-version policy.
+     * Omitting it for CLWR writes no <sites>, and deploying that file at API 69.0+ removes the app's
+     * existing site link (including one made in Setup), so callers should require it for CLWR.
+     */
+    site: Schema.optionalKey(Schema.String)
+  }),
+  lightningOut: Schema.Struct({
+    runtime: Schema.Literals(LIGHTNING_OUT_RUNTIMES),
+    /** Required explicit http(s) origins for external host pages that embed the app. */
+    hostDomains: stringArray,
+    /** Required External Client Application (OAuth) settings. */
+    eca: lightningOutEca,
+    /** CLWR only. 'authenticated' (default); LWR_CORE is always authenticated. */
+    access: Schema.optionalKey(Schema.Literals(LIGHTNING_OUT_ACCESS_MODES))
+  }),
+  lightningOutGuest: Schema.Struct({
+    runtime: Schema.Literal('CLWR'),
+    access: Schema.Literal('guest'),
+    /** Optional explicit http(s) embed origins; when supplied, they populate <allowedDomains>. */
+    hostDomains: Schema.optionalKey(stringArray),
+    /** Ignored for guest access; no ECA files are emitted. */
+    eca: Schema.optionalKey(lightningOutEca)
+  }),
+  project: Schema.Struct({
+    projectname: Schema.String,
+    defaultpackagedir: Schema.String,
+    /** Namespace; `namespace` was a reserved keyword for the Yeoman generator. */
+    ns: Schema.String,
+    template: Schema.Literals(PROJECT_TEMPLATES),
+    manifest: Schema.Boolean,
+    loginurl: Schema.String,
+    lwcLanguage: Schema.optionalKey(Schema.Literals(['javascript', 'typescript'])),
+    /** Language of the starter app. Required when template is 'compute'; ignored otherwise. */
+    computeLanguage: Schema.optionalKey(computeLanguage),
+    /**
+     * Contact email for the compute app's External Client App. When set with the 'compute' template, the
+     * External Client App metadata that AppLink callouts need is also generated; ignored otherwise.
+     */
+    computeContactEmail: Schema.optionalKey(Schema.String)
+  }),
+  computeApp: Schema.Struct({
+    /** Name of the compute app. Also the folder name and the name of its External Client App. */
+    appname: Schema.String,
+    /** Language of the starter app. */
+    computeLanguage,
+    /**
+     * Contact email for the app's External Client App. When set, the External Client App metadata that
+     * AppLink callouts need is also generated, next to the computeApps folder.
+     */
+    computeContactEmail: Schema.optionalKey(Schema.String)
+  }),
+  visualforceComponent: Schema.Struct({
+    componentname: Schema.String,
+    label: Schema.String,
+    template: Schema.Literal('DefaultVFComponent')
+  }),
+  visualforcePage: Schema.Struct({
+    pagename: Schema.String,
+    label: Schema.String,
+    template: Schema.Literal('DefaultVFPage')
+  }),
+  staticResource: Schema.Struct({
+    resourcename: Schema.String,
+    contenttype: Schema.String,
+    template: Schema.Literal('empty')
+  }),
+  uiBundle: Schema.Struct({
+    bundlename: Schema.String,
+    template: Schema.String,
+    masterlabel: Schema.optionalKey(Schema.String),
+    internal: Schema.optionalKey(Schema.Boolean)
+  }),
+  flexipage: Schema.Struct({
+    flexipagename: Schema.String,
+    template: Schema.Literals(['RecordPage', 'AppPage', 'HomePage']),
+    flexipageTemplatesGitRepo: Schema.optionalKey(Schema.String), // Uses local templates if not provided
+    forceLoadingRemoteRepo: Schema.optionalKey(Schema.Boolean),
+    masterlabel: Schema.optionalKey(Schema.String),
+    description: Schema.optionalKey(Schema.String),
+    internal: Schema.optionalKey(Schema.Boolean),
+    // RecordPage specific options
+    entityName: Schema.optionalKey(Schema.String), // Required for RecordPage (e.g., 'Account', 'Rental_Property__c')
+    primaryField: Schema.optionalKey(Schema.String), // Single primary field for dynamic highlights (e.g., 'Name')
+    secondaryFields: Schema.optionalKey(stringArray), // Secondary fields for dynamic highlights
+    detailFields: Schema.optionalKey(stringArray) // Fields to display in the Details tab field section
+  }),
+  digitalExperienceSite: Schema.Struct({
+    template: Schema.String,
+    sitename: Schema.String,
+    urlpathprefix: Schema.String,
+    adminemail: Schema.String
+  })
+};
+
+// Public options remain writable, including for callers that extend these interfaces.
+type OptionFields<K extends keyof typeof optionFields> = Types.Mutable<(typeof optionFields)[K]['Type']>;
+
+function checkOption(filter: (value: unknown) => true | string): (value: unknown) => void {
+  const decode = Schema.decodeUnknownResult(Schema.Unknown.check(Schema.makeFilter(filter)));
+  return (value) => {
+    Result.getOrThrowWith(decode(value), (failure) => new Error(failure.message));
+  };
+}
+
+const includesOption = (options: readonly unknown[], value: unknown): boolean => options.includes(value);
+
+export const checkProjectTemplate = checkOption(
+  (value) =>
+    includesOption(PROJECT_TEMPLATES, value) ||
+    `Invalid project template: ${String(value)}. Valid options: ${PROJECT_TEMPLATES.join(', ')}`
+);
+
+export const checkComputeLanguage = checkOption(
+  (value) =>
+    (Boolean(value) && includesOption(COMPUTE_LANGUAGES, value)) ||
+    `Invalid computeLanguage value: '${String(value)}'. Must be one of: ${COMPUTE_LANGUAGES.join(', ')}.`
+);
+
 /**
  * Template Options
  * If not supplied, the apiversion and outputdir use default values.
  */
-export interface TemplateOptions {
-  apiversion?: string;
-  outputdir?: string;
-}
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- Preserve the public interface.
+export interface TemplateOptions extends OptionFields<'template'> {}
 
-export interface AnalyticsTemplateOptions extends TemplateOptions {
-  templatename: string;
-}
+export interface AnalyticsTemplateOptions extends TemplateOptions, OptionFields<'analyticsTemplate'> {}
 
-type ApexClassBaseOptions = TemplateOptions & { classname: string };
+export type ApexClassOptions = TemplateOptions &
+  (OptionFields<'nonBatchableApexClass'> | OptionFields<'batchableApexClass'>);
 
-type NonBatchableApexClassOptions = ApexClassBaseOptions & {
-  template:
-    'DefaultApexClass' | 'BasicUnitTest' | 'ApexUnitTest' | 'ApexException' | 'InboundEmailService' | 'Queueable';
-  sobjecttype?: never;
-};
+export interface ApexTriggerOptions extends TemplateOptions, OptionFields<'apexTrigger'> {}
 
-type BatchableApexClassOptions = ApexClassBaseOptions & {
-  template: 'Batchable';
-  sobjecttype?: string;
-};
+export interface LightningAppOptions extends TemplateOptions, OptionFields<'lightningApp'> {}
 
-export type ApexClassOptions = NonBatchableApexClassOptions | BatchableApexClassOptions;
+export interface LightningComponentOptions extends TemplateOptions, OptionFields<'lightningComponent'> {}
 
-type ApexTriggerEvent =
-  | 'before insert'
-  | 'before update'
-  | 'before delete'
-  | 'after insert'
-  | 'after update'
-  | 'after delete'
-  | 'after undelete';
+export interface LightningEventOptions extends TemplateOptions, OptionFields<'lightningEvent'> {}
 
-export interface ApexTriggerOptions extends TemplateOptions {
-  triggername: string;
-  triggerevents: ApexTriggerEvent[];
-  sobject: string;
-  template: 'ApexTrigger';
-}
+export interface LightningInterfaceOptions extends TemplateOptions, OptionFields<'lightningInterface'> {}
 
-export interface LightningAppOptions extends TemplateOptions {
-  appname: string;
-  template: 'DefaultLightningApp';
-  internal: boolean;
-}
+export interface LightningTestOptions extends TemplateOptions, OptionFields<'lightningTest'> {}
 
-export interface LightningComponentOptions extends TemplateOptions {
-  componentname: string;
-  template: 'default' | 'analyticsDashboard' | 'analyticsDashboardWithStep' | 'typeScript';
-  type: 'aura' | 'lwc';
-  internal: boolean;
-}
+export interface UIEmbeddingOptions extends TemplateOptions, OptionFields<'uiEmbedding'> {}
 
-export interface LightningEventOptions extends TemplateOptions {
-  eventname: string;
-  template: 'DefaultLightningEvt';
-  internal: boolean;
-}
-
-export interface LightningInterfaceOptions extends TemplateOptions {
-  interfacename: string;
-  template: 'DefaultLightningIntf';
-  internal: boolean;
-}
-
-export interface LightningTestOptions extends TemplateOptions {
-  template: 'DefaultLightningTest';
-  testname: string;
-  internal: boolean;
-}
-
-export interface UIEmbeddingOptions extends TemplateOptions {
-  componentname: string;
-  src: string;
-  sandbox: string;
-  title: string;
-  internal: boolean;
-}
-
-export interface LightningOutEcaOptions {
-  /** ECA DeveloperName (≤ 80 chars). */
-  name: string;
-  /** Required contact email. */
-  contactEmail: string;
-  /** Required absolute https callback/redirect URL. */
-  callbackUrl: string;
-}
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- Preserve the public interface.
+export interface LightningOutEcaOptions extends Types.Mutable<typeof lightningOutEca.Type> {}
 
 /** 'guest' | 'authenticated' — derived from the runtime list so the two cannot drift. */
 export type LightningOutAccess = (typeof LIGHTNING_OUT_ACCESS_MODES)[number];
 
-interface LightningOutBaseOptions extends TemplateOptions {
-  /** LightningOutApp DeveloperName AND <applicationName> value (≤ 64 chars). */
-  appName: string;
-  /** Optional component references exposed by the app (LWC "c/x" or Aura "c:X"). */
-  components?: string[];
-  /**
-   * CLWR only. Experience site (Network) name, emitted as <sites><siteName>.
-   * Deployable at API 69.0+; the caller owns any API-version policy.
-   * Omitting it for CLWR writes no <sites>, and deploying that file at API 69.0+ removes the app's
-   * existing site link (including one made in Setup), so callers should require it for CLWR.
-   */
-  site?: string;
-}
+interface LightningOutBaseOptions extends TemplateOptions, OptionFields<'lightningOutBase'> {}
 
 /** Authenticated Lightning Out options; required fields preserve the existing public contract. */
-export interface LightningOutOptions extends LightningOutBaseOptions {
-  /** LWR_CORE or CLWR. */
-  runtime: 'LWR_CORE' | 'CLWR';
-  /** Required explicit http(s) origins for external host pages that embed the app. */
-  hostDomains: string[];
-  /** Required External Client Application (OAuth) settings. */
+export interface LightningOutOptions extends LightningOutBaseOptions, OptionFields<'lightningOut'> {
   eca: LightningOutEcaOptions;
-  /** CLWR only. 'authenticated' (default); LWR_CORE is always authenticated. */
-  access?: LightningOutAccess;
 }
 
 /** CLWR guest options; ECA and host domains are optional, and only the app file is emitted. */
-export interface LightningOutGuestOptions extends LightningOutBaseOptions {
-  runtime: 'CLWR';
-  access: Extract<LightningOutAccess, 'guest'>;
-  /** Optional explicit http(s) embed origins; when supplied, they populate <allowedDomains>. */
-  hostDomains?: string[];
-  /** Ignored for guest access; no ECA files are emitted. */
+export interface LightningOutGuestOptions extends LightningOutBaseOptions, OptionFields<'lightningOutGuest'> {
   eca?: LightningOutEcaOptions;
 }
 
 export type LightningOutGeneratorOptions = LightningOutOptions | LightningOutGuestOptions;
 
-export interface ProjectOptions extends TemplateOptions {
-  projectname: string;
-  defaultpackagedir: string;
-  /**
-   * namespace
-   * Note that namespace is a reserved keyword for yeoman generator
-   */
-  ns: string;
-  template: ProjectTemplate;
-  manifest: boolean;
-  loginurl: string;
-  lwcLanguage?: 'javascript' | 'typescript';
-  /**
-   * Language of the starter app. Required when template is 'compute'; ignored otherwise.
-   */
-  computeLanguage?: ComputeLanguage;
-  /**
-   * Contact email for the compute app's External Client App. When set with the 'compute' template, the
-   * External Client App metadata that AppLink callouts need is also generated; ignored otherwise.
-   */
-  computeContactEmail?: string;
-}
+export interface ProjectOptions extends TemplateOptions, OptionFields<'project'> {}
 
-export interface ComputeAppOptions extends TemplateOptions {
-  /** Name of the compute app. Also the folder name and the name of its External Client App. */
-  appname: string;
-  /** Language of the starter app. */
-  computeLanguage: ComputeLanguage;
-  /**
-   * Contact email for the app's External Client App. When set, the External Client App metadata that
-   * AppLink callouts need is also generated, next to the computeApps folder.
-   */
-  computeContactEmail?: string;
-}
+export interface ComputeAppOptions extends TemplateOptions, OptionFields<'computeApp'> {}
 
-export interface VisualforceComponentOptions extends TemplateOptions {
-  componentname: string;
-  label: string;
-  template: 'DefaultVFComponent';
-}
+export interface VisualforceComponentOptions extends TemplateOptions, OptionFields<'visualforceComponent'> {}
 
-export interface VisualforcePageOptions extends TemplateOptions {
-  pagename: string;
-  label: string;
-  template: 'DefaultVFPage';
-}
+export interface VisualforcePageOptions extends TemplateOptions, OptionFields<'visualforcePage'> {}
 
-export interface StaticResourceOptions extends TemplateOptions {
-  resourcename: string;
-  contenttype: string;
-  template: 'empty';
-}
+export interface StaticResourceOptions extends TemplateOptions, OptionFields<'staticResource'> {}
 
-export interface UIBundleOptions extends TemplateOptions {
-  bundlename: string;
-  template: string;
-  masterlabel?: string;
-  internal?: boolean;
-}
+export interface UIBundleOptions extends TemplateOptions, OptionFields<'uiBundle'> {}
 
-export interface FlexipageOptions extends TemplateOptions {
-  flexipagename: string;
-  template: 'RecordPage' | 'AppPage' | 'HomePage';
-  flexipageTemplatesGitRepo?: string; // Optional - uses local templates if not provided
-  forceLoadingRemoteRepo?: boolean;
-  masterlabel?: string;
-  description?: string;
-  internal?: boolean;
-  // RecordPage specific options
-  entityName?: string; // Required for RecordPage (e.g., 'Account', 'Rental_Property__c')
-  primaryField?: string; // Single primary field for dynamic highlights (e.g., 'Name')
-  secondaryFields?: string[]; // Secondary fields for dynamic highlights (e.g., ['Industry', 'AnnualRevenue'])
-  detailFields?: string[]; // Fields to display in the Details tab field section (e.g., ['Name', 'Phone', 'Industry'])
-}
+export interface FlexipageOptions extends TemplateOptions, OptionFields<'flexipage'> {}
 
-export interface DigitalExperienceSiteOptions extends TemplateOptions {
-  template: string;
-  sitename: string;
-  urlpathprefix: string;
-  adminemail: string;
-}
+export interface DigitalExperienceSiteOptions extends TemplateOptions, OptionFields<'digitalExperienceSite'> {}

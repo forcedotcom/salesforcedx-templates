@@ -6,6 +6,8 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
 import { type TemplateOptions } from '../../src/index.js';
 import { BaseGenerator, getDefaultApiVersion, validateCustomTemplate } from '../../src/generators/baseGenerator.js';
 
@@ -48,6 +50,28 @@ describe('BaseGenerator', () => {
     new MyGenerator(mockMyGeneratorOptions);
     expect(validateOptionsStub).toHaveBeenCalledTimes(1);
   });
+
+  it.each(['built-in', 'custom'])(
+    'reports a failed write after an unreadable %s template destination',
+    async (kind) => {
+      const readError = Object.assign(new Error('unreadable destination'), { code: 'EACCES' });
+      const writeError = Object.assign(new Error('write failed'), { code: 'EACCES' });
+      const readFile = vi.fn().mockResolvedValueOnce('rendered template').mockRejectedValueOnce(readError);
+      const mkdir = vi.fn().mockResolvedValue(undefined);
+      const writeFile = vi.fn().mockRejectedValue(writeError);
+      const generator = new MyGenerator(mockMyGeneratorOptions, {
+        fs: { ...fs, promises: { ...fs.promises, readFile, mkdir, writeFile } }
+      });
+      generator.sourceRootWithPartialPath('apexclass');
+      const source = kind === 'built-in' ? generator.templatePath('DefaultApexClass.cls') : 'custom.cls';
+      const destination = path.join(process.cwd(), 'output.cls');
+
+      await expect(generator.render(source, destination)).rejects.toBe(writeError);
+      expect(readFile).toHaveBeenNthCalledWith(2, destination, 'utf8');
+      expect(writeFile).toHaveBeenCalledExactlyOnceWith(destination, 'rendered template');
+      expect(generator.changes.created).toEqual(['output.cls']);
+    }
+  );
 });
 
 describe('validateCustomTemplate', () => {

@@ -5,9 +5,9 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 import * as path from 'path';
-import { CreateUtil } from '../utils';
 import { camelCaseToTitleCase } from '../utils/camelCaseToTitleCase';
 import { UI_BUNDLES_DIR } from '../utils/constants';
+import { CreateUtil } from '../utils/createUtil';
 import { type UIBundleOptions } from '../utils/types';
 import { BaseGenerator } from './baseGenerator';
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stop: verify edited work with this repo's compile, lint, and test targets.
+# Stop: verify edited work with this repo's compile, lint, Knip, and test targets.
 set -euo pipefail
 
 STOP_HOOK_ACTIVE=$(node -e '
@@ -17,8 +17,8 @@ if [[ ! -f "$MARKER" ]]; then
   exit 0
 fi
 
-for step in compile lint test; do
-  if OUTPUT=$(yarn run "$step" 2>&1); then
+for step in compile lint check:knip test; do
+  if OUTPUT=$(pnpm run "$step" 2>&1); then
     echo "[verify-stop] $step passed" >&2
   else
     printf '%s' "$OUTPUT" | node -e '

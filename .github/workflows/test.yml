@@ -72,6 +72,8 @@ jobs:
       - uses: google/wireit@9d7c2e5346f8ef1b1ab6014c4e96c74e234f7ed5 # setup-github-actions-caching/v2
       - name: Lint
         run: pnpm lint
+      - name: Check unused code and dependencies
+        run: pnpm check:knip
       - name: Check formatting
         run: pnpm check:format
       - name: Lint commit message

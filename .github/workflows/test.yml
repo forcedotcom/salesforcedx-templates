@@ -123,7 +123,7 @@ jobs:
         uses: salesforcecli/github-workflows/.github/actions/retry@main
         with:
           max_attempts: 3
-          command: pnpm add --global @salesforce/cli@nightly
+          command: pnpm add --global @salesforce/cli@2.161.16
           timeout_minutes: 20
         env:
           PNPM_CONFIG_GLOBAL_BIN_DIR: ${{ runner.temp }}/sf-bin

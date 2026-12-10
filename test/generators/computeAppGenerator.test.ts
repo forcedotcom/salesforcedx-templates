@@ -131,6 +131,22 @@ describe('compute app generator', () => {
     ).to.be.true;
   });
 
+  it('refuses a contact email when the app is not in a computeApps folder, writing nothing', async () => {
+    const elsewhere = path.join(projectDir, 'somewhere');
+    await expect(createComputeApp({ outputdir: elsewhere, computeContactEmail: 'dev@example.com' })).rejects.toThrow(
+      "Use an output directory named 'computeApps'"
+    );
+    expect(fs.existsSync(elsewhere)).to.be.false;
+    expect(fs.existsSync(path.join(OUTPUT_DIR, 'externalClientApps'))).to.be.false;
+    expect(fs.existsSync(path.join(projectDir, 'externalClientApps'))).to.be.false;
+  });
+
+  it('still creates an app outside a computeApps folder when no contact email is given', async () => {
+    const elsewhere = path.join(projectDir, 'somewhere');
+    await createComputeApp({ outputdir: elsewhere });
+    expect(fs.existsSync(path.join(elsewhere, APP_NAME, `${APP_NAME}.computeApp-meta.xml`))).to.be.true;
+  });
+
   it('works outside a project, without touching any .forceignore', async () => {
     const loose = path.join('testsoutput', 'computeAppLoose');
     await remove(loose);
@@ -163,6 +179,13 @@ describe('compute app generator', () => {
     it('rejects a namespaced app name', async () => {
       await expect(createComputeApp({ appname: 'ns__MyApp' })).rejects.toThrow('2 consecutive underscores');
       expect(fs.existsSync(computeAppsDir)).to.be.false;
+    });
+
+    it('accepts an 80-character app name and rejects 81', async () => {
+      await expect(createComputeApp({ appname: 'A'.repeat(81) })).rejects.toThrow('Use 80 or fewer');
+      expect(fs.existsSync(computeAppsDir)).to.be.false;
+      await createComputeApp({ appname: 'A'.repeat(80) });
+      expect(fs.existsSync(path.join(computeAppsDir, 'A'.repeat(80)))).to.be.true;
     });
 
     it('rejects an unsupported language, naming the supported ones', async () => {

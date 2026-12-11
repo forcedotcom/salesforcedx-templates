@@ -73,7 +73,10 @@ describe('build-templates', () => {
       fs.writeFileSync(path.join(source, file), 'source metadata');
     }
     fs.mkdirSync(path.join(destination, 'project'), { recursive: true });
+    fs.mkdirSync(path.join(destination, 'project', '.husky'), { recursive: true });
+    fs.writeFileSync(path.join(destination, '.DS_Store'), 'stale destination metadata');
     fs.writeFileSync(path.join(destination, 'project', '.DS_Store'), 'stale destination metadata');
+    fs.writeFileSync(path.join(destination, 'project', '.husky', '.DS_Store'), 'stale destination metadata');
 
     build();
 

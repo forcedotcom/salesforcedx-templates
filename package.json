@@ -43,7 +43,7 @@
     "@salesforce/octokit-effect": "0.1.1",
     "@salesforce/prettier-config": "^0.0.4",
     "@salesforce/ui-bundle-template-app-angular-template-b2e": "^13.2.1",
-    "@salesforce/ui-bundle-template-app-angular-template-b2x": "^13.2.1",
+    "@salesforce/ui-bundle-template-app-angular-template-b2x": "^13.4.0",
     "@salesforce/ui-bundle-template-app-react-template-b2e": "^13.2.1",
     "@salesforce/ui-bundle-template-app-react-template-b2x": "^13.2.1",
     "@salesforce/ui-bundle-template-app-vue-template-b2e": "^13.2.1",
@@ -83,10 +83,9 @@
     "publint": "^0.3.25",
     "semver": "^7.8.6",
     "shx": "^0.4.0",
-    "ts-morph": "^24.0.0",
-    "ts-node": "^10.9.2",
-    "typescript": "^6",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-eslint": "^8.74.0",
+    "typescript7": "npm:typescript@^7.0.2",
     "vitest": "^4.1.12",
     "wireit": "^0.14.13"
   },
@@ -126,7 +125,7 @@
     },
     "precommit": {
       "dependencies": [
-        "precommit:scan-ts"
+        "precommit:format"
       ]
     },
     "precommit:lint": {
@@ -155,20 +154,6 @@
         "precommit:lint"
       ]
     },
-    "precommit:scan-ts": {
-      "command": "node ./scripts/scanTs.mjs",
-      "dependencies": [
-        "precommit:format"
-      ],
-      "files": [
-        "scripts/scanTs.mjs",
-        "src/**/*.ts",
-        "tsconfig.json",
-        "package.json",
-        "pnpm-lock.yaml"
-      ],
-      "output": []
-    },
     "prepush": {
       "dependencies": [
         "prepush:verify-bundling"
@@ -195,7 +180,7 @@
       ]
     },
     "compile": {
-      "#comment": "Wireit caches compilation; recreate all outputs rather than trusting stale TypeScript incremental metadata.",
+      "#comment": "typescript7 provides tsc; the typescript alias supplies the TS6 API for ESLint. Force emit so Wireit does not rely on stale TypeScript metadata.",
       "command": "tsc --build --force --pretty",
       "clean": "if-file-deleted",
       "files": [

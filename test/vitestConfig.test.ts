@@ -21,7 +21,7 @@ describe('Vitest configuration', () => {
     assert.deepEqual(packageJson.wireit.test.output, ['coverage/**']);
   });
 
-  it('runs the same test and build tasks for pre-push without a second build cache', () => {
+  it('runs the same build and test tasks from the pre-push gate', () => {
     assert.deepEqual(packageJson.wireit.prepush.dependencies, ['prepush:verify-bundling']);
     assert.deepEqual(packageJson.wireit['prepush:verify-bundling'].dependencies, ['test']);
   });

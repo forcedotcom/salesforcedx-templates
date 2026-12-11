@@ -5,5 +5,5 @@
     "noEmit": true,
     "incremental": false
   },
-  "include": ["test/i18n.test.ts"]
+  "include": ["test/effectApi.test.ts", "test/i18n.test.ts"]
 }

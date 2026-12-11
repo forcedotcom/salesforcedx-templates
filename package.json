@@ -16,6 +16,10 @@
       "types": "./lib/index.d.ts",
       "import": "./lib/index.js"
     },
+    "./effect": {
+      "types": "./lib/effect.d.ts",
+      "import": "./lib/effect.js"
+    },
     "./i18n": {
       "types": "./lib/i18n/index.d.ts",
       "import": "./lib/i18n/index.js"
@@ -39,6 +43,7 @@
     "@arethetypeswrong/cli": "^0.18.5",
     "@commitlint/cli": "^17.8.1",
     "@commitlint/config-conventional": "^17.8.1",
+    "@effect/tsgo": "0.76.2",
     "@salesforce/dev-scripts": "^14.0.0",
     "@salesforce/octokit-effect": "0.1.1",
     "@salesforce/prettier-config": "^0.0.4",
@@ -96,6 +101,7 @@
     "build": "wireit",
     "build:templates": "wireit",
     "build:copy-templates": "wireit",
+    "check:effect": "wireit",
     "check:knip": "knip",
     "clean:lib": "shx rm -rf lib && shx rm -rf coverage",
     "commit": "git-cz",
@@ -123,35 +129,28 @@
       ],
       "output": []
     },
+    "check:effect": {
+      "command": "effect-tsgo tsc@7.0.2 --noEmit --incremental false -p tsconfig.json",
+      "files": [
+        "src/**/*.ts",
+        "src/**/*.json",
+        "!src/templates/**",
+        "tsconfig*.json"
+      ],
+      "output": []
+    },
     "precommit": {
       "dependencies": [
         "precommit:format"
       ]
     },
-    "precommit:lint": {
-      "command": "pnpm lint",
-      "files": [
-        "src/**/*",
-        "!src/templates/uiBundles",
-        "!src/templates/project/reactinternalapp",
-        "!src/templates/project/reactexternalapp",
-        "!src/templates/project/angularintapp",
-        "!src/templates/project/angularextapp",
-        "!src/templates/project/vueinternalapp",
-        "!src/templates/project/vueexternalapp",
-        "test/**/*",
-        "eslint.config.mjs",
-        "tsconfig.json",
-        "package.json",
-        "pnpm-lock.yaml"
-      ],
-      "output": []
-    },
     "precommit:format": {
       "#comment": "Always run because Wireit cannot fingerprint Git's staged index.",
       "command": "pnpm exec pretty-quick --staged",
       "dependencies": [
-        "precommit:lint"
+        "lint",
+        "compile",
+        "check:effect"
       ]
     },
     "prepush": {
@@ -234,6 +233,7 @@
       "command": "eslint --color --cache --cache-location .eslintcache --config eslint.config.mjs --no-config-lookup ./src ./test",
       "files": [
         "src/**",
+        "!src/templates/**",
         "test/**",
         "eslint.config.mjs",
         ".prettierrc.cjs",

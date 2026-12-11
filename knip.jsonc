@@ -4,6 +4,7 @@
   // These are copied into generated projects, which have their own dependencies.
   "ignore": ["src/templates/**"],
   "ignoreDependencies": [
+    "@effect/language-service", // Plugin name in tsconfig.json, provided by the @effect/tsgo binary.
     "^@salesforce/ui-bundle-template-", // Loaded by name in scripts/copy-templates.mjs.
     "@salesforce/dev-scripts",
     "eslint-config-salesforce",

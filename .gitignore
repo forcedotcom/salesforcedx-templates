@@ -22,9 +22,6 @@ coverage.lcov
 node_modules/
 .wireit/
 
-# Claude verification state
-.claude/.edit-marker
-
 # test results
 test-results.xml
 xunit.xml

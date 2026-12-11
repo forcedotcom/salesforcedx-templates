@@ -7,6 +7,7 @@
 
 import { Result, Schema } from 'effect';
 import { URL } from 'node:url';
+import { inspect } from 'node:util';
 import { nls } from '../i18n/index.js';
 
 /**
@@ -99,12 +100,12 @@ export function normalizeHostDomains(raw: string[]): NormalizedHostDomains {
   return { origins, fileTokens };
 }
 
-export function lightningOutDeveloperName(field: string, maxLength: number) {
-  return Schema.String.check(
-    Schema.makeFilter(
-      (value) =>
-        (/^[A-Za-z][A-Za-z0-9_]*$/.test(value) && !/__/.test(value) && !value.endsWith('_')) ||
-        nls.localize('InvalidLightningOutName', field, value)
+export function lightningOutDeveloperName(field: string, maxLength: number, value?: unknown) {
+  const message = nls.localize('InvalidLightningOutName', field, typeof value === 'string' ? value : inspect(value));
+  return Schema.String.annotate(value === undefined ? {} : { message }).check(
+    Schema.isPattern(
+      /^[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)*$/,
+      value === undefined ? { expected: field } : { message }
     ),
     Schema.isMaxLength(maxLength)
   );
@@ -117,7 +118,9 @@ export function lightningOutDeveloperName(field: string, maxLength: number) {
  * or trailing underscore.
  */
 export function checkDeveloperName(value: string, field: string, maxLength: number): string | undefined {
-  const result = Schema.decodeUnknownResult(Schema.Struct({ [field]: lightningOutDeveloperName(field, maxLength) }))({
+  const result = Schema.decodeUnknownResult(
+    Schema.Struct({ [field]: lightningOutDeveloperName(field, maxLength, value) })
+  )({
     [field]: value
   });
   return Result.isFailure(result) ? result.failure.message : undefined;

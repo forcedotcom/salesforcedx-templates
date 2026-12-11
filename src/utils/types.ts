@@ -308,16 +308,23 @@ export function checkComputeLanguage(value: unknown): void {
   decodeComputeLanguage(value ? { computeLanguage: value } : {});
 }
 
-const decodeLightningOutEcaName = Schema.decodeUnknownResult(
-  Schema.Struct({ eca: Schema.Struct({ name: lightningOutEca.fields.name }) })
-);
 export function checkLightningOutEcaName(name: string): string | undefined {
-  const result = decodeLightningOutEcaName({ eca: { name } });
+  const result = Schema.decodeUnknownResult(
+    Schema.Struct({ eca: Schema.Struct({ name: lightningOutDeveloperName('eca.name', 80, name) }) })
+  )({ eca: { name } });
   return Result.isFailure(result) ? result.failure.message : undefined;
 }
 
-export const isLightningOutRuntime = Schema.is(optionFields.lightningOut.fields.runtime);
-export const isLightningOutAccess = Schema.is(optionFields.lightningOut.fields.access.schema);
+export const decodeLightningOutRuntime = Schema.decodeUnknownResult(
+  optionFields.lightningOut.fields.runtime.annotate({
+    message: nls.localize('InvalidLightningOutRuntime', LIGHTNING_OUT_RUNTIMES.join(', '))
+  })
+);
+export const decodeLightningOutAccess = Schema.decodeUnknownResult(
+  optionFields.lightningOut.fields.access.schema.annotate({
+    message: nls.localize('InvalidLightningOutAccess', LIGHTNING_OUT_ACCESS_MODES.join(', '))
+  })
+);
 
 const decodeFlexipageTemplate = Schema.decodeUnknownSync(
   Schema.Struct({ template: optionFields.flexipage.fields.template })

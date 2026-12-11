@@ -4,8 +4,8 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
-import * as fs from 'fs';
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { compile, escapeXML, render, resolveInclude } from 'ejs';
+import * as nodeFs from 'fs';
 import * as path from 'path';
 
 import { templatePlaceholdersSpec } from './template-placeholders.js';
@@ -34,24 +34,24 @@ function sanitizeSegment(name: string): string {
  * `@salesforce/templates`.
  */
 export function copyTreeSanitized(src: string, dest: string): void {
-  const stat = fs.statSync(src);
+  const stat = nodeFs.statSync(src);
   if (stat.isFile()) {
-    fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.copyFileSync(src, dest);
+    nodeFs.mkdirSync(path.dirname(dest), { recursive: true });
+    nodeFs.copyFileSync(src, dest);
     return;
   }
   if (!stat.isDirectory()) {
     return;
   }
-  fs.mkdirSync(dest, { recursive: true });
-  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+  nodeFs.mkdirSync(dest, { recursive: true });
+  for (const entry of nodeFs.readdirSync(src, { withFileTypes: true })) {
     const sanitized = sanitizeSegment(entry.name);
     const srcChild = path.join(src, entry.name);
     const destChild = path.join(dest, sanitized);
     if (entry.isDirectory()) {
       copyTreeSanitized(srcChild, destChild);
     } else if (entry.isFile()) {
-      fs.copyFileSync(srcChild, destChild);
+      nodeFs.copyFileSync(srcChild, destChild);
     }
   }
 }
@@ -289,43 +289,37 @@ export function isLikelyText(filename: string, buffer: Buffer): boolean {
   }
 }
 
-/** Renders an EJS template file with the given data (stateless, no generator dependency). */
-export async function renderEjsFile(sourcePath: string, data: Record<string, unknown>): Promise<string> {
-  const { renderFile } = await import('ejs');
-  return new Promise((resolve, reject) => {
-    renderFile(sourcePath, data, (err, str) => {
-      if (err) {
-        reject(err);
-      } else {
-        resolve(str ?? '');
-      }
-    });
-  });
-}
-
-export type GenerateBuiltInFullTemplateOptions = {
+type GenerateBuiltInFullTemplateOptions = {
   templateDir: string;
   projectDir: string;
   defaultpackagedir: string;
   ns: string;
   loginurl: string;
   apiversion: string;
-  /** Renders an EJS template file; use renderEjsFile from this module */
-  renderEjs: (filePath: string, data: Record<string, unknown>) => Promise<string>;
-  /** Called for each file created (e.g. to push to generator changes) */
-  onFileCreated: (destPath: string) => void;
+  fs: typeof nodeFs;
+  isBuiltInTemplate: (source: string) => boolean;
+  validateTemplate: (source: string, content: string) => void;
+  writeFile: (destination: string, content: string | Uint8Array) => Promise<void>;
 };
 
-/**
- * Generate project files from a built-in full template (e.g. reactinternalapp, reactexternalapp).
- * Builds template vars and name replacements and delegates to generateFromProjectTemplateDir.
- */
+/** Render and copy a full-project UI Payload, expanding placeholders in paths and text. */
 export async function generateBuiltInFullTemplate(
   template: string,
   projectname: string,
   options: GenerateBuiltInFullTemplateOptions
 ): Promise<void> {
-  const { templateDir, projectDir, defaultpackagedir, ns, loginurl, apiversion, renderEjs, onFileCreated } = options;
+  const {
+    templateDir,
+    projectDir,
+    defaultpackagedir,
+    ns,
+    loginurl,
+    apiversion,
+    fs,
+    isBuiltInTemplate,
+    validateTemplate,
+    writeFile
+  } = options;
 
   const templateVars = {
     projectname,
@@ -362,11 +356,62 @@ export async function generateBuiltInFullTemplate(
     [APP_SUFFIX_PLACEHOLDER, `${projectnameAlphanumeric}1`]
   );
 
-  await generateFromProjectTemplateDir(templateDir, projectDir, templateVars, {
-    nameReplacements,
-    renderEjs,
-    onFileCreated
-  });
+  const applyReplacements = (content: string): string =>
+    nameReplacements.reduce((out, [from, to]) => out.split(from).join(to), content);
+
+  const renderTemplate = (sourcePath: string, content: string, locals: Record<string, unknown>): string => {
+    const templateContent = content.replace(/^\uFEFF/, '');
+    if (!isBuiltInTemplate(sourcePath)) {
+      return render(templateContent, locals);
+    }
+
+    // Use EJS's client function to supply includes without its default Node filesystem loader.
+    const renderWithIncludes = compile(templateContent, { client: true, filename: sourcePath });
+    return renderWithIncludes(locals, escapeXML, (include, data) => {
+      const includePath = resolveInclude(include, sourcePath);
+      const includeContent = fs.readFileSync(includePath, 'utf8');
+      validateTemplate(includePath, includeContent);
+      return renderTemplate(includePath, includeContent, { ...locals, ...data });
+    });
+  };
+
+  const renderOrKeepRaw = (sourcePath: string, content: string): string => {
+    validateTemplate(sourcePath, content);
+    try {
+      return renderTemplate(sourcePath, content, templateVars);
+    } catch {
+      return content;
+    }
+  };
+
+  const walk = async (sourceDir: string, destDir: string): Promise<void> => {
+    for (const entry of await fs.promises.readdir(sourceDir, { withFileTypes: true })) {
+      const safeName = sanitizeSegment(entry.name);
+      const sourcePath = path.join(sourceDir, entry.name);
+      const destPath = path.join(destDir, applyReplacements(safeName));
+
+      if (entry.isDirectory()) {
+        if (!FULL_TEMPLATE_SKIP_DIRS.has(safeName)) {
+          await fs.promises.mkdir(destPath, { recursive: true });
+          await walk(sourcePath, destPath);
+        }
+      } else if (entry.isFile()) {
+        const content = await fs.promises.readFile(sourcePath);
+        const isEjs = EJS_EXTENSIONS.has(path.extname(safeName));
+        if (!isEjs && !isLikelyText(entry.name, content)) {
+          await writeFile(destPath, content);
+          continue;
+        }
+        const raw = content.toString('utf8');
+        const text = isEjs ? renderOrKeepRaw(sourcePath, raw) : raw;
+        await writeFile(destPath, ensureLowercaseUrlName(applyReplacements(text), destPath));
+      }
+    }
+  };
+
+  if (fs.existsSync(templateDir)) {
+    await walk(templateDir, projectDir);
+  }
 
   // npm renames .gitignore → .npmignore on install, so template packages
   // lose their .gitignore. Use the standard project gitignore template
@@ -375,102 +420,8 @@ export async function generateBuiltInFullTemplate(
   if (!fs.existsSync(gitignoreDest)) {
     const gitignoreSrc = path.join(templateDir, '..', 'gitignore');
     if (fs.existsSync(gitignoreSrc)) {
-      const content = await readFile(gitignoreSrc, 'utf8');
-      await writeFile(gitignoreDest, content, 'utf8');
-      onFileCreated(gitignoreDest);
-    }
-  }
-}
-
-export type GenerateFromProjectTemplateDirOptions = {
-  /** Pairs of [from, to] for renaming template default app/site names to project name */
-  nameReplacements?: [string, string][];
-  /** Renders an EJS template file with the given data; used for template files */
-  renderEjs: (filePath: string, data: Record<string, unknown>) => Promise<string>;
-  /** Called for each file/dir created under destDir (for change tracking) */
-  onFileCreated: (destPath: string) => void;
-};
-
-/**
- * Recursively walk a full project template directory (e.g. reactinternalapp, reactexternalapp),
- * rendering EJS for text files and copying the rest. Renames template default app/site
- * names (e.g. reactinternalapp) to the project name in paths and file contents.
- */
-export async function generateFromProjectTemplateDir(
-  sourceDir: string,
-  destDir: string,
-  templateVars: Record<string, unknown>,
-  options: GenerateFromProjectTemplateDirOptions
-): Promise<void> {
-  const { nameReplacements, renderEjs, onFileCreated } = options;
-
-  if (!fs.existsSync(sourceDir)) {
-    return;
-  }
-
-  const applyReplacements = (s: string): string => {
-    if (!nameReplacements) {
-      return s;
-    }
-    let out = s;
-    for (const [from, to] of nameReplacements) {
-      out = out.split(from).join(to);
-    }
-    return out;
-  };
-
-  const entries = await readdir(sourceDir, { withFileTypes: true });
-
-  for (const entry of entries) {
-    const rawName = entry.name;
-    const safeName = sanitizeSegment(rawName);
-    const sourcePath = path.join(sourceDir, rawName);
-    const destName = applyReplacements(safeName);
-    const destPath = path.join(destDir, destName);
-
-    if (entry.isDirectory()) {
-      if (FULL_TEMPLATE_SKIP_DIRS.has(safeName)) {
-        continue;
-      }
-      await mkdir(destPath, { recursive: true });
-      await generateFromProjectTemplateDir(sourcePath, destPath, templateVars, options);
-      continue;
-    }
-
-    if (!entry.isFile()) {
-      continue;
-    }
-
-    const ext = path.extname(safeName);
-    const isEjsTemplate = EJS_EXTENSIONS.has(ext) || safeName.endsWith('.config.js') || safeName.endsWith('.config.ts');
-
-    if (isEjsTemplate) {
-      try {
-        const rendered = await renderEjs(sourcePath, templateVars);
-        const content = ensureLowercaseUrlName(applyReplacements(rendered), destPath);
-        await mkdir(path.dirname(destPath), { recursive: true });
-        await writeFile(destPath, content, 'utf8');
-        onFileCreated(destPath);
-      } catch {
-        const raw = await readFile(sourcePath);
-        const str = raw.toString('utf8');
-        const content = ensureLowercaseUrlName(applyReplacements(str), destPath);
-        await mkdir(path.dirname(destPath), { recursive: true });
-        await writeFile(destPath, content, 'utf8');
-        onFileCreated(destPath);
-      }
-    } else {
-      await mkdir(path.dirname(destPath), { recursive: true });
-      const content = await readFile(sourcePath);
-      const isText = isLikelyText(entry.name, content);
-      if (isText && nameReplacements?.length) {
-        const str = content.toString('utf8');
-        const replaced = ensureLowercaseUrlName(applyReplacements(str), destPath);
-        await writeFile(destPath, replaced, 'utf8');
-      } else {
-        await writeFile(destPath, new Uint8Array(content));
-      }
-      onFileCreated(destPath);
+      const content = await fs.promises.readFile(gitignoreSrc, 'utf8');
+      await writeFile(gitignoreDest, content);
     }
   }
 }

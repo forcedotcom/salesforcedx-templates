@@ -18,8 +18,7 @@ import { type GeneratorContext, type ProjectOptions } from '../utils/types.js';
 import {
   BUILT_IN_FULL_TEMPLATES,
   FULL_TEMPLATE_DEFAULT_NAMES,
-  generateBuiltInFullTemplate,
-  renderEjsFile
+  generateBuiltInFullTemplate
 } from '../utils/uiBundleTemplateUtils.js';
 import { BaseGenerator } from './baseGenerator.js';
 
@@ -501,20 +500,17 @@ export default class ProjectGenerator extends BaseGenerator<ProjectOptions> {
     if (BUILT_IN_FULL_TEMPLATES.has(template)) {
       await generateBuiltInFullTemplate(template, projectname, {
         templateDir: this.templatePath(FULL_TEMPLATE_DEFAULT_NAMES[template]?.base ?? template),
-        projectDir: path.join(this.outputdir, projectname),
+        projectDir: this.destinationPath(this.outputdir, projectname),
         defaultpackagedir,
         ns,
         loginurl,
         apiversion: this.apiversion,
-        renderEjs: renderEjsFile,
-        onFileCreated: (destPath) => this.registerChange(destPath)
+        fs: this._fs,
+        isBuiltInTemplate: this.isBuiltInTemplate.bind(this),
+        validateTemplate: this.validateTemplate.bind(this),
+        writeFile: (destination, content) => this.writeGeneratedFile(destination, content, 'overwrite')
       });
     }
-  }
-
-  private registerChange(destPath: string): void {
-    const relativePath = path.relative(process.cwd(), destPath);
-    this.changes.created.push(relativePath);
   }
 
   private async _createHuskyConfig(projectRootDir: string) {

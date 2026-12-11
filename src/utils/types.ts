@@ -24,7 +24,7 @@ import type UIBundleGenerator from '../generators/uiBundleGenerator.js';
 import type UIEmbeddingGenerator from '../generators/uiEmbeddingGenerator.js';
 import type VisualforceComponentGenerator from '../generators/visualforceComponentGenerator.js';
 import type VisualforcePageGenerator from '../generators/visualforcePageGenerator.js';
-import { Result, Schema, type Types } from 'effect';
+import { Result, Schema, SchemaIssue, type Types } from 'effect';
 import type * as nodeFs from 'node:fs';
 import { nls } from '../i18n/index.js';
 import { CreateUtil } from './createUtil.js';
@@ -105,6 +105,7 @@ export type CreateOutput = {
 };
 
 const computeLanguage = Schema.Literals(COMPUTE_LANGUAGES);
+const MAX_SECONDARY_FIELDS = 11;
 const stringArray = Schema.mutable(Schema.Array(Schema.String));
 const lightningOutEca = Schema.Struct({
   /** ECA DeveloperName (≤ 80 chars). */
@@ -281,7 +282,7 @@ const optionFields = {
     // RecordPage specific options
     entityName: Schema.optionalKey(Schema.String), // Required for RecordPage (e.g., 'Account', 'Rental_Property__c')
     primaryField: Schema.optionalKey(Schema.String), // Single primary field for dynamic highlights (e.g., 'Name')
-    secondaryFields: Schema.optionalKey(stringArray), // Secondary fields for dynamic highlights
+    secondaryFields: Schema.optionalKey(stringArray.check(Schema.isMaxLength(MAX_SECONDARY_FIELDS))),
     detailFields: Schema.optionalKey(stringArray) // Fields to display in the Details tab field section
   }),
   digitalExperienceSite: Schema.Struct({
@@ -323,6 +324,23 @@ const decodeFlexipageTemplate = Schema.decodeUnknownSync(
 );
 export function checkFlexipageTemplate(template: unknown): void {
   decodeFlexipageTemplate({ template });
+}
+
+const decodeFlexipageSecondaryFields = Schema.decodeUnknownResult(
+  Schema.Struct({ secondaryFields: optionFields.flexipage.fields.secondaryFields }),
+  { reportInput: true }
+);
+const formatFlexipageSecondaryFields = SchemaIssue.makeFormatterStandardSchemaV1({
+  checkHook: ({ input }) =>
+    Array.isArray(input)
+      ? nls.localize('TooManySecondaryFields', input.length.toString(), MAX_SECONDARY_FIELDS.toString())
+      : undefined
+});
+export function checkFlexipageSecondaryFields(options: Pick<FlexipageOptions, 'secondaryFields'>): void {
+  const result = decodeFlexipageSecondaryFields(options);
+  if (Result.isFailure(result)) {
+    throw new Error(formatFlexipageSecondaryFields(result.failure.issue).issues[0]?.message ?? result.failure.message);
+  }
 }
 
 const decodeLwcLanguage = Schema.decodeUnknownSync(

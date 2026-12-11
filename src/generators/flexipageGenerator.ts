@@ -9,10 +9,8 @@ import { readdir } from 'node:fs/promises';
 import * as path from 'path';
 import { nls } from '../i18n/index.js';
 import { CreateUtil } from '../utils/createUtil.js';
-import { checkFlexipageTemplate, type FlexipageOptions } from '../utils/types.js';
+import { checkFlexipageSecondaryFields, checkFlexipageTemplate, type FlexipageOptions } from '../utils/types.js';
 import { BaseGenerator, setCustomTemplatesRootPathOrGitRepo } from './baseGenerator.js';
-
-const MAX_SECONDARY_FIELDS = 11;
 
 export default class FlexipageGenerator extends BaseGenerator<FlexipageOptions> {
   public validateOptions(): void {
@@ -25,13 +23,7 @@ export default class FlexipageGenerator extends BaseGenerator<FlexipageOptions> 
       throw new Error(nls.localize('RecordPageRequiresEntityName'));
     }
 
-    // Validate secondary fields limit (dynamicHighlights supports max 11 secondary fields)
-    const secondaryFieldsCount = this.options.secondaryFields?.length ?? 0;
-    if (secondaryFieldsCount > MAX_SECONDARY_FIELDS) {
-      throw new Error(
-        nls.localize('TooManySecondaryFields', secondaryFieldsCount.toString(), MAX_SECONDARY_FIELDS.toString())
-      );
-    }
+    checkFlexipageSecondaryFields(this.options);
 
     // Ensure output directory includes 'flexipages' folder
     if (!this.options.internal && !this.outputdir.includes('flexipages')) {

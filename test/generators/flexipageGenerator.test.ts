@@ -79,12 +79,13 @@ describe('FlexipageGenerator', () => {
       }).to.throw(/Expected "RecordPage" \| "AppPage" \| "HomePage"\s+at \["template"\]/);
     });
 
-    it('should validate RecordPage requires entityName', () => {
+    it('should validate RecordPage requires entityName before the secondary fields limit', () => {
       expect(() => {
         new FlexipageGenerator({
           flexipagename: 'TestPage',
           template: 'RecordPage',
           outputdir: outputDir,
+          secondaryFields: Array.from({ length: 12 }, () => 'Name'),
           internal: true
         });
       }).to.throw(/entityName/i);
@@ -113,7 +114,9 @@ describe('FlexipageGenerator', () => {
           ],
           internal: true
         });
-      }).to.throw(/Too many secondary fields/i);
+      }).to.throw(
+        /^Too many secondary fields specified \(12\)\. The Dynamic Highlights Panel supports a maximum of 11 secondary fields\.$/
+      );
     });
 
     it('should allow up to 11 secondary fields', () => {

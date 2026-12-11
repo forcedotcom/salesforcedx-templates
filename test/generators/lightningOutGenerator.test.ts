@@ -103,6 +103,19 @@ describe('LightningOutGenerator', () => {
           )
       ).to.throw(/eca\.name/i);
     });
+    it('accepts an 80-character ECA name and rejects 81', () => {
+      const options = baseOpts(outputDir);
+      options.eca.name = 'A'.repeat(80);
+      expect(() => new LightningOutGenerator(options)).not.to.throw();
+      options.eca.name += 'A';
+      expect(() => new LightningOutGenerator(options)).to.throw(/length of at most 80\s+at \["eca"\]\["name"\]/);
+    });
+    it('preserves Lightning Out email and WHATWG HTTPS acceptance', () => {
+      const options = baseOpts(outputDir);
+      options.eca.contactEmail = 'dev&ops@example.com';
+      options.eca.callbackUrl = 'https:example.com';
+      expect(() => new LightningOutGenerator(options)).not.to.throw();
+    });
     it('throws when runtime is not LWR_CORE or CLWR', () => {
       expect(
         () =>
@@ -299,6 +312,47 @@ describe('LightningOutGenerator', () => {
         const msg = errorOf(guestOpts({ hostDomains: [123] as unknown as string[] }));
         expect(msg).to.include(nls.localize('InvalidLightningOutHostDomainsType'));
         expect(msg).to.not.match(/is not a function/);
+      });
+      it('aggregates malformed fields in validation order without throwing a TypeError', () => {
+        const msg = errorOf({
+          ...baseOpts(outputDir),
+          appName: 0,
+          eca: { name: false, contactEmail: ['dev@example.com'], callbackUrl: 42 },
+          runtime: false,
+          hostDomains: [123],
+          site: 7,
+          components: [true]
+        } as unknown as LightningOutOptions);
+        expect(msg.split('\n  - ').slice(1)).toEqual([
+          expect.stringContaining('appName'),
+          expect.stringContaining('eca.name'),
+          nls.localize('InvalidLightningOutRuntime', 'LWR_CORE, CLWR'),
+          nls.localize('InvalidLightningOutSiteName'),
+          nls.localize('InvalidLightningOutContactEmail', "[ 'dev@example.com' ]"),
+          nls.localize('InvalidLightningOutCallbackUrl', '42'),
+          nls.localize('InvalidLightningOutComponent', 'true'),
+          nls.localize('InvalidLightningOutHostDomainsType')
+        ]);
+      });
+      it('keeps app name and every component error in order, followed by host domain errors', () => {
+        const appName = `9${'a'.repeat(64)}`;
+        const msg = errorOf(
+          guestOpts({ appName, components: ['bad', 'c/valid', 'bad'], hostDomains: [123] as unknown as string[] })
+        );
+        expect(msg.split('\n  - ').slice(1)).toEqual([
+          `${nls.localize('InvalidLightningOutName', 'appName', appName)}\n  at ["appName"]`,
+          nls.localize('InvalidLightningOutComponent', 'bad'),
+          nls.localize('InvalidLightningOutComponent', 'bad'),
+          nls.localize('InvalidLightningOutHostDomainsType')
+        ]);
+      });
+      it('ignores malformed ECA data for guest and suppresses ECA errors for malformed access', () => {
+        const eca = { name: 123, contactEmail: [], callbackUrl: false };
+        expect(errorOf(guestOpts({ eca } as unknown as LightningOutGuestOptions))).to.equal('');
+        const msg = errorOf({ ...guestOpts(), eca, access: false } as unknown as LightningOutOptions);
+        expect(msg.split('\n  - ').slice(1)).toEqual([
+          nls.localize('InvalidLightningOutAccess', 'guest, authenticated')
+        ]);
       });
       it('rejects a non-array components value', () => {
         const msg = errorOf(guestOpts({ components: 'c/foo' as unknown as string[] }));

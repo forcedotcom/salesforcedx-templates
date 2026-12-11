@@ -6,21 +6,16 @@
  */
 import * as path from 'path';
 import {
-  CONTACT_EMAIL_PATTERN,
   ensureComputeForceignore,
   toComputeAppHost,
   writeComputeApp,
   writeComputeExternalClientApp
 } from '../utils/computeApp.js';
-import { CreateUtil } from '../utils/createUtil.js';
-import { COMPUTE_LANGUAGES } from '../utils/projectTemplates.js';
-import { type ComputeAppOptions } from '../utils/types.js';
+import { validateComputeAppOptions, type ComputeAppOptions } from '../utils/types.js';
 import { BaseGenerator } from './baseGenerator.js';
 
 const SFDX_PROJECT_FILE = 'sfdx-project.json';
 const COMPUTE_APPS_DIR = 'computeApps';
-/** The longest app name the deprecated `sf compute generate` accepted. */
-const MAX_APP_NAME_LENGTH = 80;
 
 /**
  * Adds a starter compute app to an existing project. Output matches the compute project template, so the
@@ -29,23 +24,7 @@ const MAX_APP_NAME_LENGTH = 80;
  */
 export default class ComputeAppGenerator extends BaseGenerator<ComputeAppOptions> {
   public validateOptions(): void {
-    // The app name is used in file paths, XML and source code
-    CreateUtil.checkInputs(this.options.appname);
-    if (this.options.appname.length > MAX_APP_NAME_LENGTH) {
-      throw new Error(
-        `The app name is ${this.options.appname.length} characters. Use ${MAX_APP_NAME_LENGTH} or fewer.`
-      );
-    }
-
-    const { computeLanguage, computeContactEmail } = this.options;
-    if (!computeLanguage || !COMPUTE_LANGUAGES.includes(computeLanguage)) {
-      throw new Error(
-        `Invalid computeLanguage value: '${String(computeLanguage)}'. Must be one of: ${COMPUTE_LANGUAGES.join(', ')}.`
-      );
-    }
-    if (computeContactEmail !== undefined && !CONTACT_EMAIL_PATTERN.test(computeContactEmail)) {
-      throw new Error(`Invalid computeContactEmail value: '${computeContactEmail}'. Must be an email address.`);
-    }
+    validateComputeAppOptions(this.options);
   }
 
   public async generate(): Promise<void> {

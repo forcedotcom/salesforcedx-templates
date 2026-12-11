@@ -5,7 +5,9 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
+import { Result, Schema } from 'effect';
 import { URL } from 'node:url';
+import { inspect } from 'node:util';
 import { nls } from '../i18n/index.js';
 
 /**
@@ -98,6 +100,17 @@ export function normalizeHostDomains(raw: string[]): NormalizedHostDomains {
   return { origins, fileTokens };
 }
 
+export function lightningOutDeveloperName(field: string, maxLength: number, value?: unknown) {
+  const message = nls.localize('InvalidLightningOutName', field, typeof value === 'string' ? value : inspect(value));
+  return Schema.String.annotate(value === undefined ? {} : { message }).check(
+    Schema.isPattern(
+      /^[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)*$/,
+      value === undefined ? { expected: field } : { message }
+    ),
+    Schema.isMaxLength(maxLength)
+  );
+}
+
 /**
  * Validate a Salesforce DeveloperName within a max length. Returns an error
  * string (for the caller's error list) or undefined when valid. ASCII only:
@@ -105,13 +118,12 @@ export function normalizeHostDomains(raw: string[]): NormalizedHostDomains {
  * or trailing underscore.
  */
 export function checkDeveloperName(value: string, field: string, maxLength: number): string | undefined {
-  if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(value) || /__/.test(value) || value.endsWith('_')) {
-    return nls.localize('InvalidLightningOutName', field, value);
-  }
-  if (value.length > maxLength) {
-    return nls.localize('InvalidLightningOutNameLength', field, String(maxLength), String(value.length));
-  }
-  return undefined;
+  const result = Schema.decodeUnknownResult(
+    Schema.Struct({ [field]: lightningOutDeveloperName(field, maxLength, value) })
+  )({
+    [field]: value
+  });
+  return Result.isFailure(result) ? result.failure.message : undefined;
 }
 
 /**

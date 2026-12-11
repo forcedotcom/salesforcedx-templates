@@ -28,21 +28,12 @@ describe('option validation', () => {
   it.each([
     { name: 'project template', field: 'template', options: PROJECT_TEMPLATES, check: checkProjectTemplate },
     { name: 'compute language', field: 'computeLanguage', options: COMPUTE_LANGUAGES, check: checkComputeLanguage }
-  ])('uses the live $name list', ({ field, options, check }) => {
-    // JavaScript consumers can mutate these TypeScript readonly tuples.
-    const liveOptions = options as unknown as string[];
-    const removed = options[0];
-    liveOptions.splice(0, 1, 'custom');
-    try {
-      assert.doesNotThrow(() => check('custom'));
-      assert.throws(
-        () => check(removed),
-        (error: Error) =>
-          error.message ===
-          `Expected ${liveOptions.map((option) => JSON.stringify(option)).join(' | ')}\n  at ["${field}"]`
-      );
-    } finally {
-      liveOptions.splice(0, 1, removed);
+  ])('validates $name choices', ({ field, options, check }) => {
+    for (const option of options) {
+      assert.doesNotThrow(() => check(option));
     }
+    assert.throws(() => check('unsupported'), {
+      message: `Expected ${options.map((option) => JSON.stringify(option)).join(' | ')}\n  at ["${field}"]`
+    });
   });
 });

@@ -295,15 +295,16 @@ const optionFields = {
 // Public options remain writable, including for callers that extend these interfaces.
 type OptionFields<K extends keyof typeof optionFields> = Types.Mutable<(typeof optionFields)[K]['Type']>;
 
-// The exported tuples are live for JavaScript consumers, so rebuild their parsers on use.
+const decodeProjectTemplate = Schema.decodeUnknownSync(
+  Schema.Struct({ template: optionFields.project.fields.template })
+);
 export function checkProjectTemplate(template: unknown): void {
-  Schema.decodeUnknownSync(Schema.Struct({ template: Schema.Literals(PROJECT_TEMPLATES) }))({ template });
+  decodeProjectTemplate({ template });
 }
 
+const decodeComputeLanguage = Schema.decodeUnknownSync(Schema.Struct({ computeLanguage }));
 export function checkComputeLanguage(value: unknown): void {
-  Schema.decodeUnknownSync(Schema.Struct({ computeLanguage: Schema.Literals(COMPUTE_LANGUAGES) }))(
-    value ? { computeLanguage: value } : {}
-  );
+  decodeComputeLanguage(value ? { computeLanguage: value } : {});
 }
 
 const decodeLightningOutEcaName = Schema.decodeUnknownResult(

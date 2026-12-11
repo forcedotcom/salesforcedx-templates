@@ -2,6 +2,7 @@ name: AI Auto Approve Tests
 
 on:
   push:
+    branches-ignore: [main]
     paths:
       - 'scripts/ai-auto-approve*'
       - 'test/ai-auto-approve*'

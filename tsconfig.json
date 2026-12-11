@@ -1,10 +1,17 @@
 {
+  "$schema": "./node_modules/@effect/tsgo/schema.json",
   "extends": "./tsconfig.settings.json",
   "compilerOptions": {
     "outDir": "./lib",
     "incremental": true,
     "allowSyntheticDefaultImports": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "diagnosticSeverity": { "unstableApiUsage": "off", "experimentalApiUsage": "off" }
+      }
+    ]
   },
   "include": ["./src/**/*"],
   "exclude": [

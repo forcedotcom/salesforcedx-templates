@@ -35,7 +35,7 @@ describe('compile', () => {
       execFileSync(
         process.execPath,
         [
-          fileURLToPath(import.meta.resolve('typescript/bin/tsc')),
+          fileURLToPath(new URL('bin/tsc', import.meta.resolve('typescript7/package.json'))),
           ...packageJson.wireit.compile.command.split(' ').slice(1)
         ],
         { cwd: root }

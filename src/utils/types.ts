@@ -361,10 +361,14 @@ export function checkFlexipageSecondaryFields(options: Pick<FlexipageOptions, 's
 const decodeLwcLanguage = Schema.decodeUnknownSync(
   Schema.Struct({ lwcLanguage: optionFields.project.fields.lwcLanguage })
 );
+const invalidComputeEmail = { message: 'Invalid computeContactEmail value. Must be an email address.' };
 const decodeComputeEmail = Schema.decodeUnknownSync(
   Schema.Struct({
     // Unlike Lightning Out, Compute historically rejected these XML metacharacters.
-    computeContactEmail: Schema.String.check(Schema.isPattern(EMAIL_PATTERN), Schema.isPattern(/^[^<>&"']*$/))
+    computeContactEmail: Schema.String.check(
+      Schema.isPattern(EMAIL_PATTERN, invalidComputeEmail),
+      Schema.isPattern(/^[^<>&"']*$/, invalidComputeEmail)
+    )
   })
 );
 function checkComputeEmail(value: string | undefined): void {

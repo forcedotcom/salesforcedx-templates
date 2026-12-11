@@ -20,12 +20,7 @@ export const messages = {
   NameMustStartWithLetterError: 'Name must start with a letter.',
   EndWithUnderscoreError: "Name can't end with an underscore.",
   DoubleUnderscoreError: "Name can't contain 2 consecutive underscores.",
-  InvalidProjectTemplate: 'Invalid project template: %s. Valid options: %s',
-  InvalidProjectLwcLanguage: "Invalid lwcLanguage value: '%s'. Must be 'javascript' or 'typescript'.",
   ProjectComputeLanguageRequired: 'The compute template requires computeLanguage. Must be one of: %s.',
-  InvalidComputeLanguage: "Invalid computeLanguage value: '%s'. Must be one of: %s.",
-  InvalidComputeContactEmail: "Invalid computeContactEmail value: '%s'. Must be an email address.",
-  ComputeAppNameTooLong: 'The app name is %s characters. Use %s or fewer.',
   InvalidMimeType: 'The value of this argument must be a valid MIME type.',
 
   MissingWaveTemplatesDir: "Analytics templates must have a parent folder named 'waveTemplates'.",
@@ -54,7 +49,6 @@ export const messages = {
   LightningTest: 'A Lightning Test',
   RawOutput: 'target dir = %s\n%s',
   templateTypeNotFound: 'The template type does not exist',
-  InvalidFlexipageTemplate: 'Invalid FlexiPage template "%s". Valid templates are: %s',
   RecordPageRequiresEntityName:
     'RecordPage template requires an entityName option (e.g., "Account", "Opportunity", "Custom_Object__c").',
   TooManySecondaryFields:
@@ -83,7 +77,6 @@ export const messages = {
   InvalidLightningOutDefinition: 'The Lightning Out definition is invalid:%s',
   InvalidLightningOutName:
     'Invalid %s "%s": must be an ASCII developer name (start with a letter; letters, digits, single underscores; no trailing underscore).',
-  InvalidLightningOutNameLength: '%s exceeds the maximum length of %s characters (got %s).',
   InvalidLightningOutRuntime: 'runtime must be one of: %s.',
   InvalidLightningOutAccess: 'access must be one of: %s.',
   InvalidLightningOutClwrOnly: '%s applies only to runtime CLWR; remove it for runtime %s.',

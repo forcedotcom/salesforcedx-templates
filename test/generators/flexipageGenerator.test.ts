@@ -76,7 +76,7 @@ describe('FlexipageGenerator', () => {
           outputdir: outputDir,
           internal: true
         });
-      }).to.throw(/Invalid.*template/i);
+      }).to.throw(/Expected "RecordPage" \| "AppPage" \| "HomePage"\s+at \["template"\]/);
     });
 
     it('should validate RecordPage requires entityName', () => {

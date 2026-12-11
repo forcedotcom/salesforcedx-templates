@@ -108,9 +108,7 @@ describe('LightningOutGenerator', () => {
       options.eca.name = 'A'.repeat(80);
       expect(() => new LightningOutGenerator(options)).not.to.throw();
       options.eca.name += 'A';
-      expect(() => new LightningOutGenerator(options)).to.throw(
-        'eca.name exceeds the maximum length of 80 characters (got 81).'
-      );
+      expect(() => new LightningOutGenerator(options)).to.throw(/length of at most 80\s+at \["eca"\]\["name"\]/);
     });
     it('preserves Lightning Out email and WHATWG HTTPS acceptance', () => {
       const options = baseOpts(outputDir);

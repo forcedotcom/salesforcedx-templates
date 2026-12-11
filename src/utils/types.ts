@@ -295,90 +295,62 @@ const optionFields = {
 // Public options remain writable, including for callers that extend these interfaces.
 type OptionFields<K extends keyof typeof optionFields> = Types.Mutable<(typeof optionFields)[K]['Type']>;
 
-function checkOption(filter: (value: unknown) => true | string): (value: unknown) => void {
-  const decode = Schema.decodeUnknownResult(Schema.Unknown.check(Schema.makeFilter(filter)));
-  return (value) => {
-    Result.getOrThrowWith(decode(value), (failure) => new Error(failure.message));
-  };
+// The exported tuples are live for JavaScript consumers, so rebuild their parsers on use.
+export function checkProjectTemplate(template: unknown): void {
+  Schema.decodeUnknownSync(Schema.Struct({ template: Schema.Literals(PROJECT_TEMPLATES) }))({ template });
 }
 
-// Preserve diagnostics for non-TypeScript callers, including explicitly supplied nulls.
-const optionValueText = (value: unknown): string => String(value);
+export function checkComputeLanguage(value: unknown): void {
+  Schema.decodeUnknownSync(Schema.Struct({ computeLanguage: Schema.Literals(COMPUTE_LANGUAGES) }))(
+    value ? { computeLanguage: value } : {}
+  );
+}
 
-// The exported tuples are live for JavaScript consumers. Rebuild the literal parser from
-// the schema's tuple rather than freezing runtime choices at module initialization.
-const matchesLiveLiterals = <L extends readonly string[]>(schema: Schema.Literals<L>, value: unknown): boolean =>
-  Schema.is(Schema.Literals(schema.literals))(value);
-
-export const checkProjectTemplate = checkOption(
-  (value) =>
-    matchesLiveLiterals(optionFields.project.fields.template, value) ||
-    nls.localize('InvalidProjectTemplate', optionValueText(value), PROJECT_TEMPLATES.join(', '))
+const decodeLightningOutEcaName = Schema.decodeUnknownResult(
+  Schema.Struct({ eca: Schema.Struct({ name: lightningOutEca.fields.name }) })
 );
-
-export const checkComputeLanguage = checkOption(
-  (value) =>
-    (Boolean(value) && matchesLiveLiterals(computeLanguage, value)) ||
-    nls.localize('InvalidComputeLanguage', optionValueText(value), COMPUTE_LANGUAGES.join(', '))
-);
-
-const decodeLightningOutEcaName = Schema.decodeUnknownResult(lightningOutEca.fields.name);
 export function checkLightningOutEcaName(name: string): string | undefined {
-  const result = decodeLightningOutEcaName(name);
+  const result = decodeLightningOutEcaName({ eca: { name } });
   return Result.isFailure(result) ? result.failure.message : undefined;
 }
 
 export const isLightningOutRuntime = Schema.is(optionFields.lightningOut.fields.runtime);
 export const isLightningOutAccess = Schema.is(optionFields.lightningOut.fields.access.schema);
 
-export const checkFlexipageTemplate = checkOption(
-  (value) =>
-    Schema.is(optionFields.flexipage.fields.template)(value) ||
-    nls.localize(
-      'InvalidFlexipageTemplate',
-      optionValueText(value),
-      optionFields.flexipage.fields.template.literals.join(', ')
-    )
+const decodeFlexipageTemplate = Schema.decodeUnknownSync(
+  Schema.Struct({ template: optionFields.flexipage.fields.template })
 );
+export function checkFlexipageTemplate(template: unknown): void {
+  decodeFlexipageTemplate({ template });
+}
 
-const checkRequiredProjectComputeLanguage = checkOption(
-  (value) => Boolean(value) || nls.localize('ProjectComputeLanguageRequired', COMPUTE_LANGUAGES.join(', '))
+const decodeLwcLanguage = Schema.decodeUnknownSync(
+  Schema.Struct({ lwcLanguage: optionFields.project.fields.lwcLanguage })
 );
-const isLwcLanguage = Schema.is(optionFields.project.fields.lwcLanguage.schema);
-const checkLwcLanguage = checkOption(
-  (value) => !value || isLwcLanguage(value) || nls.localize('InvalidProjectLwcLanguage', optionValueText(value))
+const decodeComputeEmail = Schema.decodeUnknownSync(
+  Schema.Struct({
+    // Unlike Lightning Out, Compute historically rejected these XML metacharacters.
+    computeContactEmail: Schema.String.check(Schema.isPattern(EMAIL_PATTERN), Schema.isPattern(/^[^<>&"']*$/))
+  })
 );
-// Unlike Lightning Out, Compute historically rejected these XML metacharacters.
-const isComputeContactEmail = Schema.is(
-  Schema.String.check(
-    Schema.isPattern(EMAIL_PATTERN),
-    Schema.makeFilter((value) => !/[<>&"']/.test(value))
-  )
-);
-const checkComputeEmail = checkOption((value) => {
-  if (value === undefined) return true;
-  const email = optionValueText(value);
-  return isComputeContactEmail(email) || nls.localize('InvalidComputeContactEmail', email);
-});
-const MAX_COMPUTE_APP_NAME_LENGTH = 80;
-const fitsComputeAppName: (value: unknown) => boolean = Schema.is(
-  Schema.String.check(Schema.isMaxLength(MAX_COMPUTE_APP_NAME_LENGTH))
-);
-const checkComputeAppNameLength = checkOption(
-  (value) =>
-    typeof value !== 'string' ||
-    fitsComputeAppName(value) ||
-    nls.localize('ComputeAppNameTooLong', String(value.length), String(MAX_COMPUTE_APP_NAME_LENGTH))
+function checkComputeEmail(value: string | undefined): void {
+  if (value !== undefined) decodeComputeEmail({ computeContactEmail: String(value) });
+}
+
+const decodeComputeAppName = Schema.decodeUnknownSync(
+  Schema.Struct({ appname: Schema.String.check(Schema.isMaxLength(80)) })
 );
 
 export function validateProjectOptions(options: ProjectOptions): void {
   CreateUtil.checkInputs(options.template);
   checkProjectTemplate(options.template);
-  checkLwcLanguage(options.lwcLanguage);
+  if (options.lwcLanguage) decodeLwcLanguage({ lwcLanguage: options.lwcLanguage });
   if (options.template === 'compute') {
     // The project name is also used in app paths, XML and source code.
     CreateUtil.checkInputs(options.projectname);
-    checkRequiredProjectComputeLanguage(options.computeLanguage);
+    if (!options.computeLanguage) {
+      throw new Error(nls.localize('ProjectComputeLanguageRequired', COMPUTE_LANGUAGES.join(', ')));
+    }
     checkComputeLanguage(options.computeLanguage);
     checkComputeEmail(options.computeContactEmail);
   }
@@ -386,7 +358,7 @@ export function validateProjectOptions(options: ProjectOptions): void {
 
 export function validateComputeAppOptions(options: ComputeAppOptions): void {
   CreateUtil.checkInputs(options.appname);
-  checkComputeAppNameLength(options.appname);
+  if (typeof options.appname === 'string') decodeComputeAppName({ appname: options.appname });
   checkComputeLanguage(options.computeLanguage);
   checkComputeEmail(options.computeContactEmail);
 }

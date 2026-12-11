@@ -278,7 +278,7 @@ describe('compute project template', () => {
     ['not-an-email', 'a@b', 'a b@example.com', 'a@exa<mple.com', '<x>@example.com'].forEach((email) => {
       it(`rejects the contact email '${email}'`, async () => {
         await expect(createCompute({ computeLanguage: 'node', computeContactEmail: email })).rejects.toThrow(
-          'Invalid computeContactEmail value'
+          /at \["computeContactEmail"\]/
         );
         expect(fs.existsSync(projectDir)).to.be.false;
       });
@@ -289,7 +289,7 @@ describe('compute project template', () => {
     it('reports the complete first validation error before compute-only errors', async () => {
       await expect(
         createCompute({ lwcLanguage: 'ruby' as ProjectOptions['lwcLanguage'], projectname: '9bad' })
-      ).rejects.toThrow(/^Invalid lwcLanguage value: 'ruby'\. Must be 'javascript' or 'typescript'\.$/);
+      ).rejects.toThrow(/Expected "javascript" \| "typescript"\s+at \["lwcLanguage"\]/);
     });
 
     it('ignores compute-only fields for other project templates', async () => {
@@ -311,7 +311,7 @@ describe('compute project template', () => {
       await expect(
         // @ts-expect-error -- deliberately outside the supported language type
         createCompute({ computeLanguage: 'ruby' })
-      ).rejects.toThrow("Invalid computeLanguage value: 'ruby'. Must be one of: node, python.");
+      ).rejects.toThrow(/Expected "node" \| "python"\s+at \["computeLanguage"\]/);
       expect(fs.existsSync(projectDir)).to.be.false;
     });
 

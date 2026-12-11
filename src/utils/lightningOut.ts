@@ -106,11 +106,7 @@ export function lightningOutDeveloperName(field: string, maxLength: number) {
         (/^[A-Za-z][A-Za-z0-9_]*$/.test(value) && !/__/.test(value) && !value.endsWith('_')) ||
         nls.localize('InvalidLightningOutName', field, value)
     ),
-    Schema.makeFilter(
-      (value) =>
-        value.length <= maxLength ||
-        nls.localize('InvalidLightningOutNameLength', field, String(maxLength), String(value.length))
-    )
+    Schema.isMaxLength(maxLength)
   );
 }
 
@@ -121,7 +117,9 @@ export function lightningOutDeveloperName(field: string, maxLength: number) {
  * or trailing underscore.
  */
 export function checkDeveloperName(value: string, field: string, maxLength: number): string | undefined {
-  const result = Schema.decodeUnknownResult(lightningOutDeveloperName(field, maxLength))(value);
+  const result = Schema.decodeUnknownResult(Schema.Struct({ [field]: lightningOutDeveloperName(field, maxLength) }))({
+    [field]: value
+  });
   return Result.isFailure(result) ? result.failure.message : undefined;
 }
 

@@ -26,9 +26,9 @@ describe('PROJECT_TEMPLATES', () => {
 
 describe('option validation', () => {
   it.each([
-    { name: 'project template', options: PROJECT_TEMPLATES, check: checkProjectTemplate },
-    { name: 'compute language', options: COMPUTE_LANGUAGES, check: checkComputeLanguage }
-  ])('uses the live $name list', ({ options, check }) => {
+    { name: 'project template', field: 'template', options: PROJECT_TEMPLATES, check: checkProjectTemplate },
+    { name: 'compute language', field: 'computeLanguage', options: COMPUTE_LANGUAGES, check: checkComputeLanguage }
+  ])('uses the live $name list', ({ field, options, check }) => {
     // JavaScript consumers can mutate these TypeScript readonly tuples.
     const liveOptions = options as unknown as string[];
     const removed = options[0];
@@ -37,7 +37,9 @@ describe('option validation', () => {
       assert.doesNotThrow(() => check('custom'));
       assert.throws(
         () => check(removed),
-        (error: Error) => error.message.includes(liveOptions.join(', '))
+        (error: Error) =>
+          error.message ===
+          `Expected ${liveOptions.map((option) => JSON.stringify(option)).join(' | ')}\n  at ["${field}"]`
       );
     } finally {
       liveOptions.splice(0, 1, removed);

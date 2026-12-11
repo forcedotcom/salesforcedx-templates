@@ -104,9 +104,12 @@ export type CreateOutput = {
   rawOutput: string;
 };
 
-const computeLanguage = Schema.Literals(COMPUTE_LANGUAGES);
+// Effect snapshots literal choices, so rebuild these schemas when checking the mutable exports.
+const projectTemplate = () => Schema.Literals(PROJECT_TEMPLATES);
+const computeLanguage = () => Schema.Literals(COMPUTE_LANGUAGES);
 const MAX_SECONDARY_FIELDS = 11;
 const stringArray = Schema.mutable(Schema.Array(Schema.String));
+const flexipageSecondaryFields = stringArray.check(Schema.isMaxLength(MAX_SECONDARY_FIELDS));
 const lightningOutAppName = (value?: unknown) => lightningOutDeveloperName('appName', 64, value);
 const lightningOutEca = Schema.Struct({
   /** ECA DeveloperName (≤ 80 chars). */
@@ -228,12 +231,12 @@ const optionFields = {
     defaultpackagedir: Schema.String,
     /** Namespace; `namespace` was a reserved keyword for the Yeoman generator. */
     ns: Schema.String,
-    template: Schema.Literals(PROJECT_TEMPLATES),
+    template: projectTemplate(),
     manifest: Schema.Boolean,
     loginurl: Schema.String,
     lwcLanguage: Schema.optionalKey(Schema.Literals(['javascript', 'typescript'])),
     /** Language of the starter app. Required when template is 'compute'; ignored otherwise. */
-    computeLanguage: Schema.optionalKey(computeLanguage),
+    computeLanguage: Schema.optionalKey(computeLanguage()),
     /**
      * Contact email for the compute app's External Client App. When set with the 'compute' template, the
      * External Client App metadata that AppLink callouts need is also generated; ignored otherwise.
@@ -244,7 +247,7 @@ const optionFields = {
     /** Name of the compute app. Also the folder name and the name of its External Client App. */
     appname: Schema.String.check(Schema.isMaxLength(80)),
     /** Language of the starter app. */
-    computeLanguage,
+    computeLanguage: computeLanguage(),
     /**
      * Contact email for the app's External Client App. When set, the External Client App metadata that
      * AppLink callouts need is also generated, next to the computeApps folder.
@@ -283,7 +286,7 @@ const optionFields = {
     // RecordPage specific options
     entityName: Schema.optionalKey(Schema.String), // Required for RecordPage (e.g., 'Account', 'Rental_Property__c')
     primaryField: Schema.optionalKey(Schema.String), // Single primary field for dynamic highlights (e.g., 'Name')
-    secondaryFields: Schema.optional(stringArray.check(Schema.isMaxLength(MAX_SECONDARY_FIELDS))),
+    secondaryFields: Schema.optional(flexipageSecondaryFields),
     detailFields: Schema.optionalKey(stringArray) // Fields to display in the Details tab field section
   }),
   digitalExperienceSite: Schema.Struct({
@@ -297,16 +300,14 @@ const optionFields = {
 // Public options remain writable, including for callers that extend these interfaces.
 type OptionFields<K extends keyof typeof optionFields> = Types.Mutable<(typeof optionFields)[K]['Type']>;
 
-const decodeProjectTemplate = Schema.decodeUnknownSync(
-  Schema.Struct({ template: optionFields.project.fields.template })
-);
 export function checkProjectTemplate(template: unknown): void {
-  decodeProjectTemplate({ template });
+  Schema.decodeUnknownSync(Schema.Struct({ template: projectTemplate() }))({ template });
 }
 
-const decodeComputeLanguage = Schema.decodeUnknownSync(Schema.Struct({ computeLanguage }));
 export function checkComputeLanguage(value: unknown): void {
-  decodeComputeLanguage(value ? { computeLanguage: value } : {});
+  Schema.decodeUnknownSync(Schema.Struct({ computeLanguage: computeLanguage() }))(
+    value ? { computeLanguage: value } : {}
+  );
 }
 
 export const decodeLightningOutAppName = (appName: unknown) =>
@@ -342,7 +343,8 @@ export function checkFlexipageTemplate(template: unknown, entityName?: unknown):
 }
 
 const decodeFlexipageSecondaryFields = Schema.decodeUnknownResult(
-  Schema.Struct({ secondaryFields: optionFields.flexipage.fields.secondaryFields }),
+  // The generator treats null as no fields for JavaScript callers.
+  Schema.Struct({ secondaryFields: Schema.optional(Schema.NullOr(flexipageSecondaryFields)) }),
   { reportInput: true }
 );
 const formatFlexipageSecondaryFields = SchemaIssue.makeFormatterStandardSchemaV1({

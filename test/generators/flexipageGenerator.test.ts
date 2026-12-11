@@ -274,6 +274,24 @@ describe('FlexipageGenerator', () => {
       assertFileContent(expectedFile, 'Account Record Page');
     });
 
+    it('omits secondary fields when secondaryFields is null', async () => {
+      const templateService = TemplateService.getInstance(process.cwd());
+      const { created } = await templateService.create(TemplateType.Flexipage, {
+        flexipagename: 'NoSecondaryFields',
+        template: 'RecordPage',
+        outputdir: outputDir,
+        entityName: 'Account',
+        primaryField: 'Name',
+        secondaryFields: null,
+        internal: true
+      });
+
+      expect(created).to.have.lengthOf(1);
+      const body = await fs.promises.readFile(path.join(outputDir, 'NoSecondaryFields.flexipage-meta.xml'), 'utf8');
+      expect(body).toContain('<name>primaryField</name>');
+      expect(body).not.toContain('Facet-SecondaryFields');
+    });
+
     it('should create RecordPage with primary, secondary, and detail fields', async () => {
       const templateService = TemplateService.getInstance(process.cwd());
       await templateService.create(TemplateType.Flexipage, {

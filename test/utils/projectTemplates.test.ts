@@ -36,4 +36,22 @@ describe('option validation', () => {
       message: `Expected ${options.map((option) => JSON.stringify(option)).join(' | ')}\n  at ["${field}"]`
     });
   });
+
+  it.each([
+    { name: 'project template', options: PROJECT_TEMPLATES, check: checkProjectTemplate },
+    { name: 'compute language', options: COMPUTE_LANGUAGES, check: checkComputeLanguage }
+  ])('uses the current $name choices from the package export', ({ options, check }) => {
+    const [original] = options;
+    assert.doesNotThrow(() => check(original));
+    assert.throws(() => check('custom'));
+
+    // JavaScript consumers can mutate these runtime arrays despite their readonly TypeScript types.
+    Object.assign(options, { 0: 'custom' });
+    try {
+      assert.doesNotThrow(() => check('custom'));
+      assert.throws(() => check(original));
+    } finally {
+      Object.assign(options, { 0: original });
+    }
+  });
 });

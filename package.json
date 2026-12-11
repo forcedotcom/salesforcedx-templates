@@ -153,11 +153,37 @@
       ],
       "output": []
     },
+    "precommit:compile": {
+      "command": "pnpm compile",
+      "files": [
+        "src/**/*.ts",
+        "src/**/*.json",
+        "!src/templates/**",
+        "tsconfig*.json",
+        "package.json",
+        "pnpm-lock.yaml"
+      ],
+      "output": []
+    },
+    "precommit:check-effect": {
+      "command": "pnpm check:effect",
+      "files": [
+        "src/**/*.ts",
+        "src/**/*.json",
+        "!src/templates/**",
+        "tsconfig*.json",
+        "package.json",
+        "pnpm-lock.yaml"
+      ],
+      "output": []
+    },
     "precommit:format": {
       "#comment": "Always run because Wireit cannot fingerprint Git's staged index.",
       "command": "pnpm exec pretty-quick --staged",
       "dependencies": [
-        "precommit:lint"
+        "precommit:lint",
+        "precommit:compile",
+        "precommit:check-effect"
       ]
     },
     "prepush": {

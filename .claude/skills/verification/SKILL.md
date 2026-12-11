@@ -5,9 +5,10 @@ description: Verify code changes before finishing; use after code edits or when 
 
 # Verification
 
-Claude hooks compile after Edit/Write; Stop runs compile, lint, test when `.claude/.edit-marker` exists. Failed verification retains the marker; success clears it. Recursive stops skip verification.
-
-- Without Claude hooks, run `pnpm compile`, `pnpm lint`, `pnpm test` from repo root.
+- Husky pre-commit (`pnpm precommit`): lint, compile, `check:effect`, format staged files.
+- Husky pre-push (`pnpm prepush`): build, test, verify bundling.
+- Claude hook: only PreToolUse Bash blocks `--no-verify` (`.claude/hooks/block-no-verify.sh`). No edit/stop verification hooks.
+- Without hooks (other agents, `--no-verify`): run `pnpm compile`, `pnpm lint`, `pnpm check:effect`, `pnpm test` from repo root.
 - Install dependencies in each checkout with `pnpm install`; keep `node_modules` in that checkout.
 - Fresh checkout: `pnpm build` populates npm-backed templates needed by tests.
 - Single test: `pnpm exec vitest run test/path/to/file.test.ts`.

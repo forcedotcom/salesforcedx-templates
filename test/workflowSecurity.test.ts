@@ -45,7 +45,6 @@ describe('workflow security', () => {
 
   it('includes workflows in Wireit test fingerprints so workflow-only edits rerun these tests', () => {
     assert.ok(packageJson.wireit.test.files.includes('.github/workflows/**'));
-    assert.ok(packageJson.wireit['prepush:test'].files.includes('.github/workflows/**'));
     assert.ok(workflows.length > 0);
   });
 

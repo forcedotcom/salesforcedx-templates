@@ -10,7 +10,8 @@ export const verifyForBundling = Effect.gen(function* () {
   const dir2 = path.resolve('src/templates');
 
   const getAllFiles = Effect.fnUntraced(function* (dir) {
-    const files = yield* Effect.forEach(yield* fs.readDirectory(dir), (file) =>
+    const entries = (yield* fs.readDirectory(dir)).filter((file) => file !== '.DS_Store');
+    const files = yield* Effect.forEach(entries, (file) =>
       Effect.gen(function* () {
         const fullPath = path.join(dir, file);
         return (yield* fs.stat(fullPath)).type === 'Directory' ? yield* getAllFiles(fullPath) : [fullPath];

@@ -174,59 +174,16 @@
         "prepush:verify-bundling"
       ]
     },
-    "prepush:build": {
-      "command": "pnpm build",
-      "files": [
-        "src/**/*",
-        "!src/templates/uiBundles",
-        "!src/templates/project/reactinternalapp",
-        "!src/templates/project/reactexternalapp",
-        "!src/templates/project/angularintapp",
-        "!src/templates/project/angularextapp",
-        "!src/templates/project/vueinternalapp",
-        "!src/templates/project/vueexternalapp",
-        "scripts/**/*",
-        "package.json",
-        "pnpm-lock.yaml",
-        "tsconfig.json"
-      ],
-      "output": [
-        "lib/**/*",
-        "src/templates/uiBundles/**",
-        "src/templates/project/reactinternalapp/**",
-        "src/templates/project/reactexternalapp/**",
-        "src/templates/project/angularintapp/**",
-        "src/templates/project/angularextapp/**",
-        "src/templates/project/vueinternalapp/**",
-        "src/templates/project/vueexternalapp/**"
-      ]
-    },
-    "prepush:test": {
-      "command": "pnpm test",
-      "dependencies": [
-        "prepush:build"
-      ],
-      "files": [
-        ".github/workflows/**",
-        "src/**/*",
-        "test/**/*",
-        "scripts/**/*",
-        "package.json",
-        "pnpm-lock.yaml",
-        "tsconfig.json",
-        "vitest.config.mjs"
-      ],
-      "output": []
-    },
     "prepush:verify-bundling": {
       "command": "node scripts/verify-for-bundling.mjs",
       "dependencies": [
-        "prepush:test"
+        "test"
       ],
       "files": [
         "scripts/verify-for-bundling.mjs",
         "src/templates/**/*",
-        "lib/templates/**/*"
+        "lib/templates/**/*",
+        "!**/.DS_Store"
       ],
       "output": []
     },
@@ -250,6 +207,7 @@
       "output": [
         "lib/**",
         "!lib/templates",
+        "!**/.DS_Store",
         "tsconfig.tsbuildinfo"
       ]
     },
@@ -268,7 +226,8 @@
         "src/templates/project/angularintapp/**",
         "src/templates/project/angularextapp/**",
         "src/templates/project/vueinternalapp/**",
-        "src/templates/project/vueexternalapp/**"
+        "src/templates/project/vueexternalapp/**",
+        "!**/.DS_Store"
       ]
     },
     "build:templates": {
@@ -278,10 +237,12 @@
       ],
       "files": [
         "scripts/build-templates.mjs",
-        "src/templates/**"
+        "src/templates/**",
+        "!**/.DS_Store"
       ],
       "output": [
-        "lib/templates"
+        "lib/templates",
+        "!**/.DS_Store"
       ]
     },
     "lint": {

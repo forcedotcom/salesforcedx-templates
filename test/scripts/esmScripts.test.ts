@@ -146,6 +146,17 @@ NodeRuntime.runMain(program.pipe(Effect.provide(NodeServices.layer)));`
       assert.match(result.stdout + result.stderr, /src[/\\]templates/);
     });
 
+    it('ignores differing and missing macOS metadata when verifying templates', () => {
+      write('src/templates/.DS_Store', 'source metadata');
+      write('lib/templates/.DS_Store', 'destination metadata');
+      write('src/templates/nested/.DS_Store', 'source-only metadata');
+      write('lib/templates/other/.DS_Store', 'destination-only metadata');
+
+      const result = run('verify-for-bundling.mjs');
+      assert.strictEqual(result.status, 0, result.stdout + result.stderr);
+      assert.match(result.stdout, /Comparison completed/);
+    });
+
     it('fails verification when a template is missing', () => {
       write('src/templates/missing.txt', 'missing from lib');
       const result = run('verify-for-bundling.mjs');

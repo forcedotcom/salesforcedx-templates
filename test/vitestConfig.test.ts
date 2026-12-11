@@ -18,8 +18,12 @@ describe('Vitest configuration', () => {
     assert.deepEqual(packageJson.wireit.test.dependencies, ['build']);
     assert.ok(packageJson.wireit.test.files.includes('vitest.config.mjs'));
     assert.ok(packageJson.wireit.test.files.includes('tsconfig*.json'));
-    assert.ok(packageJson.wireit['prepush:test'].files.includes('vitest.config.mjs'));
     assert.deepEqual(packageJson.wireit.test.output, ['coverage/**']);
+  });
+
+  it('runs the same test and build tasks for pre-push without a second build cache', () => {
+    assert.deepEqual(packageJson.wireit.prepush.dependencies, ['prepush:verify-bundling']);
+    assert.deepEqual(packageJson.wireit['prepush:verify-bundling'].dependencies, ['test']);
   });
 
   it('preserves the nyc global minimums for all four coverage metrics', async () => {

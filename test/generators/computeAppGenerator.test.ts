@@ -75,7 +75,7 @@ describe('compute app generator', () => {
 
   it.each(['', 'dev&ops@example.com'])('rejects a supplied compute contact email %j', async (computeContactEmail) => {
     await expect(createComputeApp({ computeContactEmail })).rejects.toThrow(
-      /Expected a string matching the RegExp .*\s+at \["computeContactEmail"\]/
+      /Invalid computeContactEmail value\. Must be an email address\.\s+at \["computeContactEmail"\]/
     );
   });
 

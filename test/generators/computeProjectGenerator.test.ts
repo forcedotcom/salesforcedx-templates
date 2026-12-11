@@ -278,7 +278,7 @@ describe('compute project template', () => {
     ['not-an-email', 'a@b', 'a b@example.com', 'a@exa<mple.com', '<x>@example.com'].forEach((email) => {
       it(`rejects the contact email '${email}'`, async () => {
         await expect(createCompute({ computeLanguage: 'node', computeContactEmail: email })).rejects.toThrow(
-          /at \["computeContactEmail"\]/
+          /Invalid computeContactEmail value\. Must be an email address\.\s+at \["computeContactEmail"\]/
         );
         expect(fs.existsSync(projectDir)).to.be.false;
       });

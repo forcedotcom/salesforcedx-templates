@@ -197,11 +197,19 @@ describe('compute app generator', () => {
       expect(fs.existsSync(computeAppsDir)).to.be.false;
     });
 
+    it('rejects a nonstring app name before attempting to use it as a path', async () => {
+      await expect(createComputeApp({ appname: ['MyComputeApp'] as never })).rejects.toThrow(
+        /^Expected string\s+at \["appname"\]$/
+      );
+      expect(fs.existsSync(computeAppsDir)).to.be.false;
+    });
+
     it('accepts an 80-character app name and rejects 81', async () => {
       await expect(createComputeApp({ appname: 'A'.repeat(81) })).rejects.toThrow('length of at most 80');
       expect(fs.existsSync(computeAppsDir)).to.be.false;
       await createComputeApp({ appname: 'A'.repeat(80) });
-      expect(fs.existsSync(path.join(computeAppsDir, 'A'.repeat(80)))).to.be.true;
+      expect(fs.existsSync(path.join(computeAppsDir, 'A'.repeat(80), `${'A'.repeat(80)}.computeApp-meta.xml`))).to.be
+        .true;
     });
 
     it('rejects an unsupported language, naming the supported ones', async () => {

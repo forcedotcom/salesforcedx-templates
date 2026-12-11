@@ -240,7 +240,7 @@ const optionFields = {
   }),
   computeApp: Schema.Struct({
     /** Name of the compute app. Also the folder name and the name of its External Client App. */
-    appname: Schema.String,
+    appname: Schema.String.check(Schema.isMaxLength(80)),
     /** Language of the starter app. */
     computeLanguage,
     /**
@@ -338,7 +338,7 @@ function checkComputeEmail(value: string | undefined): void {
 }
 
 const decodeComputeAppName = Schema.decodeUnknownSync(
-  Schema.Struct({ appname: Schema.String.check(Schema.isMaxLength(80)) })
+  Schema.Struct({ appname: optionFields.computeApp.fields.appname })
 );
 
 export function validateProjectOptions(options: ProjectOptions): void {
@@ -357,8 +357,8 @@ export function validateProjectOptions(options: ProjectOptions): void {
 }
 
 export function validateComputeAppOptions(options: ComputeAppOptions): void {
-  CreateUtil.checkInputs(options.appname);
-  if (typeof options.appname === 'string') decodeComputeAppName({ appname: options.appname });
+  const { appname } = decodeComputeAppName(options);
+  CreateUtil.checkInputs(appname);
   checkComputeLanguage(options.computeLanguage);
   checkComputeEmail(options.computeContactEmail);
 }

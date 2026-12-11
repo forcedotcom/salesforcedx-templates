@@ -100,6 +100,19 @@ describe('FlexipageGenerator', () => {
       expect(() => new FlexipageGenerator({ flexipagename: 'TestPage', template, outputdir: outputDir })).not.toThrow();
     });
 
+    it('accepts explicit undefined secondaryFields', () => {
+      expect(
+        () =>
+          new FlexipageGenerator({
+            flexipagename: 'TestPage',
+            template: 'RecordPage',
+            entityName: 'Account',
+            outputdir: outputDir,
+            secondaryFields: undefined
+          })
+      ).not.toThrow();
+    });
+
     it('should validate max 11 secondary fields', () => {
       expect(() => {
         new FlexipageGenerator({

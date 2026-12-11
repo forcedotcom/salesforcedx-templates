@@ -283,7 +283,7 @@ const optionFields = {
     // RecordPage specific options
     entityName: Schema.optionalKey(Schema.String), // Required for RecordPage (e.g., 'Account', 'Rental_Property__c')
     primaryField: Schema.optionalKey(Schema.String), // Single primary field for dynamic highlights (e.g., 'Name')
-    secondaryFields: Schema.optionalKey(stringArray.check(Schema.isMaxLength(MAX_SECONDARY_FIELDS))),
+    secondaryFields: Schema.optional(stringArray.check(Schema.isMaxLength(MAX_SECONDARY_FIELDS))),
     detailFields: Schema.optionalKey(stringArray) // Fields to display in the Details tab field section
   }),
   digitalExperienceSite: Schema.Struct({

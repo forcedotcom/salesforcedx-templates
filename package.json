@@ -101,7 +101,7 @@
     "build": "wireit",
     "build:templates": "wireit",
     "build:copy-templates": "wireit",
-    "check:effect": "effect-tsgo tsc@7.0.2 --noEmit --incremental false -p tsconfig.json",
+    "check:effect": "wireit",
     "check:knip": "knip",
     "clean:lib": "shx rm -rf lib && shx rm -rf coverage",
     "commit": "git-cz",
@@ -129,61 +129,28 @@
       ],
       "output": []
     },
+    "check:effect": {
+      "command": "effect-tsgo tsc@7.0.2 --noEmit --incremental false -p tsconfig.json",
+      "files": [
+        "src/**/*.ts",
+        "src/**/*.json",
+        "!src/templates/**",
+        "tsconfig*.json"
+      ],
+      "output": []
+    },
     "precommit": {
       "dependencies": [
         "precommit:format"
       ]
     },
-    "precommit:lint": {
-      "command": "pnpm lint",
-      "files": [
-        "src/**/*",
-        "!src/templates/uiBundles",
-        "!src/templates/project/reactinternalapp",
-        "!src/templates/project/reactexternalapp",
-        "!src/templates/project/angularintapp",
-        "!src/templates/project/angularextapp",
-        "!src/templates/project/vueinternalapp",
-        "!src/templates/project/vueexternalapp",
-        "test/**/*",
-        "eslint.config.mjs",
-        "tsconfig.json",
-        "package.json",
-        "pnpm-lock.yaml"
-      ],
-      "output": []
-    },
-    "precommit:compile": {
-      "command": "pnpm compile",
-      "files": [
-        "src/**/*.ts",
-        "src/**/*.json",
-        "!src/templates/**",
-        "tsconfig*.json",
-        "package.json",
-        "pnpm-lock.yaml"
-      ],
-      "output": []
-    },
-    "precommit:check-effect": {
-      "command": "pnpm check:effect",
-      "files": [
-        "src/**/*.ts",
-        "src/**/*.json",
-        "!src/templates/**",
-        "tsconfig*.json",
-        "package.json",
-        "pnpm-lock.yaml"
-      ],
-      "output": []
-    },
     "precommit:format": {
       "#comment": "Always run because Wireit cannot fingerprint Git's staged index.",
       "command": "pnpm exec pretty-quick --staged",
       "dependencies": [
-        "precommit:lint",
-        "precommit:compile",
-        "precommit:check-effect"
+        "lint",
+        "compile",
+        "check:effect"
       ]
     },
     "prepush": {
@@ -266,6 +233,7 @@
       "command": "eslint --color --cache --cache-location .eslintcache --config eslint.config.mjs --no-config-lookup ./src ./test",
       "files": [
         "src/**",
+        "!src/templates/**",
         "test/**",
         "eslint.config.mjs",
         ".prettierrc.cjs",

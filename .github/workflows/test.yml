@@ -75,7 +75,7 @@ jobs:
       - name: Check unused code and dependencies
         run: pnpm check:knip
       - name: Check formatting
-        run: pnpm exec prettier --check .
+        run: pnpm check:format
       - name: Lint commit message
         run: git log -1 --format=%B | pnpm exec commitlint
       - name: Validate GitHub Actions

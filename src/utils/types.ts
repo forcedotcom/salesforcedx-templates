@@ -26,7 +26,10 @@ import type VisualforceComponentGenerator from '../generators/visualforceCompone
 import type VisualforcePageGenerator from '../generators/visualforcePageGenerator.js';
 import { Result, Schema, type Types } from 'effect';
 import type * as nodeFs from 'node:fs';
-import { LIGHTNING_OUT_ACCESS_MODES, LIGHTNING_OUT_RUNTIMES } from './lightningOut.js';
+import { nls } from '../i18n/index.js';
+import { CreateUtil } from './createUtil.js';
+import { EMAIL_PATTERN } from './email.js';
+import { LIGHTNING_OUT_ACCESS_MODES, LIGHTNING_OUT_RUNTIMES, lightningOutDeveloperName } from './lightningOut.js';
 import { COMPUTE_LANGUAGES, PROJECT_TEMPLATES } from './projectTemplates.js';
 
 export type GeneratorClass<TOptions extends TemplateOptions> = new (
@@ -105,16 +108,15 @@ const computeLanguage = Schema.Literals(COMPUTE_LANGUAGES);
 const stringArray = Schema.mutable(Schema.Array(Schema.String));
 const lightningOutEca = Schema.Struct({
   /** ECA DeveloperName (≤ 80 chars). */
-  name: Schema.String,
+  name: Schema.mutableKey(lightningOutDeveloperName('eca.name', 80)),
   /** Required contact email. */
-  contactEmail: Schema.String,
+  contactEmail: Schema.mutableKey(Schema.String),
   /** Required absolute https callback/redirect URL. */
-  callbackUrl: Schema.String
+  callbackUrl: Schema.mutableKey(Schema.String)
 });
 
-// Keep these shapes separate from runtime validation: some generators accept custom template
-// names or other values outside the public TypeScript types.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- These schemas define the public option types.
+// Only decode fields whose runtime contract matches the public schema. Custom template names
+// are deliberately validated by template lookup, not by the built-in template literals.
 const optionFields = {
   template: Schema.Struct({
     apiversion: Schema.optionalKey(Schema.String),
@@ -300,19 +302,94 @@ function checkOption(filter: (value: unknown) => true | string): (value: unknown
   };
 }
 
-const includesOption = (options: readonly unknown[], value: unknown): boolean => options.includes(value);
+// Preserve diagnostics for non-TypeScript callers, including explicitly supplied nulls.
+const optionValueText = (value: unknown): string => String(value);
+
+// The exported tuples are live for JavaScript consumers. Rebuild the literal parser from
+// the schema's tuple rather than freezing runtime choices at module initialization.
+const matchesLiveLiterals = <L extends readonly string[]>(schema: Schema.Literals<L>, value: unknown): boolean =>
+  Schema.is(Schema.Literals(schema.literals))(value);
 
 export const checkProjectTemplate = checkOption(
   (value) =>
-    includesOption(PROJECT_TEMPLATES, value) ||
-    `Invalid project template: ${String(value)}. Valid options: ${PROJECT_TEMPLATES.join(', ')}`
+    matchesLiveLiterals(optionFields.project.fields.template, value) ||
+    nls.localize('InvalidProjectTemplate', optionValueText(value), PROJECT_TEMPLATES.join(', '))
 );
 
 export const checkComputeLanguage = checkOption(
   (value) =>
-    (Boolean(value) && includesOption(COMPUTE_LANGUAGES, value)) ||
-    `Invalid computeLanguage value: '${String(value)}'. Must be one of: ${COMPUTE_LANGUAGES.join(', ')}.`
+    (Boolean(value) && matchesLiveLiterals(computeLanguage, value)) ||
+    nls.localize('InvalidComputeLanguage', optionValueText(value), COMPUTE_LANGUAGES.join(', '))
 );
+
+const decodeLightningOutEcaName = Schema.decodeUnknownResult(lightningOutEca.fields.name);
+export function checkLightningOutEcaName(name: string): string | undefined {
+  const result = decodeLightningOutEcaName(name);
+  return Result.isFailure(result) ? result.failure.message : undefined;
+}
+
+export const isLightningOutRuntime = Schema.is(optionFields.lightningOut.fields.runtime);
+export const isLightningOutAccess = Schema.is(optionFields.lightningOut.fields.access.schema);
+
+export const checkFlexipageTemplate = checkOption(
+  (value) =>
+    Schema.is(optionFields.flexipage.fields.template)(value) ||
+    nls.localize(
+      'InvalidFlexipageTemplate',
+      optionValueText(value),
+      optionFields.flexipage.fields.template.literals.join(', ')
+    )
+);
+
+const checkRequiredProjectComputeLanguage = checkOption(
+  (value) => Boolean(value) || nls.localize('ProjectComputeLanguageRequired', COMPUTE_LANGUAGES.join(', '))
+);
+const isLwcLanguage = Schema.is(optionFields.project.fields.lwcLanguage.schema);
+const checkLwcLanguage = checkOption(
+  (value) => !value || isLwcLanguage(value) || nls.localize('InvalidProjectLwcLanguage', optionValueText(value))
+);
+// Unlike Lightning Out, Compute historically rejected these XML metacharacters.
+const isComputeContactEmail = Schema.is(
+  Schema.String.check(
+    Schema.isPattern(EMAIL_PATTERN),
+    Schema.makeFilter((value) => !/[<>&"']/.test(value))
+  )
+);
+const checkComputeEmail = checkOption((value) => {
+  if (value === undefined) return true;
+  const email = optionValueText(value);
+  return isComputeContactEmail(email) || nls.localize('InvalidComputeContactEmail', email);
+});
+const MAX_COMPUTE_APP_NAME_LENGTH = 80;
+const fitsComputeAppName: (value: unknown) => boolean = Schema.is(
+  Schema.String.check(Schema.isMaxLength(MAX_COMPUTE_APP_NAME_LENGTH))
+);
+const checkComputeAppNameLength = checkOption(
+  (value) =>
+    typeof value !== 'string' ||
+    fitsComputeAppName(value) ||
+    nls.localize('ComputeAppNameTooLong', String(value.length), String(MAX_COMPUTE_APP_NAME_LENGTH))
+);
+
+export function validateProjectOptions(options: ProjectOptions): void {
+  CreateUtil.checkInputs(options.template);
+  checkProjectTemplate(options.template);
+  checkLwcLanguage(options.lwcLanguage);
+  if (options.template === 'compute') {
+    // The project name is also used in app paths, XML and source code.
+    CreateUtil.checkInputs(options.projectname);
+    checkRequiredProjectComputeLanguage(options.computeLanguage);
+    checkComputeLanguage(options.computeLanguage);
+    checkComputeEmail(options.computeContactEmail);
+  }
+}
+
+export function validateComputeAppOptions(options: ComputeAppOptions): void {
+  CreateUtil.checkInputs(options.appname);
+  checkComputeAppNameLength(options.appname);
+  checkComputeLanguage(options.computeLanguage);
+  checkComputeEmail(options.computeContactEmail);
+}
 
 /**
  * Template Options
@@ -349,14 +426,10 @@ export type LightningOutAccess = (typeof LIGHTNING_OUT_ACCESS_MODES)[number];
 interface LightningOutBaseOptions extends TemplateOptions, OptionFields<'lightningOutBase'> {}
 
 /** Authenticated Lightning Out options; required fields preserve the existing public contract. */
-export interface LightningOutOptions extends LightningOutBaseOptions, OptionFields<'lightningOut'> {
-  eca: LightningOutEcaOptions;
-}
+export interface LightningOutOptions extends LightningOutBaseOptions, OptionFields<'lightningOut'> {}
 
 /** CLWR guest options; ECA and host domains are optional, and only the app file is emitted. */
-export interface LightningOutGuestOptions extends LightningOutBaseOptions, OptionFields<'lightningOutGuest'> {
-  eca?: LightningOutEcaOptions;
-}
+export interface LightningOutGuestOptions extends LightningOutBaseOptions, OptionFields<'lightningOutGuest'> {}
 
 export type LightningOutGeneratorOptions = LightningOutOptions | LightningOutGuestOptions;
 

@@ -103,6 +103,21 @@ describe('LightningOutGenerator', () => {
           )
       ).to.throw(/eca\.name/i);
     });
+    it('accepts an 80-character ECA name and rejects 81', () => {
+      const options = baseOpts(outputDir);
+      options.eca.name = 'A'.repeat(80);
+      expect(() => new LightningOutGenerator(options)).not.to.throw();
+      options.eca.name += 'A';
+      expect(() => new LightningOutGenerator(options)).to.throw(
+        'eca.name exceeds the maximum length of 80 characters (got 81).'
+      );
+    });
+    it('preserves Lightning Out email and WHATWG HTTPS acceptance', () => {
+      const options = baseOpts(outputDir);
+      options.eca.contactEmail = 'dev&ops@example.com';
+      options.eca.callbackUrl = 'https:example.com';
+      expect(() => new LightningOutGenerator(options)).not.to.throw();
+    });
     it('throws when runtime is not LWR_CORE or CLWR', () => {
       expect(
         () =>

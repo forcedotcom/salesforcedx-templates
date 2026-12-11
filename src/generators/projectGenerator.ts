@@ -6,20 +6,12 @@
  */
 import * as path from 'path';
 import {
-  CONTACT_EMAIL_PATTERN,
   ensureComputeForceignore,
   toComputeAppHost,
   writeComputeApp,
   writeComputeExternalClientApp
 } from '../utils/computeApp.js';
-import { CreateUtil } from '../utils/createUtil.js';
-import { COMPUTE_LANGUAGES } from '../utils/projectTemplates.js';
-import {
-  checkComputeLanguage,
-  checkProjectTemplate,
-  type GeneratorContext,
-  type ProjectOptions
-} from '../utils/types.js';
+import { validateProjectOptions, type GeneratorContext, type ProjectOptions } from '../utils/types.js';
 import {
   BUILT_IN_FULL_TEMPLATES,
   FULL_TEMPLATE_DEFAULT_NAMES,
@@ -202,31 +194,7 @@ export default class ProjectGenerator extends BaseGenerator<ProjectOptions> {
   }
 
   public validateOptions(): void {
-    CreateUtil.checkInputs(this.options.template);
-    checkProjectTemplate(this.options.template);
-
-    // Validate lwcLanguage if provided
-    if (this.options.lwcLanguage && !['javascript', 'typescript'].includes(this.options.lwcLanguage)) {
-      throw new Error(
-        `Invalid lwcLanguage value: '${this.options.lwcLanguage}'. Must be 'javascript' or 'typescript'.`
-      );
-    }
-
-    if (this.options.template === 'compute') {
-      // The project name is also the app name: it ends up in file paths, XML, and source code.
-      CreateUtil.checkInputs(this.options.projectname);
-      const { computeLanguage } = this.options;
-      if (!computeLanguage) {
-        throw new Error(
-          `The compute template requires computeLanguage. Must be one of: ${COMPUTE_LANGUAGES.join(', ')}.`
-        );
-      }
-      checkComputeLanguage(computeLanguage);
-      const { computeContactEmail } = this.options;
-      if (computeContactEmail !== undefined && !CONTACT_EMAIL_PATTERN.test(computeContactEmail)) {
-        throw new Error(`Invalid computeContactEmail value: '${computeContactEmail}'. Must be an email address.`);
-      }
-    }
+    validateProjectOptions(this.options);
   }
 
   public async generate(): Promise<void> {

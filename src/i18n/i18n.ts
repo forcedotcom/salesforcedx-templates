@@ -20,6 +20,12 @@ export const messages = {
   NameMustStartWithLetterError: 'Name must start with a letter.',
   EndWithUnderscoreError: "Name can't end with an underscore.",
   DoubleUnderscoreError: "Name can't contain 2 consecutive underscores.",
+  InvalidProjectTemplate: 'Invalid project template: %s. Valid options: %s',
+  InvalidProjectLwcLanguage: "Invalid lwcLanguage value: '%s'. Must be 'javascript' or 'typescript'.",
+  ProjectComputeLanguageRequired: 'The compute template requires computeLanguage. Must be one of: %s.',
+  InvalidComputeLanguage: "Invalid computeLanguage value: '%s'. Must be one of: %s.",
+  InvalidComputeContactEmail: "Invalid computeContactEmail value: '%s'. Must be an email address.",
+  ComputeAppNameTooLong: 'The app name is %s characters. Use %s or fewer.',
   InvalidMimeType: 'The value of this argument must be a valid MIME type.',
 
   MissingWaveTemplatesDir: "Analytics templates must have a parent folder named 'waveTemplates'.",

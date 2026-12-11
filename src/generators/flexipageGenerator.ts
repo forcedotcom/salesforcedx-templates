@@ -9,10 +9,9 @@ import { readdir } from 'node:fs/promises';
 import * as path from 'path';
 import { nls } from '../i18n/index.js';
 import { CreateUtil } from '../utils/createUtil.js';
-import { type FlexipageOptions } from '../utils/types.js';
+import { checkFlexipageTemplate, type FlexipageOptions } from '../utils/types.js';
 import { BaseGenerator, setCustomTemplatesRootPathOrGitRepo } from './baseGenerator.js';
 
-const VALID_TEMPLATES = ['RecordPage', 'AppPage', 'HomePage'] as const;
 const MAX_SECONDARY_FIELDS = 11;
 
 export default class FlexipageGenerator extends BaseGenerator<FlexipageOptions> {
@@ -20,9 +19,7 @@ export default class FlexipageGenerator extends BaseGenerator<FlexipageOptions> 
     CreateUtil.checkInputs(this.options.flexipagename);
     CreateUtil.checkInputs(this.options.template);
 
-    if (!VALID_TEMPLATES.includes(this.options.template)) {
-      throw new Error(nls.localize('InvalidFlexipageTemplate', this.options.template, VALID_TEMPLATES.join(', ')));
-    }
+    checkFlexipageTemplate(this.options.template);
 
     if (this.options.template === 'RecordPage' && !this.options.entityName) {
       throw new Error(nls.localize('RecordPageRequiresEntityName'));

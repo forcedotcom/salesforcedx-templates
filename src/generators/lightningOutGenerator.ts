@@ -8,6 +8,7 @@
 import { URL } from 'node:url';
 import * as path from 'path';
 import { nls } from '../i18n/index.js';
+import { EMAIL_PATTERN } from '../utils/email.js';
 import {
   checkDeveloperName,
   isValidComponentRef,
@@ -16,14 +17,15 @@ import {
   normalizeHostDomains,
   type NormalizedHostDomains
 } from '../utils/lightningOut.js';
-import { type LightningOutGeneratorOptions } from '../utils/types.js';
+import {
+  checkLightningOutEcaName,
+  isLightningOutAccess,
+  isLightningOutRuntime,
+  type LightningOutGeneratorOptions
+} from '../utils/types.js';
 import { BaseGenerator } from './baseGenerator.js';
 
-const VALID_RUNTIMES: ReadonlySet<string> = new Set(LIGHTNING_OUT_RUNTIMES);
-const VALID_ACCESS: ReadonlySet<string> = new Set(LIGHTNING_OUT_ACCESS_MODES);
 const APP_NAME_MAX = 64;
-const ECA_NAME_MAX = 80;
-const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 // C0/C1 controls, DEL, and the XML 1.0 non-characters U+FFFE/U+FFFF.
 const CONTROL_CHARS_RE = /[\u0000-\u001f\u007f-\u009f\ufffe\uffff]/;
 // A lone UTF-16 surrogate cannot be encoded as UTF-8 and would be written as U+FFFD, naming a different site.
@@ -43,7 +45,7 @@ export default class LightningOutGenerator extends BaseGenerator<LightningOutGen
   private get isGuest(): boolean {
     const { runtime, access } = this.options;
     if (runtime === 'LWR_CORE') return false;
-    return access === 'guest' || (access != null && !VALID_ACCESS.has(access));
+    return access === 'guest' || (access != null && !isLightningOutAccess(access));
   }
 
   public validateOptions(): void {
@@ -86,18 +88,18 @@ export default class LightningOutGenerator extends BaseGenerator<LightningOutGen
       }
     }
     if (!guest && o.eca?.name) {
-      const e = checkDeveloperName(o.eca.name, 'eca.name', ECA_NAME_MAX);
+      const e = checkLightningOutEcaName(o.eca.name);
       if (e) {
         errors.push(e);
       }
     }
-    if (o.runtime && !VALID_RUNTIMES.has(o.runtime)) {
-      errors.push(nls.localize('InvalidLightningOutRuntime', [...VALID_RUNTIMES].join(', ')));
+    if (o.runtime && !isLightningOutRuntime(o.runtime)) {
+      errors.push(nls.localize('InvalidLightningOutRuntime', LIGHTNING_OUT_RUNTIMES.join(', ')));
     }
     if (hostDomains !== undefined && !hostDomainsIsArray) {
       errors.push(nls.localize('InvalidLightningOutHostDomainsType'));
     }
-    if (o.runtime && VALID_RUNTIMES.has(o.runtime) && o.runtime !== 'CLWR') {
+    if (o.runtime && isLightningOutRuntime(o.runtime) && o.runtime !== 'CLWR') {
       // Both are CLWR-only concepts; LWR_CORE is always authenticated with no site.
       if (site !== undefined) {
         errors.push(nls.localize('InvalidLightningOutClwrOnly', 'site', o.runtime));
@@ -106,8 +108,8 @@ export default class LightningOutGenerator extends BaseGenerator<LightningOutGen
         errors.push(nls.localize('InvalidLightningOutClwrOnly', 'access', o.runtime));
       }
     } else {
-      if (access !== undefined && !VALID_ACCESS.has(access)) {
-        errors.push(nls.localize('InvalidLightningOutAccess', [...VALID_ACCESS].join(', ')));
+      if (access !== undefined && !isLightningOutAccess(access)) {
+        errors.push(nls.localize('InvalidLightningOutAccess', LIGHTNING_OUT_ACCESS_MODES.join(', ')));
       }
       if (
         site !== undefined &&
@@ -119,7 +121,7 @@ export default class LightningOutGenerator extends BaseGenerator<LightningOutGen
     if (
       !guest &&
       o.eca?.contactEmail &&
-      (!EMAIL_RE.test(o.eca.contactEmail) || CONTROL_CHARS_RE.test(o.eca.contactEmail))
+      (!EMAIL_PATTERN.test(o.eca.contactEmail) || CONTROL_CHARS_RE.test(o.eca.contactEmail))
     ) {
       errors.push(nls.localize('InvalidLightningOutContactEmail', o.eca.contactEmail));
     }
@@ -128,6 +130,7 @@ export default class LightningOutGenerator extends BaseGenerator<LightningOutGen
       // (surrounding whitespace, tab/CR/LF) or what XML 1.0 cannot hold (control characters).
       const cb = o.eca.callbackUrl;
       let ok = cb.trim() === cb && !CONTROL_CHARS_RE.test(cb);
+      // Preserve WHATWG URL parsing (including accepted shorthand such as https:example.com).
       try {
         ok = ok && new URL(cb).protocol === 'https:';
       } catch {

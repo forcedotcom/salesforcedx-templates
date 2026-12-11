@@ -12,9 +12,6 @@ import { type ComputeLanguage } from './projectTemplates.js';
 
 const GITIGNORE = 'gitignore';
 
-// Deliberately simple: one @, no whitespace, and no characters that are special in XML
-export const CONTACT_EMAIL_PATTERN = /^[^\s@<>&"']+@[^\s@<>&"']+\.[^\s@<>&"']+$/;
-
 // Source Deploy/Retrieve only reads the .forceignore at the project root, so these build and dependency
 // folders are added there (node_modules/ is already in the shared template)
 export const COMPUTE_FORCEIGNORE_HEADER = '# Compute app build output and dependencies';

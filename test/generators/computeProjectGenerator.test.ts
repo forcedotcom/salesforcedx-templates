@@ -286,6 +286,22 @@ describe('compute project template', () => {
   });
 
   describe('validation', () => {
+    it('reports the complete first validation error before compute-only errors', async () => {
+      await expect(
+        createCompute({ lwcLanguage: 'ruby' as ProjectOptions['lwcLanguage'], projectname: '9bad' })
+      ).rejects.toThrow(/^Invalid lwcLanguage value: 'ruby'\. Must be 'javascript' or 'typescript'\.$/);
+    });
+
+    it('ignores compute-only fields for other project templates', async () => {
+      await expect(
+        createCompute({
+          template: 'empty',
+          computeLanguage: 'ruby' as ProjectOptions['computeLanguage'],
+          computeContactEmail: ''
+        })
+      ).resolves.toBeDefined();
+    });
+
     it('rejects a missing language', async () => {
       await expect(createCompute({})).rejects.toThrow('The compute template requires computeLanguage');
       expect(fs.existsSync(projectDir)).to.be.false;

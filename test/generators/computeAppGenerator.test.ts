@@ -63,6 +63,22 @@ describe('compute app generator', () => {
   });
   afterAll(async () => remove(OUTPUT_DIR));
 
+  it('checks the app name length before language and contact email', async () => {
+    await expect(
+      createComputeApp({
+        appname: 'A'.repeat(81),
+        computeLanguage: undefined,
+        computeContactEmail: ''
+      })
+    ).rejects.toThrow(/^The app name is 81 characters\. Use 80 or fewer\.$/);
+  });
+
+  it.each(['', 'dev&ops@example.com'])('rejects a supplied compute contact email %j', async (computeContactEmail) => {
+    await expect(createComputeApp({ computeContactEmail })).rejects.toThrow(
+      `Invalid computeContactEmail value: '${computeContactEmail}'. Must be an email address.`
+    );
+  });
+
   (['node', 'python'] as const).forEach((computeLanguage) => {
     it(`adds a ${computeLanguage} app to an existing project, matching the compute project template`, async () => {
       await createComputeApp({ computeLanguage });

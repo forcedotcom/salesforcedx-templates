@@ -327,10 +327,14 @@ export const decodeLightningOutAccess = Schema.decodeUnknownResult(
 );
 
 const decodeFlexipageTemplate = Schema.decodeUnknownSync(
-  Schema.Struct({ template: optionFields.flexipage.fields.template })
+  Schema.Struct({ template: optionFields.flexipage.fields.template, entityName: Schema.Unknown }).check(
+    Schema.makeFilter(({ template, entityName }) =>
+      template === 'RecordPage' && !entityName ? nls.localize('RecordPageRequiresEntityName') : undefined
+    )
+  )
 );
-export function checkFlexipageTemplate(template: unknown): void {
-  decodeFlexipageTemplate({ template });
+export function checkFlexipageTemplate(template: unknown, entityName?: unknown): void {
+  decodeFlexipageTemplate({ template, entityName });
 }
 
 const decodeFlexipageSecondaryFields = Schema.decodeUnknownResult(

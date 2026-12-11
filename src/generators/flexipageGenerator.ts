@@ -17,11 +17,7 @@ export default class FlexipageGenerator extends BaseGenerator<FlexipageOptions> 
     CreateUtil.checkInputs(this.options.flexipagename);
     CreateUtil.checkInputs(this.options.template);
 
-    checkFlexipageTemplate(this.options.template);
-
-    if (this.options.template === 'RecordPage' && !this.options.entityName) {
-      throw new Error(nls.localize('RecordPageRequiresEntityName'));
-    }
+    checkFlexipageTemplate(this.options.template, this.options.entityName);
 
     checkFlexipageSecondaryFields(this.options);
 

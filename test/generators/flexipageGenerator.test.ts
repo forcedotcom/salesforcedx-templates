@@ -11,6 +11,7 @@ import * as path from 'path';
 import { TemplateService, TemplateType } from '../../src/index.js';
 import FlexipageGenerator from '../../src/generators/flexipageGenerator.js';
 import { getDefaultApiVersion } from '../../src/generators/baseGenerator.js';
+import { nls } from '../../src/i18n/index.js';
 
 async function remove(file: string) {
   await fs.promises.rm(file, { force: true, recursive: true });
@@ -79,16 +80,24 @@ describe('FlexipageGenerator', () => {
       }).to.throw(/Expected "RecordPage" \| "AppPage" \| "HomePage"\s+at \["template"\]/);
     });
 
-    it('should validate RecordPage requires entityName before the secondary fields limit', () => {
-      expect(() => {
-        new FlexipageGenerator({
-          flexipagename: 'TestPage',
-          template: 'RecordPage',
-          outputdir: outputDir,
-          secondaryFields: Array.from({ length: 12 }, () => 'Name'),
-          internal: true
-        });
-      }).to.throw(/entityName/i);
+    it.each([{}, { entityName: '' }])(
+      'requires a RecordPage entityName before checking secondary fields (%o)',
+      (fields) => {
+        expect(() => {
+          new FlexipageGenerator({
+            flexipagename: 'TestPage',
+            template: 'RecordPage',
+            ...fields,
+            outputdir: outputDir,
+            secondaryFields: Array.from({ length: 12 }, () => 'Name'),
+            internal: true
+          });
+        }).toThrow(expect.objectContaining({ message: nls.localize('RecordPageRequiresEntityName') }));
+      }
+    );
+
+    it.each(['AppPage', 'HomePage'] as const)('allows %s without entityName', (template) => {
+      expect(() => new FlexipageGenerator({ flexipagename: 'TestPage', template, outputdir: outputDir })).not.toThrow();
     });
 
     it('should validate max 11 secondary fields', () => {

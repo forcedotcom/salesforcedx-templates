@@ -5,27 +5,22 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import { Result, Schema } from 'effect';
+import { Result, Schema, SchemaIssue } from 'effect';
 import { URL } from 'node:url';
 import { inspect } from 'node:util';
 import * as path from 'path';
 import { nls } from '../i18n/index.js';
 import { EMAIL_PATTERN } from '../utils/email.js';
-import {
-  checkDeveloperName,
-  isValidComponentRef,
-  normalizeHostDomains,
-  type NormalizedHostDomains
-} from '../utils/lightningOut.js';
+import { isValidComponentRef, normalizeHostDomains, type NormalizedHostDomains } from '../utils/lightningOut.js';
 import {
   checkLightningOutEcaName,
   decodeLightningOutAccess,
+  decodeLightningOutAppName,
   decodeLightningOutRuntime,
   type LightningOutGeneratorOptions
 } from '../utils/types.js';
 import { BaseGenerator } from './baseGenerator.js';
 
-const APP_NAME_MAX = 64;
 // C0/C1 controls, DEL, and the XML 1.0 non-characters U+FFFE/U+FFFF.
 const NO_CONTROL_CHARS = Schema.isPattern(/^[^\u0000-\u001f\u007f-\u009f\ufffe\uffff]*$/);
 const NON_BLANK = Schema.isPattern(/\S/);
@@ -62,7 +57,19 @@ const checkCallbackUrl = (url: unknown) =>
     ])
   )(url);
 const display = (value: unknown): string => (typeof value === 'string' ? value : inspect(value));
-const isComponent = Schema.is(Schema.String.check(Schema.makeFilter(isValidComponentRef)));
+const decodeComponents = Schema.decodeUnknownResult(
+  Schema.Array(
+    Schema.Unknown.check(
+      Schema.makeFilter((value) =>
+        typeof value === 'string' && isValidComponentRef(value)
+          ? undefined
+          : nls.localize('InvalidLightningOutComponent', display(value))
+      )
+    )
+  ).annotate({ message: nls.localize('InvalidLightningOutComponentsType') }),
+  { errors: 'all' }
+);
+const formatComponentIssues = SchemaIssue.makeFormatterStandardSchemaV1();
 const isMissing = (value: unknown): boolean => value == null || (typeof value === 'string' && !isNonBlank(value));
 
 export default class LightningOutGenerator extends BaseGenerator<LightningOutGeneratorOptions> {
@@ -110,10 +117,8 @@ export default class LightningOutGenerator extends BaseGenerator<LightningOutGen
     }
 
     if (o.appName != null && o.appName !== '') {
-      const e = checkDeveloperName(o.appName, 'appName', APP_NAME_MAX);
-      if (e) {
-        errors.push(e);
-      }
+      const result = decodeLightningOutAppName(o.appName);
+      if (Result.isFailure(result)) errors.push(result.failure.message);
     }
     if (eca?.name != null && eca.name !== '') {
       const e = checkLightningOutEcaName(eca.name);
@@ -154,12 +159,10 @@ export default class LightningOutGenerator extends BaseGenerator<LightningOutGen
       if (Result.isFailure(result)) errors.push(result.failure.message);
     }
     const components = o.components ?? undefined;
-    if (components !== undefined && !Array.isArray(components)) {
-      errors.push(nls.localize('InvalidLightningOutComponentsType'));
-    }
-    for (const c of Array.isArray(components) ? components : []) {
-      if (!isComponent(c)) {
-        errors.push(nls.localize('InvalidLightningOutComponent', display(c)));
+    if (components !== undefined) {
+      const result = decodeComponents(components);
+      if (Result.isFailure(result)) {
+        errors.push(...formatComponentIssues(result.failure.issue).issues.map(({ message }) => message));
       }
     }
 

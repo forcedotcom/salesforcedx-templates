@@ -107,6 +107,7 @@ export type CreateOutput = {
 const computeLanguage = Schema.Literals(COMPUTE_LANGUAGES);
 const MAX_SECONDARY_FIELDS = 11;
 const stringArray = Schema.mutable(Schema.Array(Schema.String));
+const lightningOutAppName = (value?: unknown) => lightningOutDeveloperName('appName', 64, value);
 const lightningOutEca = Schema.Struct({
   /** ECA DeveloperName (≤ 80 chars). */
   name: Schema.mutableKey(lightningOutDeveloperName('eca.name', 80)),
@@ -194,7 +195,7 @@ const optionFields = {
   }),
   lightningOutBase: Schema.Struct({
     /** LightningOutApp DeveloperName AND <applicationName> value (≤ 64 chars). */
-    appName: Schema.String,
+    appName: lightningOutAppName(),
     /** Optional component references exposed by the app (LWC "c/x" or Aura "c:X"). */
     components: Schema.optionalKey(stringArray),
     /**
@@ -307,6 +308,9 @@ const decodeComputeLanguage = Schema.decodeUnknownSync(Schema.Struct({ computeLa
 export function checkComputeLanguage(value: unknown): void {
   decodeComputeLanguage(value ? { computeLanguage: value } : {});
 }
+
+export const decodeLightningOutAppName = (appName: unknown) =>
+  Schema.decodeUnknownResult(Schema.Struct({ appName: lightningOutAppName(appName) }))({ appName });
 
 export function checkLightningOutEcaName(name: string): string | undefined {
   const result = Schema.decodeUnknownResult(

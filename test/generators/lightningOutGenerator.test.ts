@@ -334,6 +334,18 @@ describe('LightningOutGenerator', () => {
           nls.localize('InvalidLightningOutHostDomainsType')
         ]);
       });
+      it('keeps app name and every component error in order, followed by host domain errors', () => {
+        const appName = `9${'a'.repeat(64)}`;
+        const msg = errorOf(
+          guestOpts({ appName, components: ['bad', 'c/valid', 'bad'], hostDomains: [123] as unknown as string[] })
+        );
+        expect(msg.split('\n  - ').slice(1)).toEqual([
+          `${nls.localize('InvalidLightningOutName', 'appName', appName)}\n  at ["appName"]`,
+          nls.localize('InvalidLightningOutComponent', 'bad'),
+          nls.localize('InvalidLightningOutComponent', 'bad'),
+          nls.localize('InvalidLightningOutHostDomainsType')
+        ]);
+      });
       it('ignores malformed ECA data for guest and suppresses ECA errors for malformed access', () => {
         const eca = { name: 123, contactEmail: [], callbackUrl: false };
         expect(errorOf(guestOpts({ eca } as unknown as LightningOutGuestOptions))).to.equal('');

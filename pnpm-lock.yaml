@@ -210,8 +210,8 @@ importers:
         specifier: ^13.4.0
         version: 13.4.0
       '@salesforce/ui-bundle-template-app-react-template-b2e':
-        specifier: ^13.2.1
-        version: 13.2.1
+        specifier: ^13.4.1
+        version: 13.4.1
       '@salesforce/ui-bundle-template-app-react-template-b2x':
         specifier: ^13.2.1
         version: 13.2.1
@@ -1433,8 +1433,8 @@ packages:
   '@salesforce/ui-bundle-template-app-angular-template-b2x@13.4.0':
     resolution: {integrity: sha512-7w8jtKzv4I4kIuBD2O6t9sDAhCr8qh4y9R0qEx3JQNlYz1v35N/jxoL+uSgBWyJqjbJwL3TzZ8Ugx9GLracDkg==}
 
-  '@salesforce/ui-bundle-template-app-react-template-b2e@13.2.1':
-    resolution: {integrity: sha512-or2Hc0tbqmaespB3X9KEhG+HvIVIey/4u4ISfH9s4y0icIhAQQc/wxKrcJH47kw4DG7G88OKeKs/hucJKowsaw==}
+  '@salesforce/ui-bundle-template-app-react-template-b2e@13.4.1':
+    resolution: {integrity: sha512-e4PT8Ine46kddhxZJQqiqofxL7Hoq5GwZjEtABPtDnsEA+f9rPlAqbE5EekEdUDFTswPmQYqo5bTgo7oGUBvGQ==}
 
   '@salesforce/ui-bundle-template-app-react-template-b2x@13.2.1':
     resolution: {integrity: sha512-gflzSgkZ4URN4PFKKqFooYcRYDHD/HHPjEP59ERkuqlFQKlVv2TSswdYeSAWe5+s+ME/1EAcKFWL2dots1HPGg==}
@@ -6242,7 +6242,7 @@ snapshots:
 
   '@salesforce/ui-bundle-template-app-angular-template-b2x@13.4.0': {}
 
-  '@salesforce/ui-bundle-template-app-react-template-b2e@13.2.1': {}
+  '@salesforce/ui-bundle-template-app-react-template-b2e@13.4.1': {}
 
   '@salesforce/ui-bundle-template-app-react-template-b2x@13.2.1': {}
 

@@ -73,7 +73,11 @@ describe('compute app generator', () => {
     ).rejects.toThrow(/^Expected a value with a length of at most 80\s+at \["appname"\]$/);
   });
 
-  it.each(['', 'dev&ops@example.com'])('rejects a supplied compute contact email %j', async (computeContactEmail) => {
+  it.each([
+    '',
+    'dev&ops@example.com',
+    ...['\u0001', '\u007f', '\u0080', '\ufffe', '\uffff'].map((character) => `dev@exam${character}ple.com`)
+  ])('rejects a supplied compute contact email %j', async (computeContactEmail) => {
     await expect(createComputeApp({ computeContactEmail })).rejects.toThrow(
       /Invalid computeContactEmail value\. Must be an email address\.\s+at \["computeContactEmail"\]/
     );

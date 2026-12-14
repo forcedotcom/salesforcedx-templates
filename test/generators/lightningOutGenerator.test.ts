@@ -429,11 +429,15 @@ describe('LightningOutGenerator', () => {
             expect(errorOf(eca({ callbackUrl: bad }))).to.include(nls.localize('InvalidLightningOutCallbackUrl', bad));
           });
         }
-        it('rejects a contactEmail with a control character', () => {
-          expect(errorOf(eca({ contactEmail: 'dev@exam\u0001ple.com' }))).to.include(
-            nls.localize('InvalidLightningOutContactEmail', 'dev@exam\u0001ple.com')
-          );
-        });
+        it.each(['\u0001', '\u007f', '\u0080', '\ufffe', '\uffff'])(
+          'rejects contactEmail containing %j',
+          (character) => {
+            const contactEmail = `dev@exam${character}ple.com`;
+            expect(errorOf(eca({ contactEmail }))).to.include(
+              nls.localize('InvalidLightningOutContactEmail', contactEmail)
+            );
+          }
+        );
         for (const bad of [123, {}, true]) {
           it(`rejects a non-string site ${JSON.stringify(bad)}`, () => {
             expect(errorOf(clwr({ site: bad as unknown as string }))).to.include(

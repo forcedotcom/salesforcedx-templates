@@ -10,7 +10,7 @@ import { URL } from 'node:url';
 import { inspect } from 'node:util';
 import * as path from 'path';
 import { nls } from '../i18n/index.js';
-import { EMAIL_PATTERN } from '../utils/email.js';
+import { NO_CONTROL_CHARS, contactEmailSchema } from '../utils/email.js';
 import { isValidComponentRef, normalizeHostDomains, type NormalizedHostDomains } from '../utils/lightningOut.js';
 import {
   checkLightningOutEcaName,
@@ -21,8 +21,6 @@ import {
 } from '../utils/types.js';
 import { BaseGenerator } from './baseGenerator.js';
 
-// C0/C1 controls, DEL, and the XML 1.0 non-characters U+FFFE/U+FFFF.
-const NO_CONTROL_CHARS = Schema.isPattern(/^[^\u0000-\u001f\u007f-\u009f\ufffe\uffff]*$/);
 const NON_BLANK = Schema.isPattern(/\S/);
 // A lone UTF-16 surrogate cannot be encoded as UTF-8 and would be written as U+FFFD, naming a different site.
 const LONE_SURROGATE_RE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
@@ -42,12 +40,9 @@ const decodeSiteName = Schema.decodeUnknownResult(
   ])
 );
 const checkEmail = (email: unknown) =>
-  Schema.decodeUnknownResult(
-    stringWithChecks(nls.localize('InvalidLightningOutContactEmail', display(email)), [
-      Schema.isPattern(EMAIL_PATTERN),
-      NO_CONTROL_CHARS
-    ])
-  )(email);
+  Schema.decodeUnknownResult(contactEmailSchema(nls.localize('InvalidLightningOutContactEmail', display(email))))(
+    email
+  );
 const checkCallbackUrl = (url: unknown) =>
   Schema.decodeUnknownResult(
     stringWithChecks(nls.localize('InvalidLightningOutCallbackUrl', display(url)), [

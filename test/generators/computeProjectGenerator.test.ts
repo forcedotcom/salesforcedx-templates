@@ -275,14 +275,16 @@ describe('compute project template', () => {
       ).to.be.true;
     });
 
-    ['not-an-email', 'a@b', 'a b@example.com', 'a@exa<mple.com', '<x>@example.com'].forEach((email) => {
-      it(`rejects the contact email '${email}'`, async () => {
-        await expect(createCompute({ computeLanguage: 'node', computeContactEmail: email })).rejects.toThrow(
-          /Invalid computeContactEmail value\. Must be an email address\.\s+at \["computeContactEmail"\]/
-        );
-        expect(fs.existsSync(projectDir)).to.be.false;
-      });
-    });
+    ['not-an-email', 'a@b', 'a b@example.com', 'a@exa<mple.com', '<x>@example.com', 'dev@exam\u0001ple.com'].forEach(
+      (email) => {
+        it(`rejects the contact email '${email}'`, async () => {
+          await expect(createCompute({ computeLanguage: 'node', computeContactEmail: email })).rejects.toThrow(
+            /Invalid computeContactEmail value\. Must be an email address\.\s+at \["computeContactEmail"\]/
+          );
+          expect(fs.existsSync(projectDir)).to.be.false;
+        });
+      }
+    );
   });
 
   describe('validation', () => {

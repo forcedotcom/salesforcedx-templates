@@ -116,35 +116,6 @@ abstract class NotYeoman {
 
     return filepath;
   }
-
-  public async render(source: string, destination: string, data?: Record<string, unknown>): Promise<void> {
-    const template = await this._fs.promises.readFile(source, 'utf8');
-    const rendered = render(template, data ?? {});
-
-    if (rendered) {
-      const relativePath = path.relative(this._cwd, destination);
-      const existing = await this._fs.promises.readFile(destination, 'utf8').catch(() => null);
-      if (existing) {
-        if (rendered.trim() === existing.trim()) {
-          this.register('identical', relativePath);
-          return;
-        } else {
-          this.register('conflicted', relativePath);
-          this.register('forced', relativePath);
-        }
-      } else {
-        this.register('created', relativePath);
-      }
-
-      const dir = path.dirname(destination);
-      await this._fs.promises.mkdir(dir, { recursive: true });
-      await this._fs.promises.writeFile(destination, rendered);
-    }
-  }
-
-  private register(verb: keyof Changes, file: string): void {
-    this.changes[verb].push(file);
-  }
 }
 
 // Allowlist-based validator for custom EJS templates.
@@ -570,32 +541,50 @@ export abstract class BaseGenerator<TOptions extends TemplateOptions> extends No
   }
 
   public async render(source: string, destination: string, data?: Record<string, unknown>): Promise<void> {
-    const isBuiltIn = this.builtInTemplatesRootPath && source.startsWith(this.builtInTemplatesRootPath);
-    if (!isBuiltIn) {
-      const template = await this._fs.promises.readFile(source, 'utf8');
-      validateCustomTemplate(template, source);
-      const rendered = render(template, data ?? {});
-      if (rendered) {
-        const relativePath = path.relative(this._cwd, destination);
-        const existing = await this._fs.promises.readFile(destination, 'utf8').catch(() => null);
-        if (existing) {
-          if (rendered.trim() === existing.trim()) {
-            this.changes.identical.push(relativePath);
-            return;
-          } else {
-            this.changes.conflicted.push(relativePath);
-            this.changes.forced.push(relativePath);
-          }
-        } else {
-          this.changes.created.push(relativePath);
-        }
-        const dir = path.dirname(destination);
-        await this._fs.promises.mkdir(dir, { recursive: true });
-        await this._fs.promises.writeFile(destination, rendered);
-      }
+    const template = await this._fs.promises.readFile(source, 'utf8');
+    this.validateTemplate(source, template);
+    const rendered = render(template, data ?? {});
+    if (rendered) {
+      await this.writeGeneratedFile(destination, rendered, 'compare');
+    }
+  }
+
+  protected isBuiltInTemplate(source: string): boolean {
+    if (!this.builtInTemplatesRootPath) {
+      return false;
+    }
+    const relative = path.relative(this.builtInTemplatesRootPath, source);
+    return !path.isAbsolute(relative) && relative !== '..' && !relative.startsWith(`..${path.sep}`);
+  }
+
+  protected validateTemplate(source: string, content: string): void {
+    if (!this.isBuiltInTemplate(source)) {
+      validateCustomTemplate(content, source);
+    }
+  }
+
+  /** Overwrite mode writes and reports every file, including unmodified files on reruns. */
+  protected async writeGeneratedFile(
+    destination: string,
+    content: string | Uint8Array,
+    mode: 'compare' | 'overwrite'
+  ): Promise<void> {
+    const relativePath = path.relative(this._cwd, destination);
+    const existing =
+      mode === 'compare' ? await this._fs.promises.readFile(destination, 'utf8').catch(() => undefined) : undefined;
+    if (existing && typeof content === 'string' && content.trim() === existing.trim()) {
+      this.changes.identical.push(relativePath);
       return;
     }
-    return super.render(source, destination, data);
+
+    await this._fs.promises.mkdir(path.dirname(destination), { recursive: true });
+    await this._fs.promises.writeFile(destination, content);
+    if (existing) {
+      this.changes.conflicted.push(relativePath);
+      this.changes.forced.push(relativePath);
+    } else {
+      this.changes.created.push(relativePath);
+    }
   }
 
   public async run(opts?: {

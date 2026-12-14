@@ -543,39 +543,56 @@ export abstract class BaseGenerator<TOptions extends TemplateOptions> extends No
   }
 
   public async render(source: string, destination: string, data?: Record<string, unknown>): Promise<void> {
-    const isBuiltIn = this.builtInTemplatesRootPath && source.startsWith(this.builtInTemplatesRootPath);
     const template = await this._fs.promises.readFile(source, 'utf8');
-    if (!isBuiltIn) {
-      validateCustomTemplate(template, source);
-    }
+    this.validateTemplate(source, template);
     const rendered = render(template, data ?? {});
-    if (!rendered) {
-      return;
+    if (rendered) {
+      await this.writeGeneratedFile(destination, rendered, 'compare');
+    }
+  }
+
+  protected isBuiltInTemplate(source: string): boolean {
+    if (!this.builtInTemplatesRootPath) {
+      return false;
+    }
+    const relative = path.relative(this.builtInTemplatesRootPath, source);
+    return !path.isAbsolute(relative) && relative !== '..' && !relative.startsWith(`..${path.sep}`);
+  }
+
+  protected validateTemplate(source: string, content: string): void {
+    if (!this.isBuiltInTemplate(source)) {
+      validateCustomTemplate(content, source);
+    }
+  }
+
+  /** Overwrite mode writes and reports every file, including unmodified files on reruns. */
+  protected async writeGeneratedFile(
+    destination: string,
+    content: string | Uint8Array,
+    mode: 'compare' | 'overwrite'
+  ): Promise<void> {
+    const relativePath = path.relative(this._cwd, destination);
+    if (mode === 'compare') {
+      // Compare mode records the outcome before writing. An unreadable or empty destination counts as new.
+      const readDestination = await this._fs.promises.readFile(destination, 'utf8').then(Result.succeed, Result.fail);
+      const existing = readDestination.pipe(Result.getSuccess, Option.filter(Boolean));
+      if (Option.isSome(existing)) {
+        if (typeof content === 'string' && content.trim() === existing.value.trim()) {
+          this.changes.identical.push(relativePath);
+          return;
+        }
+        this.changes.conflicted.push(relativePath);
+        this.changes.forced.push(relativePath);
+      } else {
+        this.changes.created.push(relativePath);
+      }
     }
 
-    const relativePath = path.relative(this._cwd, destination);
-    // An unreadable or empty destination counts as new; a failed write still rejects.
-    const readDestination = await this._fs.promises.readFile(destination, 'utf8').then(Result.succeed, Result.fail);
-    const existing = Match.value(readDestination).pipe(
-      Match.tagsExhaustive({
-        Success: ({ success }) => Option.liftPredicate((contents: string) => Boolean(contents))(success),
-        Failure: () => Option.none()
-      })
-    );
-    if (Option.isSome(existing)) {
-      if (rendered.trim() === existing.value.trim()) {
-        this.changes.identical.push(relativePath);
-        return;
-      }
-      this.changes.conflicted.push(relativePath);
-      this.changes.forced.push(relativePath);
-    } else {
+    await this._fs.promises.mkdir(path.dirname(destination), { recursive: true });
+    await this._fs.promises.writeFile(destination, content);
+    if (mode === 'overwrite') {
       this.changes.created.push(relativePath);
     }
-
-    const dir = path.dirname(destination);
-    await this._fs.promises.mkdir(dir, { recursive: true });
-    await this._fs.promises.writeFile(destination, rendered);
   }
 
   public async run(opts?: {

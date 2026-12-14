@@ -11,6 +11,12 @@ import { CreateUtil } from '../utils/createUtil.js';
 import { type UIBundleOptions } from '../utils/types.js';
 import { BaseGenerator } from './baseGenerator.js';
 
+const FRAMEWORK_TEMPLATES = [
+  { name: 'reactbasic', renderedFiles: ['package.json'] },
+  { name: 'angularbasic', renderedFiles: ['package.json', 'angular.json'] },
+  { name: 'vuebasic', renderedFiles: ['package.json'] }
+];
+
 export default class UIBundleGenerator extends BaseGenerator<UIBundleOptions> {
   public validateOptions(): void {
     CreateUtil.checkInputs(this.options.bundlename);
@@ -28,111 +34,35 @@ export default class UIBundleGenerator extends BaseGenerator<UIBundleOptions> {
 
   public async generate(): Promise<void> {
     const { bundlename } = this.options;
-    const template = this.options.template.toLowerCase();
+    const requestedTemplate = this.options.template.toLowerCase();
+    const { name, renderedFiles } = FRAMEWORK_TEMPLATES.find((template) => template.name === requestedTemplate) ?? {
+      name: 'webappbasic',
+      renderedFiles: []
+    };
     const masterLabel =
       // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- An empty label uses the generated title too.
       this.options.masterlabel || camelCaseToTitleCase(bundlename);
     const bundleDir = path.join(this.outputdir, bundlename);
+    const metadataTemplate = '_uibundle.uibundle-meta.xml';
 
-    switch (template) {
-      case 'reactbasic':
-        await this.generateReactBasic(bundleDir, bundlename, masterLabel);
-        break;
-      case 'angularbasic':
-        await this.generateAngularBasic(bundleDir, bundlename, masterLabel);
-        break;
-      case 'vuebasic':
-        await this.generateVueBasic(bundleDir, bundlename, masterLabel);
-        break;
-      default:
-        await this.generateDefault(bundleDir, bundlename, masterLabel);
+    this.sourceRootWithPartialPath(path.join(UI_BUNDLES_DIR, name));
+    await this.render(
+      this.templatePath(metadataTemplate),
+      this.destinationPath(bundleDir, `${bundlename}.uibundle-meta.xml`),
+      { apiVersion: this.apiversion, masterLabel }
+    );
+
+    for (const file of renderedFiles) {
+      await this.render(this.templatePath(file), this.destinationPath(bundleDir, file), { bundlename });
     }
-  }
 
-  private async generateDefault(bundleDir: string, bundlename: string, masterLabel: string): Promise<void> {
-    this.sourceRootWithPartialPath(path.join('uiBundles', 'webappbasic'));
-
-    await this.render(
-      this.templatePath('_uibundle.uibundle-meta.xml'),
-      this.destinationPath(path.join(bundleDir, `${bundlename}.uibundle-meta.xml`)),
-      { apiVersion: this.apiversion, masterLabel }
-    );
-
-    const templatePath = this.sourceRoot();
-    await this.copyDirectoryRecursive(templatePath, bundleDir, new Set(['_uibundle.uibundle-meta.xml']));
-  }
-
-  private async generateReactBasic(bundleDir: string, bundlename: string, masterLabel: string): Promise<void> {
-    this.sourceRootWithPartialPath(path.join('uiBundles', 'reactbasic'));
-
-    await this.render(
-      this.templatePath('_uibundle.uibundle-meta.xml'),
-      this.destinationPath(path.join(bundleDir, `${bundlename}.uibundle-meta.xml`)),
-      { apiVersion: this.apiversion, masterLabel }
-    );
-
-    await this.render(this.templatePath('package.json'), this.destinationPath(path.join(bundleDir, 'package.json')), {
-      bundlename
-    });
-
-    const templatePath = this.sourceRoot();
-    await this.copyDirectoryRecursive(
-      templatePath,
-      bundleDir,
-      new Set(['_uibundle.uibundle-meta.xml', 'package.json'])
-    );
-  }
-
-  private async generateVueBasic(bundleDir: string, bundlename: string, masterLabel: string): Promise<void> {
-    this.sourceRootWithPartialPath(path.join('uiBundles', 'vuebasic'));
-
-    await this.render(
-      this.templatePath('_uibundle.uibundle-meta.xml'),
-      this.destinationPath(path.join(bundleDir, `${bundlename}.uibundle-meta.xml`)),
-      { apiVersion: this.apiversion, masterLabel }
-    );
-
-    await this.render(this.templatePath('package.json'), this.destinationPath(path.join(bundleDir, 'package.json')), {
-      bundlename
-    });
-
-    const templatePath = this.sourceRoot();
-    await this.copyDirectoryRecursive(
-      templatePath,
-      bundleDir,
-      new Set(['_uibundle.uibundle-meta.xml', 'package.json'])
-    );
-  }
-
-  private async generateAngularBasic(bundleDir: string, bundlename: string, masterLabel: string): Promise<void> {
-    this.sourceRootWithPartialPath(path.join('uiBundles', 'angularbasic'));
-
-    await this.render(
-      this.templatePath('_uibundle.uibundle-meta.xml'),
-      this.destinationPath(path.join(bundleDir, `${bundlename}.uibundle-meta.xml`)),
-      { apiVersion: this.apiversion, masterLabel }
-    );
-
-    await this.render(this.templatePath('package.json'), this.destinationPath(path.join(bundleDir, 'package.json')), {
-      bundlename
-    });
-
-    await this.render(this.templatePath('angular.json'), this.destinationPath(path.join(bundleDir, 'angular.json')), {
-      bundlename
-    });
-
-    const templatePath = this.sourceRoot();
-    await this.copyDirectoryRecursive(
-      templatePath,
-      bundleDir,
-      new Set(['_uibundle.uibundle-meta.xml', 'package.json', 'angular.json'])
-    );
+    await this.copyDirectoryRecursive(this.sourceRoot(), bundleDir, new Set([metadataTemplate, ...renderedFiles]));
   }
 
   private async copyDirectoryRecursive(
     sourceDir: string,
     destDir: string,
-    excludeFiles: ReadonlySet<string> = new Set()
+    excludeFiles: ReadonlySet<string>
   ): Promise<void> {
     if (!this._fs.existsSync(sourceDir)) {
       return;

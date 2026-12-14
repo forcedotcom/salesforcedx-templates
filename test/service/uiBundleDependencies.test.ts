@@ -6,7 +6,7 @@
  */
 
 import { beforeAll, describe, expect, it } from 'vitest';
-import { readFile, rm } from 'node:fs/promises';
+import { readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import * as path from 'node:path';
 import { satisfies } from 'semver';
 import { TemplateService, TemplateType } from '../../src/index.js';
@@ -59,7 +59,7 @@ async function assertBundleDependencies(bundleDir: string, isAngular: boolean) {
   }
 }
 
-describe('Generated UI bundle dependencies', () => {
+describe('Generated UI bundles', () => {
   const outputdir = path.join('testsoutput', 'uiBundleDependencies');
   const appname = 'DependencyCheck';
 
@@ -74,19 +74,63 @@ describe('Generated UI bundle dependencies', () => {
     assertDependencyVersion('13.3.1', '^13.2.1');
   });
 
-  for (const template of ['reactbasic', 'angularbasic', 'vuebasic']) {
-    it(`generates ${template} with compatible UI bundle dependencies and a matching lockfile`, async () => {
+  it.each([
+    { template: 'ReactBasic', fileList: 'reactbasic', asset: 'src/app.tsx', hasPackage: true },
+    { template: 'angularbasic', fileList: 'angularbasic', asset: 'src/app/app.ts', hasPackage: true },
+    { template: 'vuebasic', fileList: 'vuebasic', asset: 'src/App.vue', hasPackage: true },
+    { template: 'webappbasic', fileList: 'webappbasic', asset: 'src/index.html', hasPackage: false },
+    { template: 'unrecognized', fileList: 'webappbasic', asset: 'src/index.html', hasPackage: false }
+  ])(
+    'generates $template metadata and assets, preserving existing assets on rerun',
+    async ({ template, fileList, asset, hasPackage }) => {
       const bundleOutputdir = path.join(outputdir, template);
-      await new TemplateService(process.cwd()).create(TemplateType.UIBundle, {
-        template,
-        bundlename: appname,
-        outputdir: bundleOutputdir,
-        internal: true
-      });
+      const bundleDir = path.join(bundleOutputdir, 'uiBundles', appname);
+      const metadataPath = path.join(bundleDir, `${appname}.uibundle-meta.xml`);
+      const assetPath = path.join(bundleDir, asset);
+      const service = new TemplateService(process.cwd());
+      const options = { template, bundlename: appname, outputdir: bundleOutputdir };
+      const result = await service.create(TemplateType.UIBundle, options);
 
-      await assertBundleDependencies(path.join(bundleOutputdir, appname), template.startsWith('angular'));
-    });
-  }
+      const expectedAssets = await readFile(
+        new URL(`../fixtures/uiBundleFileLists/${fileList}.txt`, import.meta.url),
+        'utf8'
+      );
+      const expectedFiles = [
+        metadataPath,
+        ...expectedAssets
+          .trimEnd()
+          .split(/\r?\n/)
+          .map((file) => path.join(bundleDir, file))
+      ].sort();
+      expect(result.created.toSorted()).toEqual(expectedFiles);
+      const files = await readdir(bundleDir, { recursive: true, withFileTypes: true });
+      expect(
+        files
+          .filter((entry) => entry.isFile())
+          .map((entry) => path.join(entry.parentPath, entry.name))
+          .sort()
+      ).toEqual(expectedFiles);
+      expect(await readFile(metadataPath, 'utf8')).toContain('<masterLabel>Dependency Check</masterLabel>');
+
+      const isAngular = template === 'angularbasic';
+      if (hasPackage) {
+        await assertBundleDependencies(bundleDir, isAngular);
+      }
+      const angularConfigPath = path.join(bundleDir, 'angular.json');
+      const angularProjects = result.created.includes(angularConfigPath)
+        ? Object.keys(
+            (JSON.parse(await readFile(angularConfigPath, 'utf8')) as { projects: Record<string, unknown> }).projects
+          )
+        : undefined;
+      expect(angularProjects).toEqual(isAngular ? [appname] : undefined);
+
+      await writeFile(assetPath, 'Local edits');
+      const rerun = await service.create(TemplateType.UIBundle, { ...options, masterlabel: 'Updated Label' });
+      expect(await readFile(assetPath, 'utf8')).toBe('Local edits');
+      expect(await readFile(metadataPath, 'utf8')).toContain('<masterLabel>Updated Label</masterLabel>');
+      expect(rerun.created).toEqual([metadataPath]);
+    }
+  );
 
   for (const template of BUILT_IN_FULL_TEMPLATES) {
     it(`generates ${template} with compatible UI bundle dependencies and a matching lockfile`, async () => {

@@ -9,36 +9,21 @@ import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { Effect, FileSystem, Stream } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-/** Single source: shared with src/utils/uiBundleTemplateUtils.ts. */
-import { templatePlaceholdersSpec as TEMPLATE_PLACEHOLDERS_SPEC } from '../lib/utils/template-placeholders.js';
+import { templatePlaceholdersSpec } from '../lib/utils/template-placeholders.js';
 
 /**
  * Renames a directory to a placeholder name if it exists. Keeps template paths short for Windows.
  * @returns {string|undefined} The placeholder path if renamed, otherwise undefined.
  */
-const renameDirToPlaceholder = Effect.fnUntraced(function* (parentDir, dirName, toPath) {
+const renameDirToPlaceholder = Effect.fnUntraced(function* (parentDir, dirName, placeholder) {
   const fs = yield* FileSystem.FileSystem;
   const fullPath = path.join(parentDir, dirName);
   if ((yield* fs.exists(fullPath)) && (yield* fs.stat(fullPath)).type === 'Directory') {
-    const placeholderPath = path.join(parentDir, toPath);
+    const placeholderPath = path.join(parentDir, placeholder);
     yield* fs.rename(fullPath, placeholderPath);
     return placeholderPath;
   }
 });
-
-/** Optional renames keyed by parent placeholder; from dir comes from config. */
-const PROJECT_OPTIONAL_RENAMES = [
-  {
-    parent: '_w_',
-    getFrom: (config) => config.appFolderInNpm,
-    to: '_a_'
-  },
-  {
-    parent: '_s_',
-    getFrom: (config) => config.appSiteFolderInNpm,
-    to: '_a1_'
-  }
-];
 
 const currDir = process.cwd();
 const templatesRoot = path.join(currDir, 'src', 'templates');
@@ -164,48 +149,19 @@ const copyTemplate = Effect.fn('copyTemplate')(
         return subpaths.map((sp) => path.join(base, sp));
       }
 
-      // Rename dirInNpm to a placeholder under the first candidate parent that
-      // contains it. Returns { newPath, parentPath, toPath } or undefined.
-      const renameStep = Effect.fnUntraced(function* (step) {
-        const toPath = step.toPath ?? step.placeholder;
-        for (const parentPath of getParentPaths(step)) {
-          const newPath = yield* renameDirToPlaceholder(parentPath, step.dirInNpm, toPath);
-          if (newPath) return { newPath, parentPath, toPath };
-        }
-      });
-
-      for (const step of TEMPLATE_PLACEHOLDERS_SPEC) {
-        const result = yield* renameStep(step);
-        if (!result) continue;
-        const { newPath, parentPath, toPath } = result;
-        if (!toPath.includes(path.sep)) {
-          paths[step.placeholder] = newPath;
-        }
-        if (step.removeEmptySibling) {
-          const emptyDir = path.join(parentPath, step.removeEmptySibling);
-          yield* fs.remove(emptyDir, { recursive: true, force: true });
-        }
-      }
-
-      for (const step of PROJECT_OPTIONAL_RENAMES) {
-        const fromDir = step.getFrom(config);
+      for (const step of templatePlaceholdersSpec) {
+        const fromDir = typeof step.dirInNpm === 'string' ? step.dirInNpm : config[step.dirInNpm.fromConfig];
         if (!fromDir) continue;
-        const parentPath = paths[step.parent];
-        if (parentPath) {
-          const newPath = yield* renameDirToPlaceholder(parentPath, fromDir, step.to);
-          if (newPath) {
-            paths[step.to] = newPath;
-          }
-        }
-      }
 
-      // Path-shortening steps under _a_ (features, global-search, etc.); _a_ is set by optional renames above.
-      for (const step of TEMPLATE_PLACEHOLDERS_SPEC) {
-        const result = yield* renameStep(step);
-        if (!result) continue;
-        const { newPath, toPath } = result;
-        if (!toPath.includes(path.sep)) {
+        // Rename under the first candidate parent that contains the source directory.
+        for (const parentPath of getParentPaths(step)) {
+          const newPath = yield* renameDirToPlaceholder(parentPath, fromDir, step.placeholder);
+          if (!newPath) continue;
           paths[step.placeholder] = newPath;
+          if (step.removeEmptySibling) {
+            yield* fs.remove(path.join(parentPath, step.removeEmptySibling), { recursive: true, force: true });
+          }
+          break;
         }
       }
     }
@@ -256,8 +212,8 @@ const lockfileInstallCommand = Effect.gen(function* () {
 
 /**
  * Generate package-lock.json for uibundle directories that contain a package.json.
- * These directories are under uiBundles/ (standalone templates) or _w_/ (placeholder
- * for uiBundles in project templates). The lock file ships with the template so that
+ * These directories are under uiBundles/ (standalone templates) or its placeholder
+ * (project templates). The lock file ships with the template so that
  * `npm ci` works out of the box when users scaffold a new bundle.
  */
 const generateUiBundleLockFiles = Effect.fn('generateUiBundleLockFiles')(function* (templatesDir) {
@@ -277,11 +233,12 @@ const generateUiBundleLockFiles = Effect.fn('generateUiBundleLockFiles')(functio
 /**
  * Walk the templates directory and collect every directory that:
  *  1. Contains a package.json, AND
- *  2. Lives under a path segment named "uiBundles" or "_w_" (the build-time placeholder).
+ *  2. Lives under a path segment named "uiBundles" or its build-time placeholder.
  */
 const findUiBundlePackageJsonDirs = Effect.fnUntraced(function* (dir) {
   const fs = yield* FileSystem.FileSystem;
   const results = [];
+  const uiBundlesPlaceholder = templatePlaceholdersSpec.find((step) => step.dirInNpm === 'uiBundles').placeholder;
 
   const walk = Effect.fnUntraced(function* (current, insideUiBundles) {
     const entries = yield* fs.readDirectory(current);
@@ -296,7 +253,7 @@ const findUiBundlePackageJsonDirs = Effect.fnUntraced(function* (dir) {
     for (const entry of entries) {
       const fullPath = path.join(current, entry);
       if ((yield* fs.lstat(fullPath)).type !== 'Directory') continue;
-      const isUiBundleSegment = entry === 'uiBundles' || entry === '_w_';
+      const isUiBundleSegment = entry === 'uiBundles' || entry === uiBundlesPlaceholder;
       yield* walk(fullPath, insideUiBundles || isUiBundleSegment);
     }
   });
@@ -304,13 +261,6 @@ const findUiBundlePackageJsonDirs = Effect.fnUntraced(function* (dir) {
   yield* walk(dir, false);
   return results;
 });
-
-/** Derived from template-placeholders.ts + optional _a_/_a1_; matches uiBundleTemplateUtils PLACEHOLDER_KEYS. */
-export const PLACEHOLDERS = Object.fromEntries([
-  ...TEMPLATE_PLACEHOLDERS_SPEC.map((e) => [e.key, e.placeholder]),
-  ['APP_PLACEHOLDER', '_a_'],
-  ['APP_SUFFIX_PLACEHOLDER', '_a1_']
-]);
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   NodeRuntime.runMain(copyAllTemplates().pipe(Effect.provide(NodeServices.layer)));

@@ -104,13 +104,11 @@ const sharedFields = {
   appName: lightningOutDeveloperName('appName', 64),
   components: Schema.optional(componentsSchema).annotate({
     message: nls.localize('InvalidLightningOutComponentsType')
-  }),
-  runtime: runtimeSchema
+  })
 };
 const clwrFields = {
   ...sharedFields,
-  site: Schema.optional(siteSchema),
-  access: Schema.optional(accessSchema.annotate({ message: accessMessage })).annotate({ message: accessMessage })
+  site: Schema.optional(siteSchema)
 };
 const coreOnlyAbsent = (field: string) =>
   Schema.optionalKey(
@@ -140,7 +138,12 @@ const guest = Schema.Struct({
   hostDomains: optionalHosts
 });
 // Selectors are invalid; check independent fields without guessing the ECA requirements.
-const invalidSelectors = Schema.Struct({ ...clwrFields, hostDomains: optionalHosts });
+const invalidSelectors = Schema.Struct({
+  ...clwrFields,
+  runtime: runtimeSchema,
+  access: Schema.optional(accessSchema.annotate({ message: accessMessage })).annotate({ message: accessMessage }),
+  hostDomains: optionalHosts
+});
 const formatIssues = SchemaIssue.makeFormatterDefault();
 
 export default class LightningOutGenerator extends BaseGenerator<LightningOutGeneratorOptions> {

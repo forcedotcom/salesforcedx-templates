@@ -52,17 +52,17 @@ const componentsSchema = Schema.Array(
 );
 
 const hostDomainsTypeMessage = nls.localize('InvalidLightningOutHostDomainsType');
-const hostDomainArray = Schema.Array(Schema.String.annotate({ message: hostDomainsTypeMessage })).annotate({
+const hostDomainArraySchema = Schema.Array(Schema.String.annotate({ message: hostDomainsTypeMessage })).annotate({
   message: hostDomainsTypeMessage
 });
-const normalizedHostDomains = Schema.Struct({
+const normalizedHostDomainsSchema = Schema.Struct({
   origins: Schema.mutable(Schema.Array(Schema.String)),
   fileTokens: Schema.mutable(Schema.Array(Schema.String))
 });
 // The normalized origins need not round-trip: duplicates and spelling variants are discarded.
-const normalizeHosts = (arraySchema: typeof hostDomainArray) =>
+const withNormalizedHostDomains = (arraySchema: typeof hostDomainArraySchema) =>
   arraySchema.pipe(
-    Schema.decodeTo(normalizedHostDomains, {
+    Schema.decodeTo(normalizedHostDomainsSchema, {
       decode: SchemaGetter.transformEffect((hosts: readonly string[]) =>
         Effect.try({
           try: () => normalizeHostDomains(hosts),
@@ -75,12 +75,12 @@ const normalizeHosts = (arraySchema: typeof hostDomainArray) =>
       encode: SchemaGetter.transform(({ origins }) => origins)
     })
   );
-const optionalHosts = Schema.optional(hostDomainArray.pipe(normalizeHosts)).annotate({
+const optionalHostDomainsSchema = Schema.optional(hostDomainArraySchema.pipe(withNormalizedHostDomains)).annotate({
   message: hostDomainsTypeMessage
 });
-const requiredHosts = hostDomainArray.check(Schema.isMinLength(1)).pipe(normalizeHosts);
+const nonEmptyHostDomainsSchema = hostDomainArraySchema.check(Schema.isMinLength(1)).pipe(withNormalizedHostDomains);
 const isContactEmail = Schema.is(contactEmailSchema());
-const isCallbackUrl = Schema.is(
+const isHttpsCallbackUrl = Schema.is(
   Schema.String.check(
     Schema.isTrimmed(),
     NO_CONTROL_CHARS,
@@ -96,7 +96,7 @@ const eca = Schema.Struct({
   ),
   callbackUrl: Schema.Unknown.check(
     Schema.makeFilter((value) =>
-      isCallbackUrl(value) ? undefined : nls.localize('InvalidLightningOutCallbackUrl', display(value))
+      isHttpsCallbackUrl(value) ? undefined : nls.localize('InvalidLightningOutCallbackUrl', display(value))
     )
   )
 });
@@ -110,39 +110,39 @@ const clwrFields = {
   ...sharedFields,
   site: Schema.optional(siteSchema)
 };
-const coreOnlyAbsent = (field: string) =>
+const forbidInLwrCore = (field: string) =>
   Schema.optionalKey(
     Schema.Undefined.annotate({
       message: nls.localize('InvalidLightningOutClwrOnly', field, 'LWR_CORE')
     })
   );
-const core = Schema.Struct({
+const lwrCoreSchema = Schema.Struct({
   ...sharedFields,
   runtime: Schema.Literal('LWR_CORE'),
-  site: coreOnlyAbsent('site'),
-  access: coreOnlyAbsent('access'),
+  site: forbidInLwrCore('site'),
+  access: forbidInLwrCore('access'),
   eca,
-  hostDomains: requiredHosts
+  hostDomains: nonEmptyHostDomainsSchema
 });
-const authenticated = Schema.Struct({
+const clwrAuthenticatedSchema = Schema.Struct({
   ...clwrFields,
   runtime: Schema.Literal('CLWR'),
   access: Schema.optional(Schema.Literal('authenticated')),
   eca,
-  hostDomains: requiredHosts
+  hostDomains: nonEmptyHostDomainsSchema
 });
-const guest = Schema.Struct({
+const clwrGuestSchema = Schema.Struct({
   ...clwrFields,
   runtime: Schema.Literal('CLWR'),
   access: Schema.Literal('guest'),
-  hostDomains: optionalHosts
+  hostDomains: optionalHostDomainsSchema
 });
 // Selectors are invalid; check independent fields without guessing the ECA requirements.
-const invalidSelectors = Schema.Struct({
+const invalidRuntimeOrAccessSchema = Schema.Struct({
   ...clwrFields,
   runtime: runtimeSchema,
   access: Schema.optional(accessSchema.annotate({ message: accessMessage })).annotate({ message: accessMessage }),
-  hostDomains: optionalHosts
+  hostDomains: optionalHostDomainsSchema
 });
 const formatIssues = SchemaIssue.makeFormatterDefault();
 
@@ -154,12 +154,12 @@ export default class LightningOutGenerator extends BaseGenerator<LightningOutGen
     const { runtime, access } = this.options;
     const schema =
       runtime === 'LWR_CORE'
-        ? core
+        ? lwrCoreSchema
         : runtime !== 'CLWR' || (access !== undefined && !isValidAccess(access))
-          ? invalidSelectors
+          ? invalidRuntimeOrAccessSchema
           : access === 'guest'
-            ? guest
-            : authenticated;
+            ? clwrGuestSchema
+            : clwrAuthenticatedSchema;
     const result = Schema.decodeUnknownResult(schema, { errors: 'all' })(this.options);
     if (Result.isFailure(result)) {
       throw new Error(nls.localize('InvalidLightningOutDefinition', `\n${formatIssues(result.failure.issue)}`));

@@ -6,14 +6,13 @@
  */
 import * as path from 'path';
 import {
-  CONTACT_EMAIL_PATTERN,
   ensureComputeForceignore,
+  prepareComputeApp,
   toComputeAppHost,
-  writeComputeApp,
-  writeComputeExternalClientApp
+  validateComputeAppOptions
 } from '../utils/computeApp.js';
 import { CreateUtil } from '../utils/createUtil.js';
-import { COMPUTE_LANGUAGES, PROJECT_TEMPLATES } from '../utils/projectTemplates.js';
+import { PROJECT_TEMPLATES } from '../utils/projectTemplates.js';
 import { type GeneratorContext, type ProjectOptions } from '../utils/types.js';
 import {
   BUILT_IN_FULL_TEMPLATES,
@@ -211,23 +210,7 @@ export default class ProjectGenerator extends BaseGenerator<ProjectOptions> {
     }
 
     if (this.options.template === 'compute') {
-      // The project name is also the app name: it ends up in file paths, XML, and source code.
-      CreateUtil.checkInputs(this.options.projectname);
-      const { computeLanguage } = this.options;
-      if (!computeLanguage) {
-        throw new Error(
-          `The compute template requires computeLanguage. Must be one of: ${COMPUTE_LANGUAGES.join(', ')}.`
-        );
-      }
-      if (!COMPUTE_LANGUAGES.includes(computeLanguage)) {
-        throw new Error(
-          `Invalid computeLanguage value: '${String(computeLanguage)}'. Must be one of: ${COMPUTE_LANGUAGES.join(', ')}.`
-        );
-      }
-      const { computeContactEmail } = this.options;
-      if (computeContactEmail !== undefined && !CONTACT_EMAIL_PATTERN.test(computeContactEmail)) {
-        throw new Error(`Invalid computeContactEmail value: '${computeContactEmail}'. Must be an email address.`);
-      }
+      validateComputeAppOptions(this.options.projectname, this.options, 'project');
     }
   }
 
@@ -248,6 +231,15 @@ export default class ProjectGenerator extends BaseGenerator<ProjectOptions> {
     } = this.options;
     const isTypeScript = lwcLanguage === 'typescript';
     const folderlayout = [this.outputdir, projectname, defaultpackagedir, 'main', 'default'];
+    // validateOptions() guarantees computeLanguage is set for this template.
+    const computeApp =
+      template === 'compute' && computeLanguage
+        ? prepareComputeApp(
+            toComputeAppHost(this, this._fs),
+            { appname: projectname, computeLanguage, computeContactEmail },
+            { kind: 'project', sourceDir: path.join(...folderlayout) }
+          )
+        : undefined;
 
     const scratchDefFile = `${template}/ScratchDef.json`;
     const manifestFile = `${template}/Manifest.xml`;
@@ -425,16 +417,11 @@ export default class ProjectGenerator extends BaseGenerator<ProjectOptions> {
       );
     }
 
-    // validateOptions() guarantees computeLanguage is set for this template
-    if (template === 'compute' && computeLanguage) {
+    if (computeApp) {
       const forceignore = this.destinationPath(path.join(this.outputdir, projectname, '.forceignore'));
       await this.render(this.templatePath('.forceignore'), forceignore, {});
       await ensureComputeForceignore(this._fs, forceignore);
-      const host = toComputeAppHost(this, this._fs);
-      await writeComputeApp(host, projectname, computeLanguage, path.join(...folderlayout, 'computeApps', projectname));
-      if (computeContactEmail) {
-        await writeComputeExternalClientApp(host, projectname, computeContactEmail, path.join(...folderlayout));
-      }
+      await computeApp.write();
     }
 
     if (template === 'analytics') {

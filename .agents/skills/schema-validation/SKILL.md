@@ -13,6 +13,7 @@ Best practices for validating generator options with Effect Schema. Audience: co
 - Public option types derive from the schemas: `Types.Mutable<OptionFields<'<name>'>>`. Never hand-write a parallel option interface.
 - Runtime decoders stay separate from public types: decoders take `unknown` input; public option types stay literal and writable.
 - Decode only fields whose runtime contract matches the public schema. Custom template names are validated by template lookup, not by literal schemas.
+- Effect v4 Schema docs: https://effect.website/docs/v4/schema/getting-started (decoding, checks, annotations). This repo pins v4 — ignore `/docs/v3/` pages; APIs differ (`SchemaError`/`Result`, not `ParseError`/`Either`).
 
 ## Mutable exported lists — rebuild per call
 
@@ -30,7 +31,8 @@ Best practices for validating generator options with Effect Schema. Audience: co
 ## Checks and error messages
 
 - Field constraints: `.check(Schema.isMaxLength(n))`, `Schema.isPattern(re, { message })`. Cross-field rules: `Schema.Struct({...}).check(Schema.makeFilter(v => ok ? undefined : nls.localize('Key', ...)))`.
-- Messages are localized: `nls.localize('Key', args)`; add new keys in `src/i18n/i18n.ts`. List-valued messages join the live list at validation time, not at module load.
+- Custom messages must be localized, never hardcoded strings in a schema. Add the key to `messages` in `src/i18n/i18n.ts` (plain text; the `_message` convention is assumed unless the value is `_text` UI decoration such as `$(icon)`), then call `nls.localize('Key', ...args)` (`nls` from `src/i18n/index.ts`, typed by `keyof typeof messages`, so a new key is a compile error until registered). Placeholders are `%s`, filled in order (see `TooManySecondaryFields`: count first, maximum second). Check `i18n.ts` for an existing key with the same text/placeholders before adding one.
+- Feed the localized message into the schema one of three ways: `.annotate({ message })` on the field schema (e.g. `InvalidLightningOutRuntime`), as the `{ message }` option of a check (`Schema.isPattern(re, { message })`, `src/utils/email.ts`), or returned from a `Schema.makeFilter` for cross-field rules (`RecordPageRequiresEntityName`). List-valued messages join the live list at validation time (`LIGHTNING_OUT_RUNTIMES.join(', ')`), never a string built at module load.
 - Throwing validators: `Schema.decodeUnknownSync(...)`. When the caller needs the message instead of a throw: `Schema.decodeUnknownResult(...)` + `Result.isFailure` (return `failure.message`, e.g. `checkLightningOutEcaName`). When the message needs the offending input (count/length): decode with `{ reportInput: true }` and format via `SchemaIssue.makeFormatterStandardSchemaV1({ checkHook })` (e.g. `TooManySecondaryFields`).
 - Replacing a hand-written check with a schema must preserve observable behavior: same accept/reject, same message content and field path. Any intended incompatibility is a separate, explicit decision — not cleanup.
 - Match each generator's historical strictness; don't unify blindly. Example: Compute email rejects XML metacharacters (`<>&"'`), Lightning Out email does not.

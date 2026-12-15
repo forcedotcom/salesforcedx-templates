@@ -1,6 +1,6 @@
 ---
 name: concise
-description: Writing style for agent docs; apply when editing Markdown in .agents/skills/, .claude/rules/, .cursor/rules/, or .claude/plans/.
+description: Concise writing for agent docs; apply when editing Markdown in .agents/skills/.
 ---
 
 # Concise
@@ -8,5 +8,4 @@ description: Writing style for agent docs; apply when editing Markdown in .agent
 Customer-facing READMEs: full sentences.
 
 - Fragments/bullets; remove words without changing meaning.
-- Cut repetition; prefer shorter synonyms.
 - Use numerals.

@@ -13,9 +13,10 @@ import { type ComputeAppOptions, type ProjectOptions, TemplateService, TemplateT
 const OUTPUT_DIR = path.join('testsoutput', 'computeApp');
 const APP_NAME = 'MyComputeApp';
 const PROJECT_NAME = 'existingproject';
+const PACKAGE_DIR = 'compute-src';
 
 const projectDir = path.join(OUTPUT_DIR, PROJECT_NAME);
-const sourceDir = path.join(projectDir, 'force-app', 'main', 'default');
+const sourceDir = path.join(projectDir, PACKAGE_DIR, 'main', 'default');
 const computeAppsDir = path.join(sourceDir, 'computeApps');
 const appDir = path.join(computeAppsDir, APP_NAME);
 
@@ -43,7 +44,7 @@ async function createExistingProject() {
     outputdir: OUTPUT_DIR,
     projectname: PROJECT_NAME,
     template: 'standard',
-    defaultpackagedir: 'force-app'
+    defaultpackagedir: PACKAGE_DIR
   } as ProjectOptions);
 }
 
@@ -84,26 +85,29 @@ describe('compute app generator', () => {
   });
 
   (['node', 'python'] as const).forEach((computeLanguage) => {
-    it(`adds a ${computeLanguage} app to an existing project, matching the compute project template`, async () => {
-      await createComputeApp({ computeLanguage });
+    it(`matches the compute project template's ${computeLanguage} app and External Client App in a custom package directory`, async () => {
+      const computeContactEmail = 'dev@example.com';
+      await createComputeApp({ computeLanguage, computeContactEmail });
 
-      // Same app files the compute project template writes
-      const referenceDir = path.join('testsoutput', 'computeAppReference');
-      await remove(referenceDir);
-      try {
-        await TemplateService.getInstance().create(TemplateType.Project, {
-          outputdir: referenceDir,
-          projectname: APP_NAME,
-          template: 'compute',
-          defaultpackagedir: 'force-app',
-          computeLanguage
-        } as ProjectOptions);
-        const referenceApp = path.join(referenceDir, APP_NAME, 'force-app', 'main', 'default', 'computeApps', APP_NAME);
-        expect(listFiles(appDir)).to.deep.equal(listFiles(referenceApp));
-        listFiles(appDir).forEach((file) => expect(read(appDir, file), file).to.equal(read(referenceApp, file)));
-      } finally {
-        await remove(referenceDir);
-      }
+      await TemplateService.getInstance().create(TemplateType.Project, {
+        outputdir: OUTPUT_DIR,
+        projectname: APP_NAME,
+        template: 'compute',
+        defaultpackagedir: PACKAGE_DIR,
+        computeLanguage,
+        computeContactEmail
+      } as ProjectOptions);
+      const referenceSource = path.join(OUTPUT_DIR, APP_NAME, PACKAGE_DIR, 'main', 'default');
+      const files = listFiles(sourceDir);
+      expect(files).to.include.members([
+        path.join('computeApps', APP_NAME, `${APP_NAME}.computeApp-meta.xml`),
+        path.join('externalClientApps', `${APP_NAME}.eca-meta.xml`),
+        path.join('extlClntAppGlobalOauthSets', `${APP_NAME}.ecaGlblOauth-meta.xml`),
+        path.join('extlClntAppOauthSettings', `${APP_NAME}_oauth.ecaOauth-meta.xml`),
+        path.join('extlClntAppOauthPolicies', `${APP_NAME}_oauthPlcy.ecaOauthPlcy-meta.xml`)
+      ]);
+      expect(files).to.deep.equal(listFiles(referenceSource));
+      files.forEach((file) => expect(read(sourceDir, file), file).to.equal(read(referenceSource, file)));
     });
   });
 
@@ -112,8 +116,8 @@ describe('compute app generator', () => {
     await createComputeApp();
     const added = listFiles(projectDir).filter((file) => !before.includes(file));
 
-    expect(added.every((file) => file.startsWith(path.join('force-app', 'main', 'default', 'computeApps')))).to.be.true;
-    expect(read(projectDir, 'sfdx-project.json')).to.contain('force-app');
+    expect(added.every((file) => file.startsWith(path.join(PACKAGE_DIR, 'main', 'default', 'computeApps')))).to.be.true;
+    expect(read(projectDir, 'sfdx-project.json')).to.contain(PACKAGE_DIR);
   });
 
   it('adds the compute ignore patterns to the project .forceignore once', async () => {
@@ -136,29 +140,14 @@ describe('compute app generator', () => {
     expect(fs.existsSync(path.join(sourceDir, 'externalClientApps'))).to.be.false;
   });
 
-  it('writes the four External Client App files next to computeApps when given a contact email', async () => {
-    await createComputeApp({ computeContactEmail: 'dev@example.com' });
-
-    expect(read(sourceDir, 'externalClientApps', `${APP_NAME}.eca-meta.xml`)).to.contain(
-      '<contactEmail>dev@example.com</contactEmail>'
-    );
-    expect(fs.existsSync(path.join(sourceDir, 'extlClntAppGlobalOauthSets', `${APP_NAME}.ecaGlblOauth-meta.xml`))).to.be
-      .true;
-    expect(fs.existsSync(path.join(sourceDir, 'extlClntAppOauthSettings', `${APP_NAME}_oauth.ecaOauth-meta.xml`))).to.be
-      .true;
-    expect(
-      fs.existsSync(path.join(sourceDir, 'extlClntAppOauthPolicies', `${APP_NAME}_oauthPlcy.ecaOauthPlcy-meta.xml`))
-    ).to.be.true;
-  });
-
-  it('refuses a contact email when the app is not in a computeApps folder, writing nothing', async () => {
-    const elsewhere = path.join(projectDir, 'somewhere');
-    await expect(createComputeApp({ outputdir: elsewhere, computeContactEmail: 'dev@example.com' })).rejects.toThrow(
+  it('rejects External Client App placement outside computeApps without changing files or .forceignore', async () => {
+    const files = listFiles(OUTPUT_DIR);
+    const contents = files.map((file) => read(OUTPUT_DIR, file));
+    await expect(createComputeApp({ outputdir: projectDir, computeContactEmail: 'dev@example.com' })).rejects.toThrow(
       "Use an output directory named 'computeApps'"
     );
-    expect(fs.existsSync(elsewhere)).to.be.false;
-    expect(fs.existsSync(path.join(OUTPUT_DIR, 'externalClientApps'))).to.be.false;
-    expect(fs.existsSync(path.join(projectDir, 'externalClientApps'))).to.be.false;
+    expect(listFiles(OUTPUT_DIR)).to.deep.equal(files);
+    files.forEach((file, index) => expect(read(OUTPUT_DIR, file), file).to.equal(contents[index]));
   });
 
   it('still creates an app outside a computeApps folder when no contact email is given', async () => {

@@ -5,12 +5,7 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 import * as path from 'path';
-import {
-  ensureComputeForceignore,
-  toComputeAppHost,
-  writeComputeApp,
-  writeComputeExternalClientApp
-} from '../utils/computeApp.js';
+import { ensureComputeForceignore, prepareComputeApp, toComputeAppHost } from '../utils/computeApp.js';
 import { validateProjectOptions, type GeneratorContext, type ProjectOptions } from '../utils/types.js';
 import {
   BUILT_IN_FULL_TEMPLATES,
@@ -213,6 +208,15 @@ export default class ProjectGenerator extends BaseGenerator<ProjectOptions> {
     } = this.options;
     const isTypeScript = lwcLanguage === 'typescript';
     const folderlayout = [this.outputdir, projectname, defaultpackagedir, 'main', 'default'];
+    // validateOptions() guarantees computeLanguage is set for this template.
+    const computeApp =
+      template === 'compute' && computeLanguage
+        ? prepareComputeApp(
+            toComputeAppHost(this, this._fs),
+            { appname: projectname, computeLanguage, computeContactEmail },
+            { kind: 'project', sourceDir: path.join(...folderlayout) }
+          )
+        : undefined;
 
     const scratchDefFile = `${template}/ScratchDef.json`;
     const manifestFile = `${template}/Manifest.xml`;
@@ -390,16 +394,11 @@ export default class ProjectGenerator extends BaseGenerator<ProjectOptions> {
       );
     }
 
-    // validateOptions() guarantees computeLanguage is set for this template
-    if (template === 'compute' && computeLanguage) {
+    if (computeApp) {
       const forceignore = this.destinationPath(path.join(this.outputdir, projectname, '.forceignore'));
       await this.render(this.templatePath('.forceignore'), forceignore, {});
       await ensureComputeForceignore(this._fs, forceignore);
-      const host = toComputeAppHost(this, this._fs);
-      await writeComputeApp(host, projectname, computeLanguage, path.join(...folderlayout, 'computeApps', projectname));
-      if (computeContactEmail) {
-        await writeComputeExternalClientApp(host, projectname, computeContactEmail, path.join(...folderlayout));
-      }
+      await computeApp.write();
     }
 
     if (template === 'analytics') {

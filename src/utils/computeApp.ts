@@ -5,24 +5,27 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 import type { BaseGenerator } from '../generators/baseGenerator.js';
-import type { TemplateOptions } from './types.js';
+import type { ComputeAppOptions, TemplateOptions } from './types.js';
 import type * as nodeFs from 'fs';
 import * as path from 'path';
 import { type ComputeLanguage } from './projectTemplates.js';
 
 const GITIGNORE = 'gitignore';
+const COMPUTE_APPS_DIR = 'computeApps';
 
 // Source Deploy/Retrieve only reads the .forceignore at the project root, so these build and dependency
 // folders are added there (node_modules/ is already in the shared template)
-export const COMPUTE_FORCEIGNORE_HEADER = '# Compute app build output and dependencies';
-export const COMPUTE_FORCEIGNORE_PATTERNS = ['.tap/', '.git/', '__pycache__/', 'target/', 'vendor/'];
+const COMPUTE_FORCEIGNORE_HEADER = '# Compute app build output and dependencies';
+const COMPUTE_FORCEIGNORE_PATTERNS = ['.tap/', '.git/', '__pycache__/', 'target/', 'vendor/'];
+
+type ComputeAppTarget = { kind: 'project'; sourceDir: string } | { kind: 'standalone'; outputDir: string };
 
 /**
  * What the compute helpers need from the generator that calls them: its own render, templatePath and
  * destinationPath (so the custom-template fallback and EJS handling stay the generator's), plus the file system,
  * which is passed in because it is protected on BaseGenerator. Build it with toComputeAppHost.
  */
-export type ComputeAppHost = Pick<BaseGenerator<TemplateOptions>, 'render' | 'templatePath' | 'destinationPath'> & {
+type ComputeAppHost = Pick<BaseGenerator<TemplateOptions>, 'render' | 'templatePath' | 'destinationPath'> & {
   fs: typeof nodeFs;
 };
 
@@ -36,6 +39,46 @@ export function toComputeAppHost(
     render: generator.render.bind(generator),
     templatePath: generator.templatePath.bind(generator),
     destinationPath: generator.destinationPath.bind(generator)
+  };
+}
+
+/** Resolves and checks placement without writing, so project scaffolding can safely run before the app is written. */
+export function prepareComputeApp(
+  host: ComputeAppHost,
+  {
+    appname,
+    computeLanguage,
+    computeContactEmail
+  }: Pick<ComputeAppOptions, 'appname' | 'computeLanguage' | 'computeContactEmail'>,
+  target: ComputeAppTarget
+): { appDir: string; write: () => Promise<void> } {
+  const appDir =
+    target.kind === 'project'
+      ? host.destinationPath(target.sourceDir, COMPUTE_APPS_DIR, appname)
+      : host.destinationPath(target.outputDir, appname);
+  const computeAppsDir = path.dirname(appDir);
+
+  // External Client App files are siblings of computeApps, not of the app itself.
+  if (computeContactEmail !== undefined && path.basename(computeAppsDir) !== COMPUTE_APPS_DIR) {
+    throw new Error(
+      `The External Client App files are placed next to the '${COMPUTE_APPS_DIR}' folder, but the app would be created in ${computeAppsDir}. Use an output directory named '${COMPUTE_APPS_DIR}', or leave out the contact email.`
+    );
+  }
+
+  // Adding an app to an existing project must not overwrite the developer's code.
+  if (target.kind === 'standalone' && host.fs.existsSync(appDir) && host.fs.readdirSync(appDir).length > 0) {
+    throw new Error(`The compute app '${appname}' already exists at ${appDir}. Choose a different name.`);
+  }
+
+  const externalClientAppDir = path.dirname(computeAppsDir);
+  return {
+    appDir,
+    write: async () => {
+      await writeComputeApp(host, appname, computeLanguage, appDir);
+      if (computeContactEmail !== undefined) {
+        await writeComputeExternalClientApp(host, appname, computeContactEmail, externalClientAppDir);
+      }
+    }
   };
 }
 
@@ -53,9 +96,9 @@ function listFilesRecursively(fs: typeof nodeFs, root: string, relativeDir = '')
 /**
  * Generates the starter compute app in appDir: its metadata file plus the files for the chosen language.
  * Files are rendered from compute/<language>/ under the project templates (bundled snapshots, see
- * compute/SOURCE.md). The app name is validated by the caller because it ends up in paths, XML and code.
+ * compute/SOURCE.md).
  */
-export async function writeComputeApp(
+async function writeComputeApp(
   host: ComputeAppHost,
   appname: string,
   language: ComputeLanguage,
@@ -65,7 +108,7 @@ export async function writeComputeApp(
 
   await host.render(
     host.templatePath('compute', 'computeApp-meta.xml'),
-    host.destinationPath(path.join(appDir, `${appname}.computeApp-meta.xml`)),
+    path.join(appDir, `${appname}.computeApp-meta.xml`),
     data
   );
 
@@ -73,7 +116,7 @@ export async function writeComputeApp(
   for (const relativePath of listFilesRecursively(host.fs, languageRoot)) {
     // npm drops .gitignore files when publishing, so the template is stored without the dot
     const out = relativePath === GITIGNORE ? `.${GITIGNORE}` : relativePath;
-    const destination = host.destinationPath(path.join(appDir, out));
+    const destination = path.join(appDir, out);
     await host.render(path.join(languageRoot, relativePath), destination, data);
     // bin/ holds helper scripts that are run directly (./bin/invoke.sh), so keep them executable
     if (relativePath.split(path.sep)[0] === 'bin') {
@@ -87,7 +130,7 @@ export async function writeComputeApp(
  * folder that holds computeApps/). The app, its OAuth settings and its policies are all named after the
  * compute app, which is how the app's api-spec.yaml refers to it (x-sfdc.heroku.authorization.externalClientApp).
  */
-export async function writeComputeExternalClientApp(
+async function writeComputeExternalClientApp(
   host: ComputeAppHost,
   appname: string,
   contactEmail: string,
@@ -101,11 +144,7 @@ export async function writeComputeExternalClientApp(
     ['ecaOauthPlcy-meta.xml', 'extlClntAppOauthPolicies', `${appname}_oauthPlcy.ecaOauthPlcy-meta.xml`]
   ];
   for (const [template, folder, file] of files) {
-    await host.render(
-      host.templatePath('compute', 'eca', template),
-      host.destinationPath(path.join(sourceDir, folder, file)),
-      data
-    );
+    await host.render(host.templatePath('compute', 'eca', template), path.join(sourceDir, folder, file), data);
   }
 }
 

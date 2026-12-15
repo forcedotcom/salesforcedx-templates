@@ -5,17 +5,11 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 import * as path from 'path';
-import {
-  ensureComputeForceignore,
-  toComputeAppHost,
-  writeComputeApp,
-  writeComputeExternalClientApp
-} from '../utils/computeApp.js';
+import { ensureComputeForceignore, prepareComputeApp, toComputeAppHost } from '../utils/computeApp.js';
 import { validateComputeAppOptions, type ComputeAppOptions } from '../utils/types.js';
 import { BaseGenerator } from './baseGenerator.js';
 
 const SFDX_PROJECT_FILE = 'sfdx-project.json';
-const COMPUTE_APPS_DIR = 'computeApps';
 
 /**
  * Adds a starter compute app to an existing project. Output matches the compute project template, so the
@@ -30,28 +24,11 @@ export default class ComputeAppGenerator extends BaseGenerator<ComputeAppOptions
   public async generate(): Promise<void> {
     this.sourceRootWithPartialPath('project');
 
-    const { appname, computeLanguage, computeContactEmail } = this.options;
-    const appDir = this.destinationPath(path.join(this.outputdir, appname));
-
-    // The External Client App files go two folders above the app, so they only land in the project when the
-    // app sits in a computeApps folder. Refuse before writing anything rather than scatter files elsewhere.
-    if (computeContactEmail && path.basename(path.dirname(appDir)) !== COMPUTE_APPS_DIR) {
-      throw new Error(
-        `The External Client App files are placed next to the '${COMPUTE_APPS_DIR}' folder, but the app would be created in ${path.dirname(appDir)}. Use an output directory named '${COMPUTE_APPS_DIR}', or leave out the contact email.`
-      );
-    }
-
-    // Generating over an existing app would overwrite the developer's code
-    if (this._fs.existsSync(appDir) && this._fs.readdirSync(appDir).length > 0) {
-      throw new Error(`The compute app '${appname}' already exists at ${appDir}. Choose a different name.`);
-    }
-
-    const host = toComputeAppHost(this, this._fs);
-    await writeComputeApp(host, appname, computeLanguage, appDir);
-
-    if (computeContactEmail) {
-      await writeComputeExternalClientApp(host, appname, computeContactEmail, path.dirname(path.dirname(appDir)));
-    }
+    const { appDir, write } = prepareComputeApp(toComputeAppHost(this, this._fs), this.options, {
+      kind: 'standalone',
+      outputDir: this.outputdir
+    });
+    await write();
 
     const projectRoot = this.findProjectRoot(appDir);
     if (projectRoot) {

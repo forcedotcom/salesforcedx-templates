@@ -5,181 +5,168 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import { Result, Schema, SchemaIssue } from 'effect';
+import { Effect, Result, Schema, SchemaGetter, SchemaIssue } from 'effect';
 import { URL } from 'node:url';
 import { inspect } from 'node:util';
 import * as path from 'path';
 import { nls } from '../i18n/index.js';
 import { NO_CONTROL_CHARS, contactEmailSchema } from '../utils/email.js';
-import { isValidComponentRef, normalizeHostDomains, type NormalizedHostDomains } from '../utils/lightningOut.js';
 import {
-  checkLightningOutEcaName,
-  decodeLightningOutAccess,
-  decodeLightningOutAppName,
-  decodeLightningOutRuntime,
-  type LightningOutGeneratorOptions
-} from '../utils/types.js';
+  isValidComponentRef,
+  LIGHTNING_OUT_ACCESS_MODES,
+  LIGHTNING_OUT_RUNTIMES,
+  lightningOutDeveloperName,
+  normalizeHostDomains,
+  type NormalizedHostDomains
+} from '../utils/lightningOut.js';
+import { type LightningOutGeneratorOptions } from '../utils/types.js';
 import { BaseGenerator } from './baseGenerator.js';
 
 const NON_BLANK = Schema.isPattern(/\S/);
 // A lone UTF-16 surrogate cannot be encoded as UTF-8 and would be written as U+FFFD, naming a different site.
 const LONE_SURROGATE_RE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
-
-const isHostDomainArray = Schema.is(Schema.mutable(Schema.Array(Schema.String)));
-const isNonBlank = Schema.is(Schema.String.check(NON_BLANK));
-const stringWithChecks = (message: string, [first, ...rest]: Parameters<typeof Schema.makeFilterGroup<string>>[0]) =>
-  Schema.String.annotate({ message }).check(
-    first.annotate({ message }),
-    ...rest.map((check) => check.annotate({ message }))
-  );
-const decodeSiteName = Schema.decodeUnknownResult(
-  stringWithChecks(nls.localize('InvalidLightningOutSiteName'), [
+const display = (value: unknown): string => (typeof value === 'string' ? value : inspect(value));
+const siteMessage = nls.localize('InvalidLightningOutSiteName');
+const isSiteName = Schema.is(
+  Schema.String.check(
     NON_BLANK,
     NO_CONTROL_CHARS,
     Schema.makeFilter((value) => !LONE_SURROGATE_RE.test(value))
-  ])
+  )
 );
-const checkEmail = (email: unknown) =>
-  Schema.decodeUnknownResult(contactEmailSchema(nls.localize('InvalidLightningOutContactEmail', display(email))))(
-    email
-  );
-const checkCallbackUrl = (url: unknown) =>
-  Schema.decodeUnknownResult(
-    stringWithChecks(nls.localize('InvalidLightningOutCallbackUrl', display(url)), [
-      Schema.isTrimmed(),
-      NO_CONTROL_CHARS,
-      Schema.makeFilter((value) => URL.parse(value)?.protocol === 'https:')
-    ])
-  )(url);
-const display = (value: unknown): string => (typeof value === 'string' ? value : inspect(value));
-const decodeComponents = Schema.decodeUnknownResult(
-  Schema.Array(
-    Schema.Unknown.check(
-      Schema.makeFilter((value) =>
-        typeof value === 'string' && isValidComponentRef(value)
-          ? undefined
-          : nls.localize('InvalidLightningOutComponent', display(value))
-      )
+const siteSchema = Schema.Unknown.check(Schema.makeFilter((value) => (isSiteName(value) ? undefined : siteMessage)));
+const runtimeSchema = Schema.Literals(LIGHTNING_OUT_RUNTIMES).annotate({
+  message: nls.localize('InvalidLightningOutRuntime', LIGHTNING_OUT_RUNTIMES.join(', '))
+});
+const accessSchema = Schema.Literals(LIGHTNING_OUT_ACCESS_MODES).annotate({
+  message: nls.localize('InvalidLightningOutAccess', LIGHTNING_OUT_ACCESS_MODES.join(', '))
+});
+const isValidAccess = Schema.is(accessSchema);
+const componentsSchema = Schema.Array(
+  Schema.Unknown.check(
+    Schema.makeFilter((value) =>
+      typeof value === 'string' && isValidComponentRef(value)
+        ? undefined
+        : nls.localize('InvalidLightningOutComponent', display(value))
     )
-  ).annotate({ message: nls.localize('InvalidLightningOutComponentsType') }),
-  { errors: 'all' }
+  )
+).annotate({ message: nls.localize('InvalidLightningOutComponentsType') });
+
+const hostDomainsTypeMessage = nls.localize('InvalidLightningOutHostDomainsType');
+const hostDomainArray = Schema.Array(Schema.String.annotate({ message: hostDomainsTypeMessage })).annotate({
+  message: hostDomainsTypeMessage
+});
+const normalizedHostDomains = Schema.Struct({
+  origins: Schema.mutable(Schema.Array(Schema.String)),
+  fileTokens: Schema.mutable(Schema.Array(Schema.String))
+});
+// The normalized origins need not round-trip: duplicates and spelling variants are discarded.
+const normalizeHosts = (arraySchema: typeof hostDomainArray) =>
+  arraySchema.pipe(
+    Schema.decodeTo(normalizedHostDomains, {
+      decode: SchemaGetter.transformEffect((hosts: readonly string[]) =>
+        Effect.try({
+          try: () => normalizeHostDomains(hosts),
+          catch: (error) => {
+            if (!(error instanceof Error)) throw error;
+            return new SchemaIssue.InvalidValue({ message: error.message });
+          }
+        })
+      ),
+      encode: SchemaGetter.transform(({ origins }) => origins)
+    })
+  );
+const optionalHosts = Schema.optionalKey(hostDomainArray.pipe(normalizeHosts));
+const requiredHosts = hostDomainArray.check(Schema.isMinLength(1)).pipe(normalizeHosts);
+const isContactEmail = Schema.is(contactEmailSchema());
+const isCallbackUrl = Schema.is(
+  Schema.String.check(
+    Schema.isTrimmed(),
+    NO_CONTROL_CHARS,
+    Schema.makeFilter((value) => URL.parse(value)?.protocol === 'https:')
+  )
 );
-const formatComponentIssues = SchemaIssue.makeFormatterStandardSchemaV1();
-const isMissing = (value: unknown): boolean => value == null || (typeof value === 'string' && !isNonBlank(value));
+const eca = Schema.Struct({
+  name: lightningOutDeveloperName('eca.name', 80),
+  contactEmail: Schema.Unknown.check(
+    Schema.makeFilter((value) =>
+      isContactEmail(value) ? undefined : nls.localize('InvalidLightningOutContactEmail', display(value))
+    )
+  ),
+  callbackUrl: Schema.Unknown.check(
+    Schema.makeFilter((value) =>
+      isCallbackUrl(value) ? undefined : nls.localize('InvalidLightningOutCallbackUrl', display(value))
+    )
+  )
+});
+const sharedFields = {
+  appName: lightningOutDeveloperName('appName', 64),
+  components: Schema.optionalKey(componentsSchema),
+  runtime: runtimeSchema
+};
+const clwrFields = {
+  ...sharedFields,
+  site: Schema.optionalKey(siteSchema),
+  access: Schema.optionalKey(accessSchema)
+};
+const coreOnlyAbsent = (field: string) =>
+  Schema.optionalKey(
+    Schema.Undefined.annotate({
+      message: nls.localize('InvalidLightningOutClwrOnly', field, 'LWR_CORE')
+    })
+  );
+const core = Schema.Struct({
+  ...sharedFields,
+  runtime: Schema.Literal('LWR_CORE'),
+  site: coreOnlyAbsent('site'),
+  access: coreOnlyAbsent('access'),
+  eca,
+  hostDomains: requiredHosts
+});
+const authenticated = Schema.Struct({
+  ...clwrFields,
+  runtime: Schema.Literal('CLWR'),
+  access: Schema.optionalKey(Schema.Literal('authenticated')),
+  eca,
+  hostDomains: requiredHosts
+});
+const guest = Schema.Struct({
+  ...clwrFields,
+  runtime: Schema.Literal('CLWR'),
+  access: Schema.Literal('guest'),
+  hostDomains: optionalHosts
+});
+// Selectors are invalid; check independent fields without guessing the ECA requirements.
+const invalidSelectors = Schema.Struct({ ...clwrFields, hostDomains: optionalHosts });
+const formatIssues = SchemaIssue.makeFormatterDefault();
 
 export default class LightningOutGenerator extends BaseGenerator<LightningOutGeneratorOptions> {
   // validateOptions() initializes this during super(); do not emit a field that resets it afterward.
   declare private normalizedHostDomains: NormalizedHostDomains;
 
   public validateOptions(): void {
-    const o = this.options;
-    const errors: string[] = [];
-    // JSON definitions may carry explicit nulls; treat them as absent.
-    const site = o.site ?? undefined;
-    const runtime: unknown = o.runtime;
-    const access = o.access ?? undefined;
-    const accessResult = access === undefined ? undefined : decodeLightningOutAccess(access);
-    const invalidAccess = accessResult !== undefined && Result.isFailure(accessResult);
-    // Invalid access cannot determine whether ECA inputs are needed. Guest with an invalid
-    // or missing runtime still only needs to fix its runtime, unless it explicitly chose LWR_CORE.
-    const skipEca = invalidAccess || (o.runtime !== 'LWR_CORE' && access === 'guest');
-    const eca = skipEca ? undefined : o.eca;
-    const hostDomains = o.hostDomains ?? undefined;
-    const hostDomainsIsArray = Array.isArray(hostDomains);
-    const validHostDomains = isHostDomainArray(hostDomains);
-
-    const missing: string[] = [];
-    if (isMissing(o.appName)) {
-      missing.push('appName');
+    const { site, access, components, hostDomains, ...required } = this.options;
+    // JSON definitions may carry explicit nulls; treat optional nulls as absent.
+    const input = {
+      ...required,
+      ...(site == null ? {} : { site }),
+      ...(access == null ? {} : { access }),
+      ...(components == null ? {} : { components }),
+      ...(hostDomains == null ? {} : { hostDomains })
+    };
+    const schema =
+      input.runtime === 'LWR_CORE'
+        ? core
+        : input.runtime !== 'CLWR' || (input.access !== undefined && !isValidAccess(input.access))
+          ? invalidSelectors
+          : input.access === 'guest'
+            ? guest
+            : authenticated;
+    const result = Schema.decodeUnknownResult(schema, { errors: 'all' })(input);
+    if (Result.isFailure(result)) {
+      throw new Error(nls.localize('InvalidLightningOutDefinition', `\n${formatIssues(result.failure.issue)}`));
     }
-    if (!skipEca && isMissing(eca?.name)) {
-      missing.push('eca.name');
-    }
-    if (isMissing(o.runtime)) {
-      missing.push('runtime');
-    }
-    if (!skipEca && (hostDomains === undefined || (hostDomainsIsArray && hostDomains.length === 0))) {
-      missing.push('hostDomains');
-    }
-    if (!skipEca && isMissing(eca?.contactEmail)) {
-      missing.push('eca.contactEmail');
-    }
-    if (!skipEca && isMissing(eca?.callbackUrl)) {
-      missing.push('eca.callbackUrl');
-    }
-    if (missing.length) {
-      errors.push(nls.localize('MissingLightningOutInputs', missing.join(', ')));
-    }
-
-    if (o.appName != null && o.appName !== '') {
-      const result = decodeLightningOutAppName(o.appName);
-      if (Result.isFailure(result)) errors.push(result.failure.message);
-    }
-    if (eca?.name != null && eca.name !== '') {
-      const e = checkLightningOutEcaName(eca.name);
-      if (e) {
-        errors.push(e);
-      }
-    }
-    if (runtime != null && runtime !== '') {
-      const result = decodeLightningOutRuntime(runtime);
-      if (Result.isFailure(result)) errors.push(result.failure.message);
-    }
-    if (hostDomains !== undefined && !hostDomainsIsArray) {
-      errors.push(nls.localize('InvalidLightningOutHostDomainsType'));
-    }
-    if (o.runtime === 'LWR_CORE') {
-      // Both are CLWR-only concepts; LWR_CORE is always authenticated with no site.
-      if (site !== undefined) {
-        errors.push(nls.localize('InvalidLightningOutClwrOnly', 'site', o.runtime));
-      }
-      if (access !== undefined) {
-        errors.push(nls.localize('InvalidLightningOutClwrOnly', 'access', o.runtime));
-      }
-    } else {
-      if (invalidAccess) {
-        errors.push(accessResult.failure.message);
-      }
-      if (site !== undefined) {
-        const result = decodeSiteName(site);
-        if (Result.isFailure(result)) errors.push(result.failure.message);
-      }
-    }
-    if (eca?.contactEmail != null && eca.contactEmail !== '') {
-      const result = checkEmail(eca.contactEmail);
-      if (Result.isFailure(result)) errors.push(result.failure.message);
-    }
-    if (eca?.callbackUrl != null && eca.callbackUrl !== '') {
-      const result = checkCallbackUrl(eca.callbackUrl);
-      if (Result.isFailure(result)) errors.push(result.failure.message);
-    }
-    const components = o.components ?? undefined;
-    if (components !== undefined) {
-      const result = decodeComponents(components);
-      if (Result.isFailure(result)) {
-        errors.push(...formatComponentIssues(result.failure.issue).issues.map(({ message }) => message));
-      }
-    }
-
-    let normalized: NormalizedHostDomains | undefined;
-    if (hostDomainsIsArray && !validHostDomains) {
-      errors.push(nls.localize('InvalidLightningOutHostDomainsType'));
-    } else if (validHostDomains && hostDomains.length) {
-      try {
-        normalized = normalizeHostDomains(hostDomains);
-      } catch (e) {
-        if (!(e instanceof Error)) {
-          throw e;
-        }
-        errors.push(e.message);
-      }
-    }
-
-    if (errors.length) {
-      throw new Error(nls.localize('InvalidLightningOutDefinition', `\n  - ${errors.join('\n  - ')}`));
-    }
-
-    this.normalizedHostDomains = normalized ?? { origins: [], fileTokens: [] };
+    this.normalizedHostDomains = result.success.hostDomains ?? { origins: [], fileTokens: [] };
   }
 
   public async generate(): Promise<void> {

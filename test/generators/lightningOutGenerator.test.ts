@@ -68,20 +68,10 @@ describe('LightningOutGenerator', () => {
   });
 
   describe('validateOptions', () => {
-    it('reports all missing required inputs at once', () => {
-      let msg = '';
-      try {
-        new LightningOutGenerator({
-          outputdir: outputDir
-        } as unknown as LightningOutOptions);
-      } catch (e) {
-        msg = (e as Error).message;
-      }
-      expect(msg).to.match(/appName/);
-      expect(msg).to.match(/eca\.name/);
-      expect(msg).to.match(/runtime/);
-      expect(msg).to.match(/hostDomains/);
-      expect(msg).to.match(/callbackUrl/i);
+    it('reports missing independent fields without guessing the runtime', () => {
+      expect(() => new LightningOutGenerator({ outputdir: outputDir } as LightningOutOptions)).to.throw(
+        /Missing key\s+at \["appName"\][\s\S]*Missing key\s+at \["runtime"\]/
+      );
     });
     it('throws when appName is not a valid DeveloperName', () => {
       expect(() => new LightningOutGenerator(baseOpts(outputDir, { appName: '9bad' }))).to.throw(/appName/i);
@@ -273,7 +263,7 @@ describe('LightningOutGenerator', () => {
       });
       it('missing runtime with access=guest reports only the missing runtime', () => {
         const msg = errorOf(guestOpts({ runtime: undefined as unknown as LightningOutGuestOptions['runtime'] }));
-        expect(msg).to.include(nls.localize('MissingLightningOutInputs', 'runtime'));
+        expect(msg).to.include('at ["runtime"]');
         expect(msg).to.not.match(/eca\.name|hostDomains/);
       });
       it('rejects " guest" (no trimming of the access enum)', () => {
@@ -291,21 +281,20 @@ describe('LightningOutGenerator', () => {
         expect(msg).to.include(nls.localize('InvalidLightningOutRuntime', 'LWR_CORE, CLWR'));
         expect(msg).to.not.match(/eca\.name|hostDomains|Missing required/);
       });
-      it('missing runtime with access=authenticated still reports the eca/hostDomains inputs', () => {
+      it('missing runtime with access=authenticated does not guess ECA requirements', () => {
         const msg = errorOf({
           appName: 'A',
           access: 'authenticated',
           outputdir: outputDir
         } as unknown as LightningOutOptions);
         expect(msg).to.match(/runtime/);
-        expect(msg).to.match(/eca\.name/);
-        expect(msg).to.match(/hostDomains/);
+        expect(msg).to.not.match(/eca|hostDomains/);
       });
       it('hostDomains: null is absent — fine for guest, missing for authenticated', () => {
         const nul = null as unknown as string[];
         expect(errorOf(guestOpts({ hostDomains: nul }))).to.equal('');
         expect(errorOf(baseOpts(outputDir, { runtime: 'CLWR', hostDomains: nul }))).to.include(
-          nls.localize('MissingLightningOutInputs', 'hostDomains')
+          'Missing key\n  at ["hostDomains"]'
         );
       });
       it('rejects non-string hostDomains elements without a raw TypeError', () => {
@@ -313,46 +302,59 @@ describe('LightningOutGenerator', () => {
         expect(msg).to.include(nls.localize('InvalidLightningOutHostDomainsType'));
         expect(msg).to.not.match(/is not a function/);
       });
-      it('aggregates malformed fields in validation order without throwing a TypeError', () => {
+      it('aggregates Core-only, ECA, component and host errors with field paths', () => {
         const msg = errorOf({
           ...baseOpts(outputDir),
           appName: 0,
           eca: { name: false, contactEmail: ['dev@example.com'], callbackUrl: 42 },
-          runtime: false,
-          hostDomains: [123],
+          access: 'guest',
+          hostDomains: ['ftp://example.test'],
           site: 7,
-          components: [true]
+          components: ['bad', 'c/valid', 'bad']
         } as unknown as LightningOutOptions);
-        expect(msg.split('\n  - ').slice(1)).toEqual([
-          expect.stringContaining('appName'),
-          expect.stringContaining('eca.name'),
-          nls.localize('InvalidLightningOutRuntime', 'LWR_CORE, CLWR'),
-          nls.localize('InvalidLightningOutSiteName'),
-          nls.localize('InvalidLightningOutContactEmail', "[ 'dev@example.com' ]"),
-          nls.localize('InvalidLightningOutCallbackUrl', '42'),
-          nls.localize('InvalidLightningOutComponent', 'true'),
-          nls.localize('InvalidLightningOutHostDomainsType')
-        ]);
+        expect(msg).to.include(nls.localize('InvalidLightningOutDefinition', ''));
+        for (const fieldPath of [
+          '["appName"]',
+          '["eca"]["name"]',
+          '["eca"]["contactEmail"]',
+          '["eca"]["callbackUrl"]',
+          '["access"]',
+          '["site"]',
+          '["components"][0]',
+          '["components"][2]',
+          '["hostDomains"]'
+        ]) {
+          expect(msg).to.include(`at ${fieldPath}`);
+        }
+        expect(msg).to.include(nls.localize('InvalidLightningOutClwrOnly', 'access', 'LWR_CORE'));
+        expect(msg).to.include('http or https');
+        expect(msg).to.not.match(/TypeError|\["components"\]\[1\]/);
       });
-      it('keeps app name and every component error in order, followed by host domain errors', () => {
-        const appName = `9${'a'.repeat(64)}`;
-        const msg = errorOf(
-          guestOpts({ appName, components: ['bad', 'c/valid', 'bad'], hostDomains: [123] as unknown as string[] })
-        );
-        expect(msg.split('\n  - ').slice(1)).toEqual([
-          `${nls.localize('InvalidLightningOutName', 'appName', appName)}\n  at ["appName"]`,
-          nls.localize('InvalidLightningOutComponent', 'bad'),
-          nls.localize('InvalidLightningOutComponent', 'bad'),
-          nls.localize('InvalidLightningOutHostDomainsType')
-        ]);
+      it('aggregates invalid selectors with independent field errors without ECA errors', () => {
+        const msg = errorOf({
+          ...baseOpts(outputDir),
+          runtime: false,
+          access: false,
+          site: 7,
+          hostDomains: [123],
+          components: [true],
+          eca: 0
+        } as unknown as LightningOutOptions);
+        for (const fieldPath of ['["runtime"]', '["access"]', '["site"]', '["hostDomains"][0]', '["components"][0]']) {
+          expect(msg).to.include(`at ${fieldPath}`);
+        }
+        expect(msg).to.not.match(/eca|applies only to runtime CLWR/);
       });
       it('ignores malformed ECA data for guest and suppresses ECA errors for malformed access', () => {
         const eca = { name: 123, contactEmail: [], callbackUrl: false };
         expect(errorOf(guestOpts({ eca } as unknown as LightningOutGuestOptions))).to.equal('');
         const msg = errorOf({ ...guestOpts(), eca, access: false } as unknown as LightningOutOptions);
-        expect(msg.split('\n  - ').slice(1)).toEqual([
-          nls.localize('InvalidLightningOutAccess', 'guest, authenticated')
-        ]);
+        expect(msg).to.equal(
+          nls.localize(
+            'InvalidLightningOutDefinition',
+            `\n${nls.localize('InvalidLightningOutAccess', 'guest, authenticated')}\n  at ["access"]`
+          )
+        );
       });
       it('rejects a non-array components value', () => {
         const msg = errorOf(guestOpts({ components: 'c/foo' as unknown as string[] }));
@@ -391,7 +393,7 @@ describe('LightningOutGenerator', () => {
           msg = (e as Error).message;
         }
         expect(msg).to.match(/hostDomains/);
-        expect(msg).to.match(/eca\.name/);
+        expect(msg).to.include('Missing key\n  at ["eca"]');
       });
       describe('additional site/access validation', () => {
         const clwr = (o: Partial<LightningOutOptions> = {}) => baseOpts(outputDir, { runtime: 'CLWR', ...o });
@@ -452,11 +454,11 @@ describe('LightningOutGenerator', () => {
         });
         it('site with a missing runtime reports the missing runtime (and validates the site as CLWR would)', () => {
           const ok = errorOf(baseOpts(outputDir, { runtime: undefined as unknown as 'CLWR', site: 'my_site' }));
-          expect(ok).to.include(nls.localize('MissingLightningOutInputs', 'runtime'));
+          expect(ok).to.include('at ["runtime"]');
           expect(ok).to.not.include('applies only to runtime CLWR');
           expect(ok).to.not.include(nls.localize('InvalidLightningOutSiteName'));
           const bad = errorOf(baseOpts(outputDir, { runtime: undefined as unknown as 'CLWR', site: '  ' }));
-          expect(bad).to.include(nls.localize('MissingLightningOutInputs', 'runtime'));
+          expect(bad).to.include('at ["runtime"]');
           expect(bad).to.include(nls.localize('InvalidLightningOutSiteName'));
         });
         for (const bad of ['', 'Guest', 'GUEST', 123]) {

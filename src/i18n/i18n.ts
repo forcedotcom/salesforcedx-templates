@@ -86,7 +86,6 @@ export const messages = {
   InvalidLightningOutHostDomain: 'Invalid host domain "%s": %s.',
   InvalidLightningOutHostDomainCollision:
     'Host domains "%s" and "%s" both map to the CorsWhitelistOrigin file name "%s"; use distinct domains.',
-  MissingLightningOutInputs: 'Missing required input(s): %s.',
   InvalidLightningOutContactEmail: 'Invalid contact email "%s".',
   InvalidLightningOutCallbackUrl: 'Invalid callback URL "%s": must be an absolute https URL.',
   InvalidLightningOutComponent:

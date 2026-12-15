@@ -7,7 +7,6 @@
 
 import { Result, Schema } from 'effect';
 import { URL } from 'node:url';
-import { inspect } from 'node:util';
 import { nls } from '../i18n/index.js';
 
 /**
@@ -77,7 +76,7 @@ function normalizeOne(raw: string): { origin: string } {
  * scheme other than http/https, dedupes case-insensitively, and throws
  * if two distinct origins collide on the same filename token.
  */
-export function normalizeHostDomains(raw: string[]): NormalizedHostDomains {
+export function normalizeHostDomains(raw: readonly string[]): NormalizedHostDomains {
   const origins: string[] = [];
   const fileTokens: string[] = [];
   const seen = new Set<string>();
@@ -100,12 +99,11 @@ export function normalizeHostDomains(raw: string[]): NormalizedHostDomains {
   return { origins, fileTokens };
 }
 
-export function lightningOutDeveloperName(field: string, maxLength: number, value?: unknown) {
-  const message = nls.localize('InvalidLightningOutName', field, typeof value === 'string' ? value : inspect(value));
-  return Schema.String.annotate(value === undefined ? {} : { message }).check(
-    Schema.isPattern(
-      /^[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)*$/,
-      value === undefined ? { expected: field } : { message }
+export function lightningOutDeveloperName(field: string, maxLength: number) {
+  const pattern = /^[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)*$/;
+  return Schema.String.annotate({ expected: field }).check(
+    Schema.makeFilter((value) =>
+      pattern.test(value) ? undefined : nls.localize('InvalidLightningOutName', field, value)
     ),
     Schema.isMaxLength(maxLength)
   );
@@ -118,9 +116,7 @@ export function lightningOutDeveloperName(field: string, maxLength: number, valu
  * or trailing underscore.
  */
 export function checkDeveloperName(value: string, field: string, maxLength: number): string | undefined {
-  const result = Schema.decodeUnknownResult(
-    Schema.Struct({ [field]: lightningOutDeveloperName(field, maxLength, value) })
-  )({
+  const result = Schema.decodeUnknownResult(Schema.Struct({ [field]: lightningOutDeveloperName(field, maxLength) }))({
     [field]: value
   });
   return Result.isFailure(result) ? result.failure.message : undefined;

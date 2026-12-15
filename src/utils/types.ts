@@ -110,7 +110,7 @@ const computeLanguage = () => Schema.Literals(COMPUTE_LANGUAGES);
 const MAX_SECONDARY_FIELDS = 11;
 const stringArray = Schema.mutable(Schema.Array(Schema.String));
 const flexipageSecondaryFields = stringArray.check(Schema.isMaxLength(MAX_SECONDARY_FIELDS));
-const lightningOutAppName = (value?: unknown) => lightningOutDeveloperName('appName', 64, value);
+
 const lightningOutEca = Schema.Struct({
   /** ECA DeveloperName (≤ 80 chars). */
   name: Schema.mutableKey(lightningOutDeveloperName('eca.name', 80)),
@@ -198,7 +198,7 @@ const optionFields = {
   }),
   lightningOutBase: Schema.Struct({
     /** LightningOutApp DeveloperName AND <applicationName> value (≤ 64 chars). */
-    appName: lightningOutAppName(),
+    appName: lightningOutDeveloperName('appName', 64),
     /** Optional component references exposed by the app (LWC "c/x" or Aura "c:X"). */
     components: Schema.optionalKey(stringArray),
     /**
@@ -309,27 +309,6 @@ export function checkComputeLanguage(value: unknown): void {
     value ? { computeLanguage: value } : {}
   );
 }
-
-export const decodeLightningOutAppName = (appName: unknown) =>
-  Schema.decodeUnknownResult(Schema.Struct({ appName: lightningOutAppName(appName) }))({ appName });
-
-export function checkLightningOutEcaName(name: string): string | undefined {
-  const result = Schema.decodeUnknownResult(
-    Schema.Struct({ eca: Schema.Struct({ name: lightningOutDeveloperName('eca.name', 80, name) }) })
-  )({ eca: { name } });
-  return Result.isFailure(result) ? result.failure.message : undefined;
-}
-
-export const decodeLightningOutRuntime = Schema.decodeUnknownResult(
-  optionFields.lightningOut.fields.runtime.annotate({
-    message: nls.localize('InvalidLightningOutRuntime', LIGHTNING_OUT_RUNTIMES.join(', '))
-  })
-);
-export const decodeLightningOutAccess = Schema.decodeUnknownResult(
-  optionFields.lightningOut.fields.access.schema.annotate({
-    message: nls.localize('InvalidLightningOutAccess', LIGHTNING_OUT_ACCESS_MODES.join(', '))
-  })
-);
 
 const decodeFlexipageTemplate = Schema.decodeUnknownSync(
   Schema.Struct({ template: optionFields.flexipage.fields.template, entityName: Schema.Unknown }).check(

@@ -1,6 +1,6 @@
 ---
 name: concise
-description: Writing style for agent docs; apply when editing Markdown in .claude/skills/, .claude/rules/, .cursor/rules/, or .claude/plans/.
+description: Writing style for agent docs; apply when editing Markdown in .agents/skills/, .claude/rules/, .cursor/rules/, or .claude/plans/.
 ---
 
 # Concise

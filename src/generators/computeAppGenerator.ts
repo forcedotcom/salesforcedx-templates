@@ -5,13 +5,8 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 import * as path from 'path';
-import {
-  ensureComputeForceignore,
-  prepareComputeApp,
-  toComputeAppHost,
-  validateComputeAppOptions
-} from '../utils/computeApp.js';
-import { type ComputeAppOptions } from '../utils/types.js';
+import { ensureComputeForceignore, prepareComputeApp, toComputeAppHost } from '../utils/computeApp.js';
+import { validateComputeAppOptions, type ComputeAppOptions } from '../utils/types.js';
 import { BaseGenerator } from './baseGenerator.js';
 
 const SFDX_PROJECT_FILE = 'sfdx-project.json';
@@ -23,7 +18,7 @@ const SFDX_PROJECT_FILE = 'sfdx-project.json';
  */
 export default class ComputeAppGenerator extends BaseGenerator<ComputeAppOptions> {
   public validateOptions(): void {
-    validateComputeAppOptions(this.options.appname, this.options, 'standalone');
+    validateComputeAppOptions(this.options);
   }
 
   public async generate(): Promise<void> {

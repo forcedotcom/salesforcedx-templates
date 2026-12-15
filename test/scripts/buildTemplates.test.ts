@@ -65,4 +65,30 @@ describe('build-templates', () => {
     build();
     assertTemplatesCopied();
   });
+
+  it('leaves macOS metadata out of built templates', () => {
+    const metadata = ['.DS_Store', path.join('project', '.husky', '.DS_Store')];
+    fs.mkdirSync(path.join(source, 'project', '.husky'));
+    for (const file of metadata) {
+      fs.writeFileSync(path.join(source, file), 'source metadata');
+    }
+    fs.mkdirSync(path.join(destination, 'project'), { recursive: true });
+    fs.mkdirSync(path.join(destination, 'project', '.husky'), { recursive: true });
+    fs.writeFileSync(path.join(destination, '.DS_Store'), 'stale destination metadata');
+    fs.writeFileSync(path.join(destination, 'project', '.DS_Store'), 'stale destination metadata');
+    fs.writeFileSync(path.join(destination, 'project', '.husky', '.DS_Store'), 'stale destination metadata');
+
+    build();
+
+    assert.deepStrictEqual(fs.readdirSync(destination, { recursive: true }).sort(), [
+      '.hidden',
+      'image.bin',
+      'project',
+      path.join('project', '.husky'),
+      path.join('project', 'config.json')
+    ]);
+    for (const file of metadata) {
+      assert.strictEqual(fs.readFileSync(path.join(source, file), 'utf8'), 'source metadata');
+    }
+  });
 });

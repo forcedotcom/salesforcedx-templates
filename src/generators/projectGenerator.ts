@@ -5,15 +5,8 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 import * as path from 'path';
-import {
-  ensureComputeForceignore,
-  prepareComputeApp,
-  toComputeAppHost,
-  validateComputeAppOptions
-} from '../utils/computeApp.js';
-import { CreateUtil } from '../utils/createUtil.js';
-import { PROJECT_TEMPLATES } from '../utils/projectTemplates.js';
-import { type GeneratorContext, type ProjectOptions } from '../utils/types.js';
+import { ensureComputeForceignore, prepareComputeApp, toComputeAppHost } from '../utils/computeApp.js';
+import { validateProjectOptions, type GeneratorContext, type ProjectOptions } from '../utils/types.js';
 import {
   BUILT_IN_FULL_TEMPLATES,
   FULL_TEMPLATE_DEFAULT_NAMES,
@@ -195,23 +188,7 @@ export default class ProjectGenerator extends BaseGenerator<ProjectOptions> {
   }
 
   public validateOptions(): void {
-    CreateUtil.checkInputs(this.options.template);
-    if (!PROJECT_TEMPLATES.includes(this.options.template)) {
-      throw new Error(
-        `Invalid project template: ${this.options.template}. Valid options: ${PROJECT_TEMPLATES.join(', ')}`
-      );
-    }
-
-    // Validate lwcLanguage if provided
-    if (this.options.lwcLanguage && !['javascript', 'typescript'].includes(this.options.lwcLanguage)) {
-      throw new Error(
-        `Invalid lwcLanguage value: '${this.options.lwcLanguage}'. Must be 'javascript' or 'typescript'.`
-      );
-    }
-
-    if (this.options.template === 'compute') {
-      validateComputeAppOptions(this.options.projectname, this.options, 'project');
-    }
+    validateProjectOptions(this.options);
   }
 
   public async generate(): Promise<void> {

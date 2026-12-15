@@ -5,6 +5,7 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
+import { Match, Option, Result } from 'effect';
 import { render } from 'ejs';
 import * as nodeFs from 'fs';
 import * as path from 'path';
@@ -37,16 +38,17 @@ export async function setCustomTemplatesRootPathOrGitRepo(
       return await loadCustomTemplatesGitRepo(url, forceLoadingRemoteRepo, fs);
     }
   } catch (error) {
-    if (typeof error !== 'object' || error === null || !('code' in error) || error.code !== 'ERR_INVALID_URL') {
-      throw error;
-    }
-
-    const localTemplatesPath = pathOrRepoUri;
-    if (fs.existsSync(localTemplatesPath)) {
-      return localTemplatesPath;
-    } else {
-      throw new Error(nls.localize('localCustomTemplateDoNotExist', localTemplatesPath));
-    }
+    return Match.value(error).pipe(
+      Match.when({ code: 'ERR_INVALID_URL' }, () => {
+        if (fs.existsSync(pathOrRepoUri)) {
+          return pathOrRepoUri;
+        }
+        throw new Error(nls.localize('localCustomTemplateDoNotExist', pathOrRepoUri));
+      }),
+      Match.orElse((unhandled) => {
+        throw unhandled;
+      })
+    );
   }
 }
 
@@ -570,19 +572,25 @@ export abstract class BaseGenerator<TOptions extends TemplateOptions> extends No
     mode: 'compare' | 'overwrite'
   ): Promise<void> {
     const relativePath = path.relative(this._cwd, destination);
-    const existing =
-      mode === 'compare' ? await this._fs.promises.readFile(destination, 'utf8').catch(() => undefined) : undefined;
-    if (existing && typeof content === 'string' && content.trim() === existing.trim()) {
-      this.changes.identical.push(relativePath);
-      return;
+    if (mode === 'compare') {
+      // Compare mode records the outcome before writing. An unreadable or empty destination counts as new.
+      const readDestination = await this._fs.promises.readFile(destination, 'utf8').then(Result.succeed, Result.fail);
+      const existing = readDestination.pipe(Result.getSuccess, Option.filter(Boolean));
+      if (Option.isSome(existing)) {
+        if (typeof content === 'string' && content.trim() === existing.value.trim()) {
+          this.changes.identical.push(relativePath);
+          return;
+        }
+        this.changes.conflicted.push(relativePath);
+        this.changes.forced.push(relativePath);
+      } else {
+        this.changes.created.push(relativePath);
+      }
     }
 
     await this._fs.promises.mkdir(path.dirname(destination), { recursive: true });
     await this._fs.promises.writeFile(destination, content);
-    if (existing) {
-      this.changes.conflicted.push(relativePath);
-      this.changes.forced.push(relativePath);
-    } else {
+    if (mode === 'overwrite') {
       this.changes.created.push(relativePath);
     }
   }

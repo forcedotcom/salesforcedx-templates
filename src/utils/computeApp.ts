@@ -5,19 +5,13 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 import type { BaseGenerator } from '../generators/baseGenerator.js';
-import type { ComputeAppOptions, ProjectOptions, TemplateOptions } from './types.js';
+import type { ComputeAppOptions, TemplateOptions } from './types.js';
 import type * as nodeFs from 'fs';
 import * as path from 'path';
-import { CreateUtil } from './createUtil.js';
-import { COMPUTE_LANGUAGES, type ComputeLanguage } from './projectTemplates.js';
+import { type ComputeLanguage } from './projectTemplates.js';
 
 const GITIGNORE = 'gitignore';
 const COMPUTE_APPS_DIR = 'computeApps';
-// The longest app name the deprecated `sf compute generate` accepted.
-const MAX_STANDALONE_APP_NAME_LENGTH = 80;
-
-// Deliberately simple: one @, no whitespace, and no characters that are special in XML
-const CONTACT_EMAIL_PATTERN = /^[^\s@<>&"']+@[^\s@<>&"']+\.[^\s@<>&"']+$/;
 
 // Source Deploy/Retrieve only reads the .forceignore at the project root, so these build and dependency
 // folders are added there (node_modules/ is already in the shared template)
@@ -25,30 +19,6 @@ const COMPUTE_FORCEIGNORE_HEADER = '# Compute app build output and dependencies'
 const COMPUTE_FORCEIGNORE_PATTERNS = ['.tap/', '.git/', '__pycache__/', 'target/', 'vendor/'];
 
 type ComputeAppTarget = { kind: 'project'; sourceDir: string } | { kind: 'standalone'; outputDir: string };
-
-export function validateComputeAppOptions(
-  appname: string,
-  { computeLanguage, computeContactEmail }: Pick<ProjectOptions, 'computeLanguage' | 'computeContactEmail'>,
-  kind: ComputeAppTarget['kind']
-): void {
-  // The app name is used in file paths, XML, and source code.
-  CreateUtil.checkInputs(appname);
-  if (kind === 'standalone' && appname.length > MAX_STANDALONE_APP_NAME_LENGTH) {
-    throw new Error(`The app name is ${appname.length} characters. Use ${MAX_STANDALONE_APP_NAME_LENGTH} or fewer.`);
-  }
-
-  if (kind === 'project' && !computeLanguage) {
-    throw new Error(`The compute template requires computeLanguage. Must be one of: ${COMPUTE_LANGUAGES.join(', ')}.`);
-  }
-  if (!computeLanguage || !COMPUTE_LANGUAGES.includes(computeLanguage)) {
-    throw new Error(
-      `Invalid computeLanguage value: '${String(computeLanguage)}'. Must be one of: ${COMPUTE_LANGUAGES.join(', ')}.`
-    );
-  }
-  if (computeContactEmail !== undefined && !CONTACT_EMAIL_PATTERN.test(computeContactEmail)) {
-    throw new Error(`Invalid computeContactEmail value: '${computeContactEmail}'. Must be an email address.`);
-  }
-}
 
 /**
  * What the compute helpers need from the generator that calls them: its own render, templatePath and

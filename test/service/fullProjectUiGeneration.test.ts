@@ -56,6 +56,75 @@ describe('full-project UI generation', () => {
     await fs.promises.rm(root, { force: true, recursive: true });
   });
 
+  it('expands shortened Payload paths without replacing the generated app and site names again', async () => {
+    // The alphanumeric name contains the original template name, so it must not be matched again.
+    const name = 'react-internalapp-test';
+    const payload = 'templates/project/reactinternalapp';
+    const paths = [
+      [
+        '_p_/_m_/_w_/_a_/src/_f_/_ls_/_ex_/_a_.txt',
+        'metadata/main/default/uiBundles/reactinternalapptest/src/features/language-switcher/__examples__/reactinternalapptest.txt'
+      ],
+      [
+        '_p_/_m_/_w_/_a_/src/_f_/_os_/_ex_/sample.txt',
+        'metadata/main/default/uiBundles/reactinternalapptest/src/features/object-search/__examples__/sample.txt'
+      ],
+      [
+        '_p_/_m_/_w_/_a_/src/_f_/_gs_/_c_/_det_/_fmt_/sample.txt',
+        'metadata/main/default/uiBundles/reactinternalapptest/src/features/global-search/components/detail/formatted/sample.txt'
+      ],
+      ['_p_/_m_/_ps_/reactinternalapp.txt', 'metadata/main/default/permissionsets/reactinternalapptest.txt'],
+      ['_p_/_m_/_dc_/config.txt', 'metadata/main/default/digitalExperienceConfigs/config.txt'],
+      [
+        '_p_/_m_/_d_/_s_/_a1_/reactinternalapp1.site.txt',
+        'metadata/main/default/digitalExperiences/site/reactinternalapptest1/reactinternalapptest1.site.txt'
+      ],
+      [
+        '_r_/skills/_k_/SKILL.md',
+        '.a4drules/skills/feature-react-agentforce-conversation-client-embedded-agent/SKILL.md'
+      ]
+    ] as const;
+    for (const [shortened] of paths) {
+      put(`${payload}/${shortened}`, '_a_/_a1_');
+    }
+    const service = new TemplateService(workspace, {
+      fs: workspaceFs(root),
+      templatesRootPath: path.join(virtualRoot, 'templates')
+    });
+
+    const result = await service.create(TemplateType.Project, { ...projectOptions, projectname: name });
+
+    const expanded = paths.map(([, file]) => path.join(name, file));
+    expect(result.created.toSorted()).toEqual(
+      [
+        ...expanded,
+        path.join(name, '.gitignore'),
+        path.join(name, 'README.md'),
+        path.join(name, 'config', 'project-scratch-def.json'),
+        path.join(name, 'sfdx-project.json')
+      ].sort()
+    );
+    for (const file of expanded) {
+      expect(fs.readFileSync(path.join(root, 'workspace', file), 'utf8')).toBe(
+        'reactinternalapptest/reactinternalapptest1'
+      );
+    }
+  });
+
+  it('preserves an app placeholder inserted by the package directory replacement', async () => {
+    put('templates/project/reactinternalapp/_p_/_m_/_w_/_a_/sample.txt', 'sample');
+    const service = new TemplateService(workspace, {
+      fs: workspaceFs(root),
+      templatesRootPath: path.join(virtualRoot, 'templates')
+    });
+
+    const result = await service.create(TemplateType.Project, { ...projectOptions, defaultpackagedir: 'metadata_a_' });
+
+    expect(result.created).toContain(
+      path.join(projectname, 'metadata_a_', 'main', 'default', 'uiBundles', 'MyApp', 'sample.txt')
+    );
+  });
+
   it('expands names in raw text after an EJS render error, overwrites it on rerun, and preserves an existing gitignore', async () => {
     put('templates/project/reactinternalapp/reactinternalapp.txt', '_a_: <%= missingVariable %>');
     const service = new TemplateService(workspace, {

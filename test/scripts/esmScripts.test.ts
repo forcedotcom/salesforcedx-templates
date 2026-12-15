@@ -45,8 +45,8 @@ for (const type of ['commonjs', 'module']) {
       write(
         'lib/utils/template-placeholders.js',
         type === 'module'
-          ? 'export const templatePlaceholdersSpec = [{ key: "KEY", placeholder: "_key_" }];'
-          : 'exports.templatePlaceholdersSpec = [{ key: "KEY", placeholder: "_key_" }];'
+          ? 'export const templatePlaceholdersSpec = [{ dirInNpm: "uiBundles", placeholder: "_key_" }];'
+          : 'exports.templatePlaceholdersSpec = [{ dirInNpm: "uiBundles", placeholder: "_key_" }];'
       );
       fs.mkdirSync(path.join(root, 'scripts'));
       for (const script of scripts) {
@@ -61,11 +61,11 @@ for (const type of ['commonjs', 'module']) {
     it('imports the copy script without running it and loads placeholders from either compiled module format', () => {
       write(
         'scripts/import-copy.mjs',
-        'import { PLACEHOLDERS, copyAllTemplates } from "./copy-templates.mjs"; console.log(PLACEHOLDERS.KEY, typeof copyAllTemplates);'
+        'import { copyAllTemplates } from "./copy-templates.mjs"; console.log(typeof copyAllTemplates);'
       );
       const result = run('import-copy.mjs');
       assert.strictEqual(result.status, 0, result.stdout + result.stderr);
-      assert.strictEqual(result.stdout, '_key_ function\n');
+      assert.strictEqual(result.stdout, 'function\n');
       assert.deepStrictEqual(fs.readdirSync(path.join(root, 'src/templates')), ['.hidden']);
     });
 

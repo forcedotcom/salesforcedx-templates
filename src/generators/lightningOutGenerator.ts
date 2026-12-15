@@ -38,9 +38,8 @@ const siteSchema = Schema.Unknown.check(Schema.makeFilter((value) => (isSiteName
 const runtimeSchema = Schema.Literals(LIGHTNING_OUT_RUNTIMES).annotate({
   message: nls.localize('InvalidLightningOutRuntime', LIGHTNING_OUT_RUNTIMES.join(', '))
 });
-const accessSchema = Schema.Literals(LIGHTNING_OUT_ACCESS_MODES).annotate({
-  message: nls.localize('InvalidLightningOutAccess', LIGHTNING_OUT_ACCESS_MODES.join(', '))
-});
+const accessMessage = nls.localize('InvalidLightningOutAccess', LIGHTNING_OUT_ACCESS_MODES.join(', '));
+const accessSchema = Schema.Literals(LIGHTNING_OUT_ACCESS_MODES);
 const isValidAccess = Schema.is(accessSchema);
 const componentsSchema = Schema.Array(
   Schema.Unknown.check(
@@ -50,7 +49,7 @@ const componentsSchema = Schema.Array(
         : nls.localize('InvalidLightningOutComponent', display(value))
     )
   )
-).annotate({ message: nls.localize('InvalidLightningOutComponentsType') });
+);
 
 const hostDomainsTypeMessage = nls.localize('InvalidLightningOutHostDomainsType');
 const hostDomainArray = Schema.Array(Schema.String.annotate({ message: hostDomainsTypeMessage })).annotate({
@@ -76,7 +75,9 @@ const normalizeHosts = (arraySchema: typeof hostDomainArray) =>
       encode: SchemaGetter.transform(({ origins }) => origins)
     })
   );
-const optionalHosts = Schema.optionalKey(hostDomainArray.pipe(normalizeHosts));
+const optionalHosts = Schema.optional(hostDomainArray.pipe(normalizeHosts)).annotate({
+  message: hostDomainsTypeMessage
+});
 const requiredHosts = hostDomainArray.check(Schema.isMinLength(1)).pipe(normalizeHosts);
 const isContactEmail = Schema.is(contactEmailSchema());
 const isCallbackUrl = Schema.is(
@@ -101,13 +102,15 @@ const eca = Schema.Struct({
 });
 const sharedFields = {
   appName: lightningOutDeveloperName('appName', 64),
-  components: Schema.optionalKey(componentsSchema),
+  components: Schema.optional(componentsSchema).annotate({
+    message: nls.localize('InvalidLightningOutComponentsType')
+  }),
   runtime: runtimeSchema
 };
 const clwrFields = {
   ...sharedFields,
-  site: Schema.optionalKey(siteSchema),
-  access: Schema.optionalKey(accessSchema)
+  site: Schema.optional(siteSchema),
+  access: Schema.optional(accessSchema.annotate({ message: accessMessage })).annotate({ message: accessMessage })
 };
 const coreOnlyAbsent = (field: string) =>
   Schema.optionalKey(
@@ -126,7 +129,7 @@ const core = Schema.Struct({
 const authenticated = Schema.Struct({
   ...clwrFields,
   runtime: Schema.Literal('CLWR'),
-  access: Schema.optionalKey(Schema.Literal('authenticated')),
+  access: Schema.optional(Schema.Literal('authenticated')),
   eca,
   hostDomains: requiredHosts
 });
@@ -145,24 +148,16 @@ export default class LightningOutGenerator extends BaseGenerator<LightningOutGen
   declare private normalizedHostDomains: NormalizedHostDomains;
 
   public validateOptions(): void {
-    const { site, access, components, hostDomains, ...required } = this.options;
-    // JSON definitions may carry explicit nulls; treat optional nulls as absent.
-    const input = {
-      ...required,
-      ...(site == null ? {} : { site }),
-      ...(access == null ? {} : { access }),
-      ...(components == null ? {} : { components }),
-      ...(hostDomains == null ? {} : { hostDomains })
-    };
+    const { runtime, access } = this.options;
     const schema =
-      input.runtime === 'LWR_CORE'
+      runtime === 'LWR_CORE'
         ? core
-        : input.runtime !== 'CLWR' || (input.access !== undefined && !isValidAccess(input.access))
+        : runtime !== 'CLWR' || (access !== undefined && !isValidAccess(access))
           ? invalidSelectors
-          : input.access === 'guest'
+          : access === 'guest'
             ? guest
             : authenticated;
-    const result = Schema.decodeUnknownResult(schema, { errors: 'all' })(input);
+    const result = Schema.decodeUnknownResult(schema, { errors: 'all' })(this.options);
     if (Result.isFailure(result)) {
       throw new Error(nls.localize('InvalidLightningOutDefinition', `\n${formatIssues(result.failure.issue)}`));
     }

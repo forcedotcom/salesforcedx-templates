@@ -9,54 +9,7 @@ import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { describe, it } from 'vitest';
-import {
-  PLACEHOLDER_KEYS,
-  WINDOWS_MAX_ALLOWABLE_PATH_LENGTH,
-  PACKAGE_DIR_PLACEHOLDER,
-  MAIN_DEFAULT_PLACEHOLDER,
-  UI_BUNDLES_PLACEHOLDER,
-  PERMISSIONSETS_PLACEHOLDER,
-  APP_PLACEHOLDER,
-  DIGITAL_EXPERIENCE_CONFIGS_PLACEHOLDER,
-  DIGITAL_EXPERIENCES_PLACEHOLDER,
-  SITE_PLACEHOLDER,
-  APP_SUFFIX_PLACEHOLDER,
-  A4DRULES_PLACEHOLDER,
-  A4D_SKILL_AGENTFORCE_PLACEHOLDER,
-  FEATURES_PLACEHOLDER,
-  LANGUAGE_SWITCHER_PLACEHOLDER,
-  OBJECT_SEARCH_PLACEHOLDER,
-  EXAMPLES_PLACEHOLDER,
-  GLOBAL_SEARCH_PLACEHOLDER,
-  COMPONENTS_PLACEHOLDER,
-  DETAIL_PLACEHOLDER,
-  FORMATTED_PLACEHOLDER
-} from '../../src/utils/uiBundleTemplateUtils.js';
-
-const { PLACEHOLDERS: copyScriptPlaceholders } = await import('../../scripts/copy-templates.mjs');
-
-/** Map of placeholder key → value for sync assertion (single source: uiBundleTemplateUtils). */
-const UI_BUNDLE_PLACEHOLDERS: Record<(typeof PLACEHOLDER_KEYS)[number], string> = {
-  PACKAGE_DIR_PLACEHOLDER,
-  MAIN_DEFAULT_PLACEHOLDER,
-  UI_BUNDLES_PLACEHOLDER,
-  PERMISSIONSETS_PLACEHOLDER,
-  APP_PLACEHOLDER,
-  DIGITAL_EXPERIENCE_CONFIGS_PLACEHOLDER,
-  DIGITAL_EXPERIENCES_PLACEHOLDER,
-  SITE_PLACEHOLDER,
-  APP_SUFFIX_PLACEHOLDER,
-  A4DRULES_PLACEHOLDER,
-  A4D_SKILL_AGENTFORCE_PLACEHOLDER,
-  FEATURES_PLACEHOLDER,
-  LANGUAGE_SWITCHER_PLACEHOLDER,
-  OBJECT_SEARCH_PLACEHOLDER,
-  EXAMPLES_PLACEHOLDER,
-  GLOBAL_SEARCH_PLACEHOLDER,
-  COMPONENTS_PLACEHOLDER,
-  DETAIL_PLACEHOLDER,
-  FORMATTED_PLACEHOLDER
-};
+import { WINDOWS_MAX_ALLOWABLE_PATH_LENGTH } from '../../src/utils/uiBundleTemplateUtils.js';
 
 /**
  * Path prefix for template paths as seen by pack:verify in the CLI (tmp/sf).
@@ -92,14 +45,6 @@ function getTemplateRoot(): string {
   }
   return '';
 }
-
-describe('Placeholder sync (copy-templates.mjs ↔ uiBundleTemplateUtils.ts)', () => {
-  it('placeholder constants in copy-templates.mjs match uiBundleTemplateUtils.ts', () => {
-    for (const key of PLACEHOLDER_KEYS) {
-      assert.strictEqual(copyScriptPlaceholders[key], UI_BUNDLE_PLACEHOLDERS[key], `Mismatch for ${key}`);
-    }
-  });
-});
 
 describe('Windows path length (pack:verify)', () => {
   it('all template files stay within Windows max allowable path length', (context) => {

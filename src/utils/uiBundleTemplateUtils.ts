@@ -4,6 +4,7 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
+import { escape as escapeRegExp } from 'effect/RegExp';
 import { compile, escapeXML, render, resolveInclude } from 'ejs';
 import * as nodeFs from 'fs';
 import * as path from 'path';
@@ -128,89 +129,10 @@ export const FULL_TEMPLATE_SKIP_DIRS = new Set(['node_modules', '.git']);
  */
 export const WINDOWS_MAX_ALLOWABLE_PATH_LENGTH = 157;
 
-/**
- * Path segment placeholders used in template dirs; replaced only during project generation.
- * Short names keep lib/templates paths short.
- */
-export const PACKAGE_DIR_PLACEHOLDER = '_p_';
-/** Replaced with defaultpackagedir (e.g. force-app). */
-export const MAIN_DEFAULT_PLACEHOLDER = '_m_';
-/** Replaced with literal "main/default". */
-export const UI_BUNDLES_PLACEHOLDER = '_w_';
-/** Replaced with literal "permissionsets". */
-export const PERMISSIONSETS_PLACEHOLDER = '_ps_';
-/** Replaced with the app folder name. */
-export const APP_PLACEHOLDER = '_a_';
-/** Replaced with project name (alphanumeric) for the UI bundle folder. */
-export const DIGITAL_EXPERIENCE_CONFIGS_PLACEHOLDER = '_dc_';
-/** Replaced with literal "digitalExperienceConfigs". */
-export const DIGITAL_EXPERIENCES_PLACEHOLDER = '_d_';
-/** Replaced with literal "digitalExperiences". */
-export const SITE_PLACEHOLDER = '_s_';
-/** Replaced with literal "site". */
-export const APP_SUFFIX_PLACEHOLDER = '_a1_';
-/** Replaced with project name + "1" (e.g. digital experience site folder). */
-export const A4DRULES_PLACEHOLDER = '_r_';
-/** Replaced with literal ".a4drules". */
-export const A4D_SKILL_AGENTFORCE_PLACEHOLDER = '_k_';
-/** Replaced with literal "feature-react-agentforce-conversation-client-embedded-agent". */
-/** Replaced with literal "features" (under app src; short for Windows path length). */
-export const FEATURES_PLACEHOLDER = '_f_';
-/** Replaced with literal "language-switcher". */
-export const LANGUAGE_SWITCHER_PLACEHOLDER = '_ls_';
-/** Replaced with literal "object-search". */
-export const OBJECT_SEARCH_PLACEHOLDER = '_os_';
-/** Replaced with literal "__examples__". */
-export const EXAMPLES_PLACEHOLDER = '_ex_';
-/** Replaced with literal "global-search". */
-export const GLOBAL_SEARCH_PLACEHOLDER = '_gs_';
-/** Replaced with literal "components". */
-export const COMPONENTS_PLACEHOLDER = '_c_';
-/** Replaced with literal "detail". */
-export const DETAIL_PLACEHOLDER = '_det_';
-/** Replaced with literal "formatted". */
-export const FORMATTED_PLACEHOLDER = '_fmt_';
-
-/** All placeholder keys; used by tests to assert sync with copy-templates.mjs */
-export const PLACEHOLDER_KEYS = [
-  'PACKAGE_DIR_PLACEHOLDER',
-  'MAIN_DEFAULT_PLACEHOLDER',
-  'UI_BUNDLES_PLACEHOLDER',
-  'PERMISSIONSETS_PLACEHOLDER',
-  'APP_PLACEHOLDER',
-  'DIGITAL_EXPERIENCE_CONFIGS_PLACEHOLDER',
-  'DIGITAL_EXPERIENCES_PLACEHOLDER',
-  'SITE_PLACEHOLDER',
-  'APP_SUFFIX_PLACEHOLDER',
-  'A4DRULES_PLACEHOLDER',
-  'A4D_SKILL_AGENTFORCE_PLACEHOLDER',
-  'FEATURES_PLACEHOLDER',
-  'LANGUAGE_SWITCHER_PLACEHOLDER',
-  'OBJECT_SEARCH_PLACEHOLDER',
-  'EXAMPLES_PLACEHOLDER',
-  'GLOBAL_SEARCH_PLACEHOLDER',
-  'COMPONENTS_PLACEHOLDER',
-  'DETAIL_PLACEHOLDER',
-  'FORMATTED_PLACEHOLDER'
-] as const;
-
 type PlaceholderReplacementCtx = {
   defaultpackagedir: string;
   projectnameAlphanumeric: string;
 };
-
-type TemplatePlaceholderEntry = {
-  key?: string;
-  placeholder: string;
-  dirInNpm: string;
-  parent: string;
-  toPath?: string;
-  removeEmptySibling?: string;
-  /** Literal string or key: defaultpackagedir | projectname | projectname1 */
-  replacement: string;
-};
-
-const TEMPLATE_PLACEHOLDERS_SPEC: TemplatePlaceholderEntry[] = templatePlaceholdersSpec;
 
 function resolveReplacement(replacement: string, ctx: PlaceholderReplacementCtx): string {
   switch (replacement) {
@@ -333,31 +255,29 @@ export async function generateBuiltInFullTemplate(
     company: `${process.env.USER || 'Demo'} company`
   };
 
-  const nameReplacementsEntry = FULL_TEMPLATE_DEFAULT_NAMES[template];
+  const defaultNames = FULL_TEMPLATE_DEFAULT_NAMES[template];
   const projectnameAlphanumeric = toAlphanumericForPath(projectname);
   const replacementCtx: PlaceholderReplacementCtx = {
     defaultpackagedir,
     projectnameAlphanumeric
   };
-  const nameReplacements: [string, string][] = TEMPLATE_PLACEHOLDERS_SPEC.map((entry) => [
-    entry.placeholder,
-    resolveReplacement(entry.replacement, replacementCtx)
-  ]);
-  // Add template-specific name replacements BEFORE placeholder replacements
-  // to avoid double-replacement (e.g., _a_ -> reactexternalapptest, then reactexternalapp -> reactexternalapptest again)
-  if (nameReplacementsEntry) {
-    nameReplacements.unshift(
-      [nameReplacementsEntry.withSuffix, `${projectnameAlphanumeric}1`],
-      [nameReplacementsEntry.base, projectnameAlphanumeric]
-    );
-  }
-  nameReplacements.push(
-    [APP_PLACEHOLDER, projectnameAlphanumeric],
-    [APP_SUFFIX_PLACEHOLDER, `${projectnameAlphanumeric}1`]
-  );
-
+  const replacements = {
+    // Match the suffixed template name before its base name.
+    ...(defaultNames && {
+      [defaultNames.withSuffix]: `${projectnameAlphanumeric}1`,
+      [defaultNames.base]: projectnameAlphanumeric
+    }),
+    ...Object.fromEntries(
+      templatePlaceholdersSpec.map(({ placeholder, replacement }) => [
+        placeholder,
+        resolveReplacement(replacement, replacementCtx)
+      ])
+    )
+  };
+  const replacementPattern = new RegExp(Object.keys(replacements).map(escapeRegExp).join('|'), 'g');
+  // Replace in one pass so an inserted name cannot match another replacement.
   const applyReplacements = (content: string): string =>
-    nameReplacements.reduce((out, [from, to]) => out.split(from).join(to), content);
+    content.replace(replacementPattern, (name) => replacements[name]);
 
   const renderTemplate = (sourcePath: string, content: string, locals: Record<string, unknown>): string => {
     const templateContent = content.replace(/^\uFEFF/, '');

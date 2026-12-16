@@ -25,6 +25,5 @@ npm run dev
 ## Deploy
 
 ```
-sf plugins install @salesforce/plugin-deploy-retrieve@compute
 sf project deploy start --metadata ComputeApp:<%- appname %> --target-org <org>
 ```

@@ -1,5 +1,5 @@
 import pytest
-from fastapi import HTTPException
+from fastapi import Depends, HTTPException
 from starlette.requests import Request
 
 
@@ -39,33 +39,58 @@ def test_get_health(client):
     assert response.json() == {"status": "ok"}
 
 
-def test_get_invocation_context_returns_parsed_context(monkeypatch):
+def test_get_invocation_context_parses_a_valid_header(client_context_header):
     """
-    Protected routes receive the context parse_invocation_context returns.
+    A valid x-client-context header is decoded by the real SDK helper.
     """
-    import heroku_applink as sdk
     from app.main import get_invocation_context
 
-    expected = object()
-    monkeypatch.setattr(sdk, "parse_invocation_context", lambda get_header: expected)
+    context = get_invocation_context(
+        request_with_headers({"x-client-context": client_context_header})
+    )
 
-    assert get_invocation_context(request_with_headers({})) is expected
+    assert context.org.id == "00D000000000001"
+    assert context.user.id == "005000000000001"
+    assert context.user.username == "admin@example.com"
 
 
-def test_get_invocation_context_rejects_invalid_header(monkeypatch):
+def test_get_invocation_context_rejects_a_missing_header():
     """
-    A missing or malformed x-client-context header becomes HTTP 400.
+    A missing x-client-context header becomes HTTP 400.
     """
-    import heroku_applink as sdk
     from app.main import get_invocation_context
-
-    def reject_header(get_header):
-        raise sdk.InvalidInboundDataError("The x-client-context header is missing.")
-
-    monkeypatch.setattr(sdk, "parse_invocation_context", reject_header)
 
     with pytest.raises(HTTPException) as caught:
         get_invocation_context(request_with_headers({}))
 
     assert caught.value.status_code == 400
-    assert caught.value.detail == "The x-client-context header is missing."
+    assert "x-client-context" in caught.value.detail
+
+
+def test_get_invocation_context_rejects_a_malformed_header():
+    """
+    A header that is not valid base64 JSON becomes HTTP 400.
+    """
+    from app.main import get_invocation_context
+
+    with pytest.raises(HTTPException) as caught:
+        get_invocation_context(request_with_headers({"x-client-context": "not base64!"}))
+
+    assert caught.value.status_code == 400
+
+
+def test_protected_route_requires_a_valid_header(client, client_context_header):
+    """
+    A route on the protected sub-app answers 400 without the header and 200 with it.
+    """
+    from app.main import get_invocation_context, sf_app
+
+    @sf_app.get("/whoami")
+    def whoami(context=Depends(get_invocation_context)):
+        return {"org_id": context.org.id}
+
+    assert client.get("/api/whoami").status_code == 400
+
+    response = client.get("/api/whoami", headers={"x-client-context": client_context_header})
+    assert response.status_code == 200
+    assert response.json() == {"org_id": "00D000000000001"}

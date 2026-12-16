@@ -11,9 +11,12 @@ built on the AppLink Python starter (FastAPI).
 
 Add your own routers (for example in a new `app/routers/` package) and mount them on `sf_app` in
 `app/main.py` (see the commented example there) for any endpoint that needs
-Salesforce context, or on `app` directly for a public webhook. Add a
+the invoking Salesforce org. Those routes read an `InvocationAppLinkContext`
+from the `x-client-context` header. Mount a public webhook on `app` directly. Add a
 matching operation in `api-spec.yaml` for each one that should be published
 as an External Service.
+
+Requires Python 3.12 or newer, and `heroku-applink` 2.x.
 
 ## Local development
 

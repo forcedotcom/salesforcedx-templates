@@ -1,35 +1,32 @@
 import fp from 'fastify-plugin';
-import salesforceSdk from '@heroku/applink';
+import {
+  InvalidInboundDataError,
+  parseInvocationContext,
+} from '@heroku/applink';
 
 const customAsyncHandlers = {};
 
 export default fp(async function (fastify, _opts) {
   /**
-   * Salesforce PreHandler to enrich requests.
+   * Salesforce preHandler.
    *
-   * Requests made from External Services contain additional context
-   * about the request and invoking org.  Context is used to hydrated
-   * Salesforce SDK APIs.
+   * Decodes the x-client-context header of External Service requests onto
+   * request.invocationContext.
    */
   const salesforcePreHandler = async (request, _reply) => {
-    request.sdk = salesforceSdk.init();
+    if (request.routeOptions.config?.salesforce?.parseRequest === false) {
+      return;
+    }
 
-    const routeOptions = request.routeOptions;
-    const hasSalesforceConfig =
-      routeOptions.config && routeOptions.config.salesforce;
-    if (
-      !(
-        hasSalesforceConfig &&
-        routeOptions.config.salesforce.parseRequest === false
-      )
-    ) {
-      // Enrich request with hydrated SDK APIs
-      const parsedRequest = request.sdk.salesforce.parseRequest(
-        request.headers,
-        request.body,
-        request.log
+    try {
+      request.invocationContext = parseInvocationContext(
+        name => request.headers[name]
       );
-      request.sdk = Object.assign(request.sdk, parsedRequest);
+    } catch (error) {
+      if (error instanceof InvalidInboundDataError) {
+        error.statusCode = 400;
+      }
+      throw error;
     }
   };
 
@@ -60,11 +57,9 @@ export default fp(async function (fastify, _opts) {
    * Apply Salesforce preHandlers to routes.
    *
    * {config: {salesforce: {parseRequest: false}}}
-   * Parsing is specific to External Service requests that contain additional
-   * request context.  Setting parseRequest:false will not parse the request
-   * to hydrate Salesforce SDK APIs to request.sdk.  This is required for
-   * requests NOT originating from External Services such as
-   * Data Action Target requests.
+   * skips x-client-context decoding. Use it for requests that are not
+   * External Service invocations, such as the mesh healthcheck or a public
+   * webhook.
    *
    * {config: {salesforce: {async: true || customResponseHandlerFunction}}},
    * When routes are as asynchronous, true applies a 201 response signalling
@@ -88,7 +83,7 @@ export default fp(async function (fastify, _opts) {
         customAsyncHandler;
       fastify.addHook('onResponse', async (request, reply) => {
         const routeIdx = `${request.method} ${request.routeOptions.url}`;
-        if (request.sdk && request.sdk.asyncComplete === true) {
+        if (request.applinkAsyncComplete === true) {
           request.log.info(`${routeIdx} is async complete`);
           return;
         }
@@ -97,7 +92,7 @@ export default fp(async function (fastify, _opts) {
         if (customAsyncHandler) {
           request.log.info(`Found async handler for route index ${routeIdx}`);
           await customAsyncHandler(request, reply);
-          request.sdk.asyncComplete = true;
+          request.applinkAsyncComplete = true;
           request.log.info(`Set async ${routeIdx} completes`);
         }
       });

@@ -10,7 +10,10 @@ built on the AppLink Node.js starter (Fastify).
 
 Add your own routes in `src/routes/index.js` (see the commented example
 there), and a matching operation in `api-spec.yaml` for each one that should
-be published as an External Service.
+be published as an External Service. Protected routes read
+`request.invocationContext`, decoded from the `x-client-context` header.
+
+Requires Node.js 24 or newer, and `@heroku/applink` 2.x.
 
 ## Local development
 

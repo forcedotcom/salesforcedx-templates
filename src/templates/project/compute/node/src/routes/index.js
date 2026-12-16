@@ -1,4 +1,4 @@
-export default async function (fastify, _opts) {
+export default async function (_fastify, _opts) {
   // Add your routes here. Every route registered this way automatically gets
   // the Salesforce preHandler from ../plugins/heroku-applink.js, which decodes
   // x-client-context onto request.invocationContext. For example:

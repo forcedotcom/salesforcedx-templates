@@ -317,7 +317,7 @@ describe('compute project template', () => {
       expect(fs.existsSync(projectDir)).to.be.false;
     });
 
-    ['my-app', 'My__App', '1App', 'App_', '../evil', 'My App'].forEach((projectname) => {
+    ['my-app', 'my_app', 'My__App', '1App', 'App_', '../evil', 'My App'].forEach((projectname) => {
       it(`rejects the project/app name '${projectname}'`, async () => {
         await expect(createCompute({ computeLanguage: 'node', projectname })).rejects.toThrow(Error);
         expect(fs.existsSync(path.join(OUTPUT_DIR, projectname))).to.be.false;

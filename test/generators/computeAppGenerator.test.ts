@@ -185,6 +185,16 @@ describe('compute app generator', () => {
       });
     });
 
+    it('rejects a single underscore, which the deploy rejects after a successful generate', async () => {
+      await expect(createComputeApp({ appname: 'my_app' })).rejects.toThrow('letters and numbers');
+      expect(fs.existsSync(computeAppsDir)).to.be.false;
+    });
+
+    it('accepts a letters-and-numbers app name', async () => {
+      await createComputeApp({ appname: 'MyApp1' });
+      expect(fs.existsSync(path.join(computeAppsDir, 'MyApp1'))).to.be.true;
+    });
+
     it('rejects a namespaced app name', async () => {
       await expect(createComputeApp({ appname: 'ns__MyApp' })).rejects.toThrow('2 consecutive underscores');
       expect(fs.existsSync(computeAppsDir)).to.be.false;

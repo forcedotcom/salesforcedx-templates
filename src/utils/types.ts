@@ -365,7 +365,7 @@ export function validateProjectOptions(options: ProjectOptions): void {
   if (options.lwcLanguage) decodeLwcLanguage({ lwcLanguage: options.lwcLanguage });
   if (options.template === 'compute') {
     // The project name is also used in app paths, XML and source code.
-    CreateUtil.checkInputs(options.projectname);
+    checkComputeAppName(options.projectname);
     if (!options.computeLanguage) {
       throw new Error(nls.localize('ProjectComputeLanguageRequired', COMPUTE_LANGUAGES.join(', ')));
     }
@@ -374,9 +374,17 @@ export function validateProjectOptions(options: ProjectOptions): void {
   }
 }
 
+/** Compute app names are stricter than the shared name check: the deploy rejects underscores. */
+function checkComputeAppName(name: string): void {
+  CreateUtil.checkInputs(name);
+  if (!/^[A-Za-z][A-Za-z0-9]*$/.test(name)) {
+    throw new Error(nls.localize('ComputeAppNameError'));
+  }
+}
+
 export function validateComputeAppOptions(options: ComputeAppOptions): void {
   const { appname } = decodeComputeAppName(options);
-  CreateUtil.checkInputs(appname);
+  checkComputeAppName(appname);
   checkComputeLanguage(options.computeLanguage);
   checkComputeEmail(options.computeContactEmail);
 }

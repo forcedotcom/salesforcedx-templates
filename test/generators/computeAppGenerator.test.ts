@@ -125,7 +125,7 @@ describe('compute app generator', () => {
     await createComputeApp({ appname: 'SecondApp' });
 
     const ignored = read(projectDir, '.forceignore').split(/\r?\n/);
-    ['.tap/', '.git/', '__pycache__/', 'target/', 'vendor/'].forEach((entry) =>
+    ['.tap/', '.git/', '__pycache__/', 'venv/', 'target/', 'vendor/'].forEach((entry) =>
       expect(
         ignored.filter((line) => line === entry),
         entry

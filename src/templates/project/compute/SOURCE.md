@@ -19,7 +19,7 @@ Changes from upstream (matching the deprecated `sf compute generate` command):
 - `bin/invoke.sh` / `bin/invoke.py`: default endpoints repointed from the example routes to routes that exist
   in the starter (`/api/accounts/` -> `/health`, `/accounts` -> `/healthcheck`, `/unitofwork` -> `/hello`).
 - Added what the `compute-develop` skill's scaffold script (`generate.py`) adds on top of `sf compute generate`, so the
-  skill can rely on this template alone: those ignore entries (`.tap/`, `.git/`, `__pycache__/`, `target/`,
+  skill can rely on this template alone: those ignore entries (`.tap/`, `.git/`, `__pycache__/`, `venv/`, `target/`,
   `vendor/`) are appended to the project-root `.forceignore`, because Source Deploy/Retrieve ignores an app-level one; node `package.json` sets tap's `allow-incomplete-coverage` (tap
   defaults to requiring 100% coverage, so `npm test` exits 1 on the starter); python `.python-version` is 3.12
   (upstream pins 3.13).
@@ -30,6 +30,8 @@ Changes from upstream (matching the deprecated `sf compute generate` command):
 - `.gitignore` is stored as `gitignore` (npm drops `.gitignore` files when publishing); the generator
   writes it back as `.gitignore`.
 - AppLink SDK 2.x: `@heroku/applink` `^2.0.0` (Node.js 24+) and `heroku-applink>=2.0.0,<3`. Protected routes decode
-  `x-client-context` and return 400 when it's missing or malformed; `bin/invoke.sh` and `bin/invoke.py` send it.
+  `x-client-context` and return 400 when it's missing or malformed; `bin/invoke.sh` and `bin/invoke.py` send it. Python dependencies have upper
+  bounds (`fastapi<1`, `uvicorn<1`, `pytest<10`), `invoke.py` defaults to port 3000 like the Procfile, and the
+  `pytest-asyncio` pin is dropped (the starter tests are synchronous). Node uses `@fastify/swagger-ui` `^6.1.5`, with a lockfile that has no known production advisories.
 
 To refresh a snapshot: fetch the new commit, reapply the changes above, and update the commit here.

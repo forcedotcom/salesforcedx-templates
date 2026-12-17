@@ -6,9 +6,8 @@
  */
 import { extension } from 'mime-types';
 import * as path from 'path';
-import { nls } from '../i18n/index.js';
 import { CreateUtil } from '../utils/createUtil.js';
-import { type StaticResourceOptions } from '../utils/types.js';
+import { staticResourceContentTypeError, type StaticResourceOptions } from '../utils/types.js';
 import { BaseGenerator } from './baseGenerator.js';
 
 const EXTENSION_TEMPLATES = ['js', 'css', 'json', 'txt'];
@@ -17,9 +16,8 @@ export default class StaticResourceGenerator extends BaseGenerator<StaticResourc
   public validateOptions(): void {
     CreateUtil.checkInputs(this.options.resourcename);
 
-    if (!extension(this.options.contenttype.toLowerCase())) {
-      throw new Error(nls.localize('InvalidMimeType'));
-    }
+    const error = staticResourceContentTypeError(this.options.contenttype);
+    if (error) throw new Error(error);
   }
 
   public async generate(): Promise<void> {

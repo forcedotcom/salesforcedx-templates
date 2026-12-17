@@ -23,12 +23,16 @@ export const messages = {
   ComputeAppNameError:
     'A compute app name can contain only letters and numbers, and must start with a letter, because the deploy rejects anything else.',
   ProjectComputeLanguageRequired: 'The compute template requires computeLanguage. Must be one of: %s.',
+  InvalidComputeContactEmail: 'Invalid computeContactEmail value. Must be an email address.',
+  MissingComputeAppsDir:
+    "The External Client App files are placed next to the '%s' folder, but the app would be created in %s. Use an output directory named '%s', or leave out the contact email.",
   InvalidMimeType: 'The value of this argument must be a valid MIME type.',
 
   MissingWaveTemplatesDir: "Analytics templates must have a parent folder named 'waveTemplates'.",
   MissingAuraDir: "Lightning bundles must have a parent folder named 'aura'.",
   MissingLWCDir: "Lightning bundles must have a parent folder named 'lwc'.",
   MissingUIBundlesDir: "UI bundles must have a parent folder named 'uiBundles'.",
+  InvalidUIBundleTemplate: 'UI bundle template must be one of: %s.',
   MissingFlexipagesDir: "FlexiPages must have a parent folder named 'flexipages'.",
   MissingLightningComponentTemplate: 'Template %s not available for component type %s.',
   MissingApexClassTemplate: 'Template %s not available for Apex classes.',

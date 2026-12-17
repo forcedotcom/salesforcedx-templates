@@ -5,100 +5,53 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import { Effect, Result, Schema, SchemaGetter, SchemaIssue } from 'effect';
-import { URL } from 'node:url';
-import { inspect } from 'node:util';
+import { Result, Schema, SchemaGetter, SchemaIssue } from 'effect';
 import * as path from 'path';
 import { nls } from '../i18n/index.js';
-import { NO_CONTROL_CHARS, contactEmailSchema } from '../utils/email.js';
 import {
-  isValidComponentRef,
   LIGHTNING_OUT_ACCESS_MODES,
   LIGHTNING_OUT_RUNTIMES,
+  lightningOutCallbackUrlCheck,
+  lightningOutComponentCheck,
+  lightningOutContactEmailCheck,
   lightningOutDeveloperName,
-  normalizeHostDomains,
+  lightningOutHostDomains,
+  lightningOutRequiredHostDomains,
+  lightningOutSiteCheck,
+  normalizeHostDomainsEffect,
   type NormalizedHostDomains
 } from '../utils/lightningOut.js';
 import { type LightningOutGeneratorOptions } from '../utils/types.js';
 import { BaseGenerator } from './baseGenerator.js';
 
-const NON_BLANK = Schema.isPattern(/\S/);
-// A lone UTF-16 surrogate cannot be encoded as UTF-8 and would be written as U+FFFD, naming a different site.
-const LONE_SURROGATE_RE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
-const display = (value: unknown): string => (typeof value === 'string' ? value : inspect(value));
-const siteMessage = nls.localize('InvalidLightningOutSiteName');
-const isSiteName = Schema.is(
-  Schema.String.check(
-    NON_BLANK,
-    NO_CONTROL_CHARS,
-    Schema.makeFilter((value) => !LONE_SURROGATE_RE.test(value))
-  )
-);
-const siteSchema = Schema.Unknown.check(Schema.makeFilter((value) => (isSiteName(value) ? undefined : siteMessage)));
+const siteSchema = Schema.Unknown.check(lightningOutSiteCheck);
 const runtimeSchema = Schema.Literals(LIGHTNING_OUT_RUNTIMES).annotate({
   message: nls.localize('InvalidLightningOutRuntime', LIGHTNING_OUT_RUNTIMES.join(', '))
 });
 const accessMessage = nls.localize('InvalidLightningOutAccess', LIGHTNING_OUT_ACCESS_MODES.join(', '));
 const accessSchema = Schema.Literals(LIGHTNING_OUT_ACCESS_MODES);
 const isValidAccess = Schema.is(accessSchema);
-const componentsSchema = Schema.Array(
-  Schema.Unknown.check(
-    Schema.makeFilter((value) =>
-      typeof value === 'string' && isValidComponentRef(value)
-        ? undefined
-        : nls.localize('InvalidLightningOutComponent', display(value))
-    )
-  )
-);
-
-const hostDomainsTypeMessage = nls.localize('InvalidLightningOutHostDomainsType');
-const hostDomainArraySchema = Schema.Array(Schema.String.annotate({ message: hostDomainsTypeMessage })).annotate({
-  message: hostDomainsTypeMessage
-});
+const componentsSchema = Schema.Array(Schema.Unknown.check(lightningOutComponentCheck));
 const normalizedHostDomainsSchema = Schema.Struct({
   origins: Schema.mutable(Schema.Array(Schema.String)),
   fileTokens: Schema.mutable(Schema.Array(Schema.String))
 });
 // The normalized origins need not round-trip: duplicates and spelling variants are discarded.
-const withNormalizedHostDomains = (arraySchema: typeof hostDomainArraySchema) =>
+const withNormalizedHostDomains = (arraySchema: typeof lightningOutHostDomains) =>
   arraySchema.pipe(
     Schema.decodeTo(normalizedHostDomainsSchema, {
-      decode: SchemaGetter.transformEffect((hosts: readonly string[]) =>
-        Effect.try({
-          try: () => normalizeHostDomains(hosts),
-          catch: (error) => {
-            if (!(error instanceof Error)) throw error;
-            return new SchemaIssue.InvalidValue({ message: error.message });
-          }
-        })
-      ),
+      decode: SchemaGetter.transformEffect(normalizeHostDomainsEffect),
       encode: SchemaGetter.transform(({ origins }) => origins)
     })
   );
-const optionalHostDomainsSchema = Schema.optional(hostDomainArraySchema.pipe(withNormalizedHostDomains)).annotate({
-  message: hostDomainsTypeMessage
+const optionalHostDomainsSchema = Schema.optional(lightningOutHostDomains.pipe(withNormalizedHostDomains)).annotate({
+  message: nls.localize('InvalidLightningOutHostDomainsType')
 });
-const nonEmptyHostDomainsSchema = hostDomainArraySchema.check(Schema.isMinLength(1)).pipe(withNormalizedHostDomains);
-const isContactEmail = Schema.is(contactEmailSchema());
-const isHttpsCallbackUrl = Schema.is(
-  Schema.String.check(
-    Schema.isTrimmed(),
-    NO_CONTROL_CHARS,
-    Schema.makeFilter((value) => URL.parse(value)?.protocol === 'https:')
-  )
-);
+const nonEmptyHostDomainsSchema = lightningOutRequiredHostDomains.pipe(withNormalizedHostDomains);
 const eca = Schema.Struct({
   name: lightningOutDeveloperName('eca.name', 80),
-  contactEmail: Schema.Unknown.check(
-    Schema.makeFilter((value) =>
-      isContactEmail(value) ? undefined : nls.localize('InvalidLightningOutContactEmail', display(value))
-    )
-  ),
-  callbackUrl: Schema.Unknown.check(
-    Schema.makeFilter((value) =>
-      isHttpsCallbackUrl(value) ? undefined : nls.localize('InvalidLightningOutCallbackUrl', display(value))
-    )
-  )
+  contactEmail: Schema.Unknown.check(lightningOutContactEmailCheck),
+  callbackUrl: Schema.Unknown.check(lightningOutCallbackUrlCheck)
 });
 const sharedFields = {
   appName: lightningOutDeveloperName('appName', 64),

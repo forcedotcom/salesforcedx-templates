@@ -6,7 +6,7 @@
  */
 import * as path from 'path';
 import { nls } from '../i18n/index.js';
-import { CreateUtil } from '../utils/createUtil.js';
+import { CreateUtil, hasOutputDirectory } from '../utils/createUtil.js';
 import { type AnalyticsTemplateOptions } from '../utils/types.js';
 import { BaseGenerator } from './baseGenerator.js';
 
@@ -14,8 +14,7 @@ export default class AnalyticsTemplateGenerator extends BaseGenerator<AnalyticsT
   public validateOptions(): void {
     CreateUtil.checkInputs(this.options.templatename);
 
-    const fileparts = path.resolve(this.outputdir).split(path.sep);
-    if (!fileparts.includes('waveTemplates')) {
+    if (!hasOutputDirectory(this.outputdir, 'waveTemplates')) {
       throw new Error(nls.localize('MissingWaveTemplatesDir'));
     }
   }

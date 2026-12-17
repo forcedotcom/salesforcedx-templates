@@ -8,45 +8,24 @@
 import * as path from 'path';
 import { nls } from '../i18n/index.js';
 import { camelCaseToTitleCase } from '../utils/camelCaseToTitleCase.js';
-import { CreateUtil } from '../utils/createUtil.js';
+import { CreateUtil, hasOutputDirectory } from '../utils/createUtil.js';
 import { type UIEmbeddingOptions } from '../utils/types.js';
-import { isAllowedUIEmbeddingSrcUrl, UI_EMBEDDING_SANDBOX_TOKENS } from '../utils/uiEmbedding.js';
+import { uiEmbeddingSrcError, uiEmbeddingTitleError, uiEmbeddingSandboxError } from '../utils/uiEmbedding.js';
 import { BaseGenerator } from './baseGenerator.js';
-
-const VALID_SANDBOX_TOKENS: ReadonlySet<string> = new Set(UI_EMBEDDING_SANDBOX_TOKENS);
 
 export default class UIEmbeddingGenerator extends BaseGenerator<UIEmbeddingOptions> {
   public validateOptions(): void {
     CreateUtil.checkInputs(this.options.componentname);
 
-    const fileparts = path.resolve(this.outputdir).split(path.sep);
-    if (!this.options.internal && !fileparts.includes('lwc')) {
+    if (!this.options.internal && !hasOutputDirectory(this.outputdir, 'lwc')) {
       throw new Error(nls.localize('MissingLWCDir'));
     }
 
-    if (!isAllowedUIEmbeddingSrcUrl(this.options.src)) {
-      throw new Error(nls.localize('InvalidUIEmbeddingSrcUrl'));
-    }
-
-    if (this.options.src.includes("'")) {
-      throw new Error(nls.localize('InvalidUIEmbeddingSrcChar'));
-    }
-
-    if (!this.options.title?.trim()) {
-      throw new Error(nls.localize('MissingUIEmbeddingTitle'));
-    }
-
-    if (this.options.title.includes('"')) {
-      throw new Error(nls.localize('InvalidUIEmbeddingTitleChar'));
-    }
-
-    const tokens = this.options.sandbox.split(/\s+/).filter(Boolean);
-    const invalid = tokens.filter((t) => !VALID_SANDBOX_TOKENS.has(t));
-    if (invalid.length) {
-      throw new Error(
-        nls.localize('InvalidUIEmbeddingSandboxToken', invalid.join(', '), [...VALID_SANDBOX_TOKENS].join(', '))
-      );
-    }
+    const error =
+      uiEmbeddingSrcError(this.options.src) ??
+      uiEmbeddingTitleError(this.options.title) ??
+      uiEmbeddingSandboxError(this.options.sandbox);
+    if (error) throw new Error(error);
   }
 
   public async generate(): Promise<void> {

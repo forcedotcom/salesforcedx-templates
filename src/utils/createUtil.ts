@@ -9,35 +9,37 @@ import * as path from 'path';
 import { nls } from '../i18n/index.js';
 import { dirnameTemplatesDefault } from './constants.js';
 
+export function templateNameError(value: string): string | undefined {
+  if (!/^\w+$/.test(value)) return nls.localize('AlphaNumericNameError');
+  if (!/^[A-Za-z]/.test(value)) return nls.localize('NameMustStartWithLetterError');
+  if (/_$/.test(value)) return nls.localize('EndWithUnderscoreError');
+  if (/__/.test(value)) return nls.localize('DoubleUnderscoreError');
+  return undefined;
+}
+
+export function sObjectTypeError(value: string): string | undefined {
+  if (!/^[A-Za-z]\w*$/.test(value) || value.endsWith('_')) return nls.localize('InvalidSObjectType', value);
+  return undefined;
+}
+
+export function hasOutputDirectory(outputdir: string | undefined, directory: string): boolean {
+  return path
+    .resolve(outputdir ?? '.')
+    .split(path.sep)
+    .includes(directory);
+}
+
 export class CreateUtil {
   public static checkInputs(flagValue: string): string {
-    const alphaRegExp = /^\w+$/;
-
-    if (!alphaRegExp.test(flagValue)) {
-      throw new Error(nls.localize('AlphaNumericNameError'));
-    }
-    const letterStartRegExp = /^[A-Za-z]/;
-
-    if (!letterStartRegExp.test(flagValue)) {
-      throw new Error(nls.localize('NameMustStartWithLetterError'));
-    }
-    const endUnderscore = /_$/;
-    if (endUnderscore.test(flagValue)) {
-      throw new Error(nls.localize('EndWithUnderscoreError'));
-    }
-    const dblUnderscore = /__/;
-    if (dblUnderscore.test(flagValue)) {
-      throw new Error(nls.localize('DoubleUnderscoreError'));
-    }
+    const error = templateNameError(flagValue);
+    if (error) throw new Error(error);
     return '';
   }
 
   /** Validate an SObject API name (e.g. Account, MyObject__c, ns__MyObject__c). */
   public static checkSObjectType(sobjectType: string): void {
-    const sObjectRegExp = /^[A-Za-z]\w*$/;
-    if (!sObjectRegExp.test(sobjectType) || sobjectType.endsWith('_')) {
-      throw new Error(nls.localize('InvalidSObjectType', sobjectType));
-    }
+    const error = sObjectTypeError(sobjectType);
+    if (error) throw new Error(error);
   }
 
   // TODO: switch filetype to a string instead of regex

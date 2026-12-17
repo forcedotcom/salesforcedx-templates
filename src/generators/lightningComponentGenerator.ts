@@ -8,7 +8,7 @@
 import * as path from 'path';
 import { nls } from '../i18n/index.js';
 import { camelCaseToTitleCase } from '../utils/camelCaseToTitleCase.js';
-import { CreateUtil } from '../utils/createUtil.js';
+import { CreateUtil, hasOutputDirectory } from '../utils/createUtil.js';
 import { type LightningComponentOptions } from '../utils/types.js';
 import { BaseGenerator } from './baseGenerator.js';
 
@@ -17,12 +17,10 @@ export default class LightningComponentGenerator extends BaseGenerator<Lightning
     CreateUtil.checkInputs(this.options.componentname);
     CreateUtil.checkInputs(this.options.template);
 
-    const fileparts = path.resolve(this.outputdir).split(path.sep);
-
     if (!this.options.internal) {
-      if (this.options.type === 'lwc' && !fileparts.includes('lwc')) {
+      if (this.options.type === 'lwc' && !hasOutputDirectory(this.outputdir, 'lwc')) {
         throw new Error(nls.localize('MissingLWCDir'));
-      } else if (!fileparts.includes('aura') && this.options.type === 'aura') {
+      } else if (this.options.type === 'aura' && !hasOutputDirectory(this.outputdir, 'aura')) {
         throw new Error(nls.localize('MissingAuraDir'));
       }
     }

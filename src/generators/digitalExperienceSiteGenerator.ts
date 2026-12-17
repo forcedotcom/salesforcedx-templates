@@ -6,9 +6,8 @@
  */
 import * as crypto from 'node:crypto';
 import * as path from 'path';
-import { nls } from '../i18n/index.js';
 import { CreateUtil } from '../utils/createUtil.js';
-import { type DigitalExperienceSiteOptions } from '../utils/types.js';
+import { digitalExperienceSiteUrlPrefixError, type DigitalExperienceSiteOptions } from '../utils/types.js';
 import { BaseGenerator } from './baseGenerator.js';
 
 const TEMPLATE_ROOT = 'digitalexperiencesite';
@@ -21,12 +20,8 @@ export default class DigitalExperienceSiteGenerator extends BaseGenerator<Digita
 
     // site name allows anything, but we will strip it down for dev name
 
-    // url path prefix must be strictly alphanumeric, no "-" or "_", can start with a number
-    // empty string is allowed (for sites without a prefix)
-    const alphaRegExp = /^[a-zA-Z0-9]*$/;
-    if (!alphaRegExp.test(this.options.urlpathprefix)) {
-      throw new Error(nls.localize('AlphaNumericValidationError', 'url-path-prefix'));
-    }
+    const error = digitalExperienceSiteUrlPrefixError(this.options.urlpathprefix);
+    if (error) throw new Error(error);
   }
 
   public async generate(): Promise<void> {

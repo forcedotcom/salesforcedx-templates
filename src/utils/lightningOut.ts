@@ -5,9 +5,11 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import { Result, Schema } from 'effect';
+import { Effect, Result, Schema, SchemaIssue } from 'effect';
 import { URL } from 'node:url';
+import { inspect } from 'node:util';
 import { nls } from '../i18n/index.js';
+import { NO_CONTROL_CHARS, contactEmailSchema } from './email.js';
 
 /**
  * Runtimes supported by a Lightning Out 2.0 app.
@@ -98,6 +100,55 @@ export function normalizeHostDomains(raw: readonly string[]): NormalizedHostDoma
   }
   return { origins, fileTokens };
 }
+
+export const normalizeHostDomainsEffect = (hosts: readonly string[]) =>
+  Effect.try({
+    try: () => normalizeHostDomains(hosts),
+    catch: (error) => {
+      if (!(error instanceof Error)) throw error;
+      return new SchemaIssue.InvalidValue({ message: error.message });
+    }
+  });
+
+const display = (value: unknown): string => (typeof value === 'string' ? value : inspect(value));
+// A lone UTF-16 surrogate would be written as U+FFFD in UTF-8, naming a different site.
+const LONE_SURROGATE_RE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+const isSiteName = Schema.is(
+  Schema.String.check(
+    Schema.isPattern(/\S/),
+    NO_CONTROL_CHARS,
+    Schema.makeFilter((value) => !LONE_SURROGATE_RE.test(value))
+  )
+);
+const isContactEmail = Schema.is(contactEmailSchema());
+const isHttpsCallbackUrl = Schema.is(
+  Schema.String.check(
+    Schema.isTrimmed(),
+    NO_CONTROL_CHARS,
+    Schema.makeFilter((value) => URL.parse(value)?.protocol === 'https:')
+  )
+);
+
+export const lightningOutSiteCheck = Schema.makeFilter((value: unknown) =>
+  isSiteName(value) ? undefined : nls.localize('InvalidLightningOutSiteName')
+);
+export const lightningOutComponentCheck = Schema.makeFilter((value: unknown) =>
+  typeof value === 'string' && isValidComponentRef(value)
+    ? undefined
+    : nls.localize('InvalidLightningOutComponent', display(value))
+);
+export const lightningOutContactEmailCheck = Schema.makeFilter((value: unknown) =>
+  isContactEmail(value) ? undefined : nls.localize('InvalidLightningOutContactEmail', display(value))
+);
+export const lightningOutCallbackUrlCheck = Schema.makeFilter((value: unknown) =>
+  isHttpsCallbackUrl(value) ? undefined : nls.localize('InvalidLightningOutCallbackUrl', display(value))
+);
+
+const hostDomainsTypeMessage = nls.localize('InvalidLightningOutHostDomainsType');
+export const lightningOutHostDomains = Schema.mutable(
+  Schema.Array(Schema.String.annotate({ message: hostDomainsTypeMessage }))
+).annotate({ message: hostDomainsTypeMessage });
+export const lightningOutRequiredHostDomains = lightningOutHostDomains.check(Schema.isMinLength(1));
 
 export function lightningOutDeveloperName(field: string, maxLength: number) {
   const pattern = /^[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)*$/;

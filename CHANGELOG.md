@@ -1,3 +1,14 @@
+## [67.1.1](https://github.com/forcedotcom/salesforcedx-templates/compare/67.1.0...67.1.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* give the Python compute template upper bounds, a port that matches its Procfile, and an accurate README - W-25349485 ([7a06caa](https://github.com/forcedotcom/salesforcedx-templates/commit/7a06caa405b4ece84182598de9ccdd8eebebbed1))
+* refresh Node compute template dependencies and ignore venv/ on deploy - W-25349485 ([4a545d1](https://github.com/forcedotcom/salesforcedx-templates/commit/4a545d1debf4ef2feaa3102c6afdb81a247541eb))
+* reject compute app names with underscores at generate time - W-25349485 ([41c4500](https://github.com/forcedotcom/salesforcedx-templates/commit/41c4500fd7629e1196aeb15551a6d7c3109dca2c))
+
+
+
 # [67.1.0](https://github.com/forcedotcom/salesforcedx-templates/compare/67.0.0...67.1.0) (2026-12-17)
 
 

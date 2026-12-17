@@ -137,12 +137,13 @@ REQUEST_ID="${ORG_ID}-$(uuidgen | tr '[:upper:]' '[:lower:]')-$(date -u +%Y-%m-%
 # Build client context
 CLIENT_CONTEXT=$(base64_encode <<EOF
 {
+  "version": "1.0",
   "requestId": "${REQUEST_ID}",
   "accessToken": "${ACCESS_TOKEN}",
   "apiVersion": "62.0",
   "namespace": "",
   "orgId": "${ORG_ID}",
-  "orgDomainUrl": "${ORG_DOMAIN}",
+  "orgDomainUrl": "https://${ORG_DOMAIN}",
   "userContext": {
     "userId": "${USER_ID}",
     "username": "admin@mycompany.com"

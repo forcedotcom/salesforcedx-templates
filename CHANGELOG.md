@@ -1,3 +1,18 @@
+# [67.1.0](https://github.com/forcedotcom/salesforcedx-templates/compare/67.0.0...67.1.0) (2026-12-17)
+
+
+### Bug Fixes
+
+* give the Python compute template tests an HTTP client and real SDK coverage - W-25349483 ([b3142d5](https://github.com/forcedotcom/salesforcedx-templates/commit/b3142d5fa108c83db834b681b6eadf2676bde3d2))
+* lint-clean the Node compute template routes file - W-25349483 ([cbef147](https://github.com/forcedotcom/salesforcedx-templates/commit/cbef1476ab89d64b78be64da34bead9bab4653df))
+
+
+### Features
+
+* upgrade compute templates to AppLink SDK 2.0 ([5e644d2](https://github.com/forcedotcom/salesforcedx-templates/commit/5e644d22739fa307bb5ccc50d7374012bd65bb2f))
+
+
+
 # [67.0.0](https://github.com/forcedotcom/salesforcedx-templates/compare/66.24.2...67.0.0) (2026-12-10)
 
 

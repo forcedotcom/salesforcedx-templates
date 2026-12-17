@@ -125,7 +125,7 @@ describe('compute app generator', () => {
     await createComputeApp({ appname: 'SecondApp' });
 
     const ignored = read(projectDir, '.forceignore').split(/\r?\n/);
-    ['.tap/', '.git/', '__pycache__/', 'target/', 'vendor/'].forEach((entry) =>
+    ['.tap/', '.git/', '__pycache__/', 'venv/', 'target/', 'vendor/'].forEach((entry) =>
       expect(
         ignored.filter((line) => line === entry),
         entry
@@ -183,6 +183,16 @@ describe('compute app generator', () => {
         await expect(createComputeApp({ appname })).rejects.toThrow();
         expect(fs.existsSync(computeAppsDir)).to.be.false;
       });
+    });
+
+    it('rejects a single underscore, which the deploy rejects after a successful generate', async () => {
+      await expect(createComputeApp({ appname: 'my_app' })).rejects.toThrow('letters and numbers');
+      expect(fs.existsSync(computeAppsDir)).to.be.false;
+    });
+
+    it('accepts a letters-and-numbers app name', async () => {
+      await createComputeApp({ appname: 'MyApp1' });
+      expect(fs.existsSync(path.join(computeAppsDir, 'MyApp1'))).to.be.true;
     });
 
     it('rejects a namespaced app name', async () => {

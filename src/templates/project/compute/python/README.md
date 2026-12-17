@@ -5,9 +5,13 @@ built on the AppLink Python starter (FastAPI).
 
 ## Endpoints
 
-- `GET /` -- public welcome endpoint.
-- `GET /health` -- public health check endpoint.
+- `GET /` -- welcome endpoint.
+- `GET /health` -- health check endpoint.
 - `GET /docs` -- interactive Swagger UI generated from `api-spec.yaml`.
+
+When deployed, the AppLink Service Mesh sits in front of the app and answers any request without a valid
+`x-client-context` header with 401, so these routes are open only when you run the app locally. Only the mesh's
+own health probe, `/healthcheck`, is let through without a header.
 
 Add your own routers (for example in a new `app/routers/` package) and mount them on `sf_app` in
 `app/main.py` (see the commented example there) for any endpoint that needs

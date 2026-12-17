@@ -16,7 +16,7 @@ const COMPUTE_APPS_DIR = 'computeApps';
 // Source Deploy/Retrieve only reads the .forceignore at the project root, so these build and dependency
 // folders are added there (node_modules/ is already in the shared template)
 const COMPUTE_FORCEIGNORE_HEADER = '# Compute app build output and dependencies';
-const COMPUTE_FORCEIGNORE_PATTERNS = ['.tap/', '.git/', '__pycache__/', 'target/', 'vendor/'];
+const COMPUTE_FORCEIGNORE_PATTERNS = ['.tap/', '.git/', '__pycache__/', 'venv/', 'target/', 'vendor/'];
 
 type ComputeAppTarget = { kind: 'project'; sourceDir: string } | { kind: 'standalone'; outputDir: string };
 

@@ -20,6 +20,8 @@ export const messages = {
   NameMustStartWithLetterError: 'Name must start with a letter.',
   EndWithUnderscoreError: "Name can't end with an underscore.",
   DoubleUnderscoreError: "Name can't contain 2 consecutive underscores.",
+  ComputeAppNameError:
+    'A compute app name can contain only letters and numbers, and must start with a letter, because the deploy rejects anything else.',
   ProjectComputeLanguageRequired: 'The compute template requires computeLanguage. Must be one of: %s.',
   InvalidMimeType: 'The value of this argument must be a valid MIME type.',
 

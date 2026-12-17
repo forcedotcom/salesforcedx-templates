@@ -24,7 +24,7 @@ def main():
 
     args = parser.parse_args()
 
-    port = os.environ.get("PORT", "8000")
+    port = os.environ.get("PORT", "3000")
     url = f"http://localhost:{port}{args.api_path}"
 
     org_domain_url = args.org_domain

@@ -7,7 +7,7 @@
 import * as path from 'path';
 import { nls } from '../i18n/index.js';
 import { CreateUtil } from '../utils/createUtil.js';
-import { type VisualforceComponentOptions } from '../utils/types.js';
+import { type VisualforceComponentOptions } from '../utils/simpleGeneratorOptions.js';
 import { BaseGenerator } from './baseGenerator.js';
 
 export default class VisualforceComponentGenerator extends BaseGenerator<VisualforceComponentOptions> {

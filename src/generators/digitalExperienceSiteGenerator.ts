@@ -7,7 +7,10 @@
 import * as crypto from 'node:crypto';
 import * as path from 'path';
 import { CreateUtil } from '../utils/createUtil.js';
-import { digitalExperienceSiteUrlPrefixError, type DigitalExperienceSiteOptions } from '../utils/types.js';
+import {
+  digitalExperienceSiteUrlPrefixError,
+  type DigitalExperienceSiteOptions
+} from '../utils/simpleGeneratorOptions.js';
 import { BaseGenerator } from './baseGenerator.js';
 
 const TEMPLATE_ROOT = 'digitalexperiencesite';

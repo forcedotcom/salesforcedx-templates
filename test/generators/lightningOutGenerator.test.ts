@@ -8,15 +8,16 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
-import { TemplateService, TemplateType } from '../../src/index.js';
-import LightningOutGenerator from '../../src/generators/lightningOutGenerator.js';
-import { getDefaultApiVersion } from '../../src/generators/baseGenerator.js';
-import { nls } from '../../src/i18n/index.js';
 import {
+  TemplateService,
+  TemplateType,
   type LightningOutGeneratorOptions,
   type LightningOutGuestOptions,
   type LightningOutOptions
-} from '../../src/utils/types.js';
+} from '../../src/index.js';
+import LightningOutGenerator from '../../src/generators/lightningOutGenerator.js';
+import { getDefaultApiVersion } from '../../src/generators/baseGenerator.js';
+import { nls } from '../../src/i18n/index.js';
 
 async function remove(file: string) {
   await fs.promises.rm(file, { force: true, recursive: true });

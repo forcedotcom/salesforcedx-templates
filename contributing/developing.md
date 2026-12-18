@@ -48,7 +48,7 @@ Take a look at [CONTRIBUTING](../CONTRIBUTING.md) doc for making and merging pul
 
 Adding a new template:
 
-1. Define a new template type in `TemplateType`, and add available template options extending `TemplateOptions` in library [types](../src/utils/types.ts).
+1. Add a `TemplateType` in [generatorTypes.ts](../src/utils/generatorTypes.ts). Define its option schema and derived type in the relevant module (see [simpleGeneratorOptions.ts](../src/utils/simpleGeneratorOptions.ts)), and wire the schema into [generateRequest.ts](../src/utils/generateRequest.ts).
 2. Create a generator extending [`SfdxGenerator`](../src/generators/sfdxGenerator.ts) in [generators](../src/generators) folder. Take a look at [`ApexClassGenerator`](../src/generators/apexClassGenerator.ts) for an example.
 
 - Generator class file should default export a generator class extending `SfdxGenerator`

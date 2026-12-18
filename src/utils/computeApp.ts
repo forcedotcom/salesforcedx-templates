@@ -5,10 +5,11 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 import type { BaseGenerator } from '../generators/baseGenerator.js';
-import type { ComputeAppOptions, TemplateOptions } from './types.js';
 import type * as nodeFs from 'fs';
 import * as path from 'path';
 import { nls } from '../i18n/index.js';
+import { type TemplateOptions } from './generatorTypes.js';
+import { type ComputeAppOptions } from './projectOptions.js';
 import { type ComputeLanguage } from './projectTemplates.js';
 
 const GITIGNORE = 'gitignore';

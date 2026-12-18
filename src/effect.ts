@@ -9,14 +9,10 @@ import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
 import { validateCustomTemplate as validateTemplateContent } from './generators/baseGenerator.js';
 import { importGenerator, TemplateService } from './service/templateService.js';
-import {
-  decodeGenerateRequest,
-  type CreateOutput,
-  type GenerateRequest,
-  type GeneratorContext
-} from './utils/types.js';
+import { decodeGenerateRequest, type GenerateRequest } from './utils/generateRequest.js';
+import { type CreateOutput, type GeneratorContext } from './utils/generatorTypes.js';
 
-export type { GenerateRequest } from './utils/types.js';
+export type { GenerateRequest } from './utils/generateRequest.js';
 
 type CreateParameters = Parameters<TemplateService['create']>;
 type TemplateServiceConstructorParameters = ConstructorParameters<typeof TemplateService>;

@@ -6,7 +6,8 @@
  */
 import * as path from 'path';
 import { ensureComputeForceignore, prepareComputeApp, toComputeAppHost } from '../utils/computeApp.js';
-import { validateProjectOptions, type GeneratorContext, type ProjectOptions } from '../utils/types.js';
+import { type GeneratorContext } from '../utils/generatorTypes.js';
+import { validateProjectOptions, type ProjectOptions } from '../utils/projectOptions.js';
 import {
   BUILT_IN_FULL_TEMPLATES,
   FULL_TEMPLATE_DEFAULT_NAMES,

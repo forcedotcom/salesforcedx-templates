@@ -8,7 +8,7 @@
 import * as assert from 'node:assert';
 import { describe, it } from 'vitest';
 import { COMPUTE_LANGUAGES, PROJECT_TEMPLATES } from '../../src/index.js';
-import { checkComputeLanguage, checkProjectTemplate } from '../../src/utils/types.js';
+import { checkComputeLanguage, checkProjectTemplate } from '../../src/utils/projectOptions.js';
 import { BUILT_IN_FULL_TEMPLATES } from '../../src/utils/uiBundleTemplateUtils.js';
 
 describe('PROJECT_TEMPLATES', () => {

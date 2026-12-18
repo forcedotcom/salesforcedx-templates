@@ -9,7 +9,11 @@ import { readdir } from 'node:fs/promises';
 import * as path from 'path';
 import { nls } from '../i18n/index.js';
 import { CreateUtil } from '../utils/createUtil.js';
-import { checkFlexipageSecondaryFields, checkFlexipageTemplate, type FlexipageOptions } from '../utils/types.js';
+import {
+  checkFlexipageSecondaryFields,
+  checkFlexipageTemplate,
+  type FlexipageOptions
+} from '../utils/flexipageOptions.js';
 import { BaseGenerator, setCustomTemplatesRootPathOrGitRepo } from './baseGenerator.js';
 
 export default class FlexipageGenerator extends BaseGenerator<FlexipageOptions> {

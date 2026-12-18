@@ -30,7 +30,7 @@ import {
   type GeneratorContext,
   type TemplateOptions,
   TemplateType
-} from '../utils/types.js';
+} from '../utils/generatorTypes.js';
 
 export const generators = new Map<TemplateType, GeneratorClass<any>>([
   [TemplateType.AnalyticsTemplate, AnalyticsTemplateGenerator],

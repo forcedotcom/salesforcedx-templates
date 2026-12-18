@@ -1,6 +1,6 @@
 ---
 name: schema-validation
-description: Effect Schema validation for generator options; use when adding or changing runtime validation, decoders, check*/validate* functions, or optionFields schemas in src/utils/types.ts.
+description: Effect Schema validation for generator options; use when editing generator option schemas, decoders, or check*/validate* functions.
 ---
 
 # Schema Validation
@@ -9,8 +9,9 @@ Best practices for validating generator options with Effect Schema. Audience: co
 
 ## Where schemas live
 
-- `src/utils/types.ts`: `optionFields` schemas + `check*` / `decode*` / `validate*Options` functions. Helpers in `src/utils/email.ts` (`contactEmailSchema`, `NO_CONTROL_CHARS`) and `src/utils/lightningOut.ts` (`lightningOutDeveloperName`) — reuse them; don't reimplement email or DeveloperName checks.
-- Public option types derive from the schemas: `Types.Mutable<OptionFields<'<name>'>>`. Never hand-write a parallel option interface.
+- `src/utils/`: `lightningOut.ts`, `flexipageOptions.ts`, `projectOptions.ts` (Project and Compute), and `simpleGeneratorOptions.ts`. Keep schemas, derived option types, and validators together. `generateRequest.ts` assembles the Effect entry point's request schema.
+- Reuse `contactEmailSchema` and `NO_CONTROL_CHARS` from `email.ts`, and `lightningOutDeveloperName` within `lightningOut.ts`.
+- Derive writable public option fields with `Types.Mutable<typeof schema.Type>`.
 - Runtime decoders stay separate from public types: decoders take `unknown` input; public option types stay literal and writable.
 - Decode only fields whose runtime contract matches the public schema. Custom template names are validated by template lookup, not by literal schemas.
 - Effect v4 Schema docs: https://effect.website/docs/v4/schema/getting-started (decoding, checks, annotations). This repo pins v4 — ignore `/docs/v3/` pages; APIs differ (`SchemaError`/`Result`, not `ParseError`/`Either`).

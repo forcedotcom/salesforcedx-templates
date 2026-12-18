@@ -12,7 +12,7 @@ import * as path from 'path';
 import { nls } from '../i18n/index.js';
 import { DEFAULT_API_VERSION, dirnameTemplatesDefault } from '../utils/constants.js';
 import { CreateUtil } from '../utils/createUtil.js';
-import { type CreateOutput, type GeneratorContext, type TemplateOptions } from '../utils/types.js';
+import { type CreateOutput, type GeneratorContext, type TemplateOptions } from '../utils/generatorTypes.js';
 
 type Changes = {
   created: string[];

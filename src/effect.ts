@@ -8,7 +8,15 @@
 import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
 import { validateCustomTemplate as validateTemplateContent } from './generators/baseGenerator.js';
-import { TemplateService } from './service/templateService.js';
+import { importGenerator, TemplateService } from './service/templateService.js';
+import {
+  decodeGenerateRequest,
+  type CreateOutput,
+  type GenerateRequest,
+  type GeneratorContext
+} from './utils/types.js';
+
+export type { GenerateRequest } from './utils/types.js';
 
 type CreateParameters = Parameters<TemplateService['create']>;
 type TemplateServiceConstructorParameters = ConstructorParameters<typeof TemplateService>;
@@ -43,6 +51,29 @@ export function create<TOptions extends CreateParameters[1]>(
     catch: (cause) => new TemplateCreateError({ message: 'Could not generate template files', cause })
   });
 }
+
+/** Validate a generation request and generate files when the Effect runs. */
+export const generate = Effect.fnUntraced(function* (
+  request: GenerateRequest,
+  options?: {
+    /** Absolute path to the built-in templates directory. */
+    readonly templatesRootPath?: string;
+  }
+): Effect.fn.Return<CreateOutput, Schema.SchemaError | TemplateCreateError> {
+  const {
+    templateType,
+    options: templateOptions,
+    customTemplatesRootPathOrGitRepo
+  } = yield* decodeGenerateRequest(request);
+  const context: GeneratorContext = { templatesRootPath: options?.templatesRootPath };
+  return yield* Effect.tryPromise({
+    try: () => {
+      const Generator = importGenerator(templateType);
+      return new Generator(templateOptions, context).run({ customTemplatesRootPathOrGitRepo });
+    },
+    catch: (cause) => new TemplateCreateError({ message: 'Could not generate template files', cause })
+  });
+});
 
 export function validateCustomTemplate(
   ...[templateContent, templatePath]: Parameters<typeof validateTemplateContent>

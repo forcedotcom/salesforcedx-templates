@@ -5,6 +5,8 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
+import { nls } from '../i18n/index.js';
+
 /**
  * W3C-defined iframe sandbox tokens accepted by the UI embedding wrapper template.
  * Exposed so CLI plugins can derive their flag `options` list from a single source of truth.
@@ -25,6 +27,27 @@ export const UI_EMBEDDING_SANDBOX_TOKENS = [
 ] as const;
 
 export type UIEmbeddingSandboxToken = (typeof UI_EMBEDDING_SANDBOX_TOKENS)[number];
+const validSandboxTokens: ReadonlySet<string> = new Set(UI_EMBEDDING_SANDBOX_TOKENS);
+
+export function uiEmbeddingSrcError(src: string): string | undefined {
+  if (!isAllowedUIEmbeddingSrcUrl(src)) return nls.localize('InvalidUIEmbeddingSrcUrl');
+  if (src.includes("'")) return nls.localize('InvalidUIEmbeddingSrcChar');
+  return undefined;
+}
+
+export function uiEmbeddingTitleError(title: string): string | undefined {
+  if (!title?.trim()) return nls.localize('MissingUIEmbeddingTitle');
+  if (title.includes('"')) return nls.localize('InvalidUIEmbeddingTitleChar');
+  return undefined;
+}
+
+export function uiEmbeddingSandboxError(sandbox: string): string | undefined {
+  const invalid = sandbox.split(/\s+/).filter((token) => token && !validSandboxTokens.has(token));
+  if (invalid.length) {
+    return nls.localize('InvalidUIEmbeddingSandboxToken', invalid.join(', '), UI_EMBEDDING_SANDBOX_TOKENS.join(', '));
+  }
+  return undefined;
+}
 
 /**
  * Returns true if `src` is an absolute URL acceptable as the iframe source on the

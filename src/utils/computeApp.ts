@@ -8,10 +8,18 @@ import type { BaseGenerator } from '../generators/baseGenerator.js';
 import type { ComputeAppOptions, TemplateOptions } from './types.js';
 import type * as nodeFs from 'fs';
 import * as path from 'path';
+import { nls } from '../i18n/index.js';
 import { type ComputeLanguage } from './projectTemplates.js';
 
 const GITIGNORE = 'gitignore';
 const COMPUTE_APPS_DIR = 'computeApps';
+
+export function computeAppEcaDirectoryError(outputdir: string, email: string | undefined): string | undefined {
+  if (email !== undefined && path.basename(outputdir) !== COMPUTE_APPS_DIR) {
+    return nls.localize('MissingComputeAppsDir', COMPUTE_APPS_DIR, outputdir, COMPUTE_APPS_DIR);
+  }
+  return undefined;
+}
 
 // Source Deploy/Retrieve only reads the .forceignore at the project root, so these build and dependency
 // folders are added there (node_modules/ is already in the shared template)
@@ -59,11 +67,8 @@ export function prepareComputeApp(
   const computeAppsDir = path.dirname(appDir);
 
   // External Client App files are siblings of computeApps, not of the app itself.
-  if (computeContactEmail !== undefined && path.basename(computeAppsDir) !== COMPUTE_APPS_DIR) {
-    throw new Error(
-      `The External Client App files are placed next to the '${COMPUTE_APPS_DIR}' folder, but the app would be created in ${computeAppsDir}. Use an output directory named '${COMPUTE_APPS_DIR}', or leave out the contact email.`
-    );
-  }
+  const error = computeAppEcaDirectoryError(computeAppsDir, computeContactEmail);
+  if (error) throw new Error(error);
 
   // Adding an app to an existing project must not overwrite the developer's code.
   if (target.kind === 'standalone' && host.fs.existsSync(appDir) && host.fs.readdirSync(appDir).length > 0) {

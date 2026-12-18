@@ -5,7 +5,7 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import { Match, Option, Result } from 'effect';
+import { Option, Result } from 'effect';
 import { render } from 'ejs';
 import * as nodeFs from 'fs';
 import * as path from 'path';
@@ -30,25 +30,18 @@ export async function setCustomTemplatesRootPathOrGitRepo(
     return;
   }
 
-  try {
-    // if pathOrRepoUri is valid url, load the repo
-    const url = new URL(pathOrRepoUri);
-    if (process.env.ESBUILD_PLATFORM !== 'web' && url) {
-      const { loadCustomTemplatesGitRepo } = await import('../service/gitRepoUtils.js');
-      return await loadCustomTemplatesGitRepo(url, forceLoadingRemoteRepo, fs);
+  // Windows drive letters can be parsed as URL schemes.
+  const url = path.isAbsolute(pathOrRepoUri) ? undefined : URL.parse(pathOrRepoUri);
+  if (!url) {
+    if (fs.existsSync(pathOrRepoUri)) {
+      return pathOrRepoUri;
     }
-  } catch (error) {
-    return Match.value(error).pipe(
-      Match.when({ code: 'ERR_INVALID_URL' }, () => {
-        if (fs.existsSync(pathOrRepoUri)) {
-          return pathOrRepoUri;
-        }
-        throw new Error(nls.localize('localCustomTemplateDoNotExist', pathOrRepoUri));
-      }),
-      Match.orElse((unhandled) => {
-        throw unhandled;
-      })
-    );
+    throw new Error(nls.localize('localCustomTemplateDoNotExist', pathOrRepoUri));
+  }
+
+  if (process.env.ESBUILD_PLATFORM !== 'web') {
+    const { loadCustomTemplatesGitRepo } = await import('../service/gitRepoUtils.js');
+    return await loadCustomTemplatesGitRepo(url, forceLoadingRemoteRepo, fs);
   }
 }
 

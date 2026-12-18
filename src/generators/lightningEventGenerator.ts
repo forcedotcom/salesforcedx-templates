@@ -6,7 +6,7 @@
  */
 import * as path from 'path';
 import { nls } from '../i18n/index.js';
-import { CreateUtil } from '../utils/createUtil.js';
+import { CreateUtil, hasOutputDirectory } from '../utils/createUtil.js';
 import { type LightningEventOptions } from '../utils/types.js';
 import { BaseGenerator } from './baseGenerator.js';
 
@@ -15,8 +15,7 @@ export default class LightningEventGenerator extends BaseGenerator<LightningEven
     CreateUtil.checkInputs(this.options.eventname);
     CreateUtil.checkInputs(this.options.template);
 
-    const fileparts = path.resolve(this.outputdir).split(path.sep);
-    if (!this.options.internal && !fileparts.includes('aura')) {
+    if (!this.options.internal && !hasOutputDirectory(this.outputdir, 'aura')) {
       throw new Error(nls.localize('MissingAuraDir'));
     }
   }

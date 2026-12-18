@@ -5,7 +5,7 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import { Schema, type Types } from 'effect';
+import { Schema } from 'effect';
 import { extension } from 'mime-types';
 import { nls } from '../i18n/index.js';
 import { hasOutputDirectory, sObjectTypeError } from './createUtil.js';
@@ -34,8 +34,7 @@ const checkOutputDirectory = (directory: keyof typeof outputDirectoryMessages) =
   );
 
 const analyticsTemplateOptions = Schema.Struct({ templatename: templateName });
-export interface AnalyticsTemplateOptions
-  extends TemplateOptions, Types.Mutable<typeof analyticsTemplateOptions.Type> {}
+export type AnalyticsTemplateOptions = TemplateOptions & typeof analyticsTemplateOptions.Type;
 export const AnalyticsTemplateOptionsSchema = analyticsTemplateOptions
   .pipe(withTemplateOptions)
   .check(checkOutputDirectory('waveTemplates'));
@@ -59,8 +58,7 @@ const batchableApexClass = Schema.Struct({
     Schema.String.check(Schema.makeFilter((value) => (value.trim() ? sObjectTypeError(value.trim()) : undefined)))
   )
 });
-export type ApexClassOptions = TemplateOptions &
-  (Types.Mutable<typeof nonBatchableApexClass.Type> | Types.Mutable<typeof batchableApexClass.Type>);
+export type ApexClassOptions = TemplateOptions & (typeof nonBatchableApexClass.Type | typeof batchableApexClass.Type);
 
 const batchableApexClassOptions = batchableApexClass.pipe(withTemplateOptions);
 const nonBatchableApexClassOptions = nonBatchableApexClass.pipe(withCustomTemplateName, withTemplateOptions);
@@ -75,23 +73,21 @@ export function selectApexClassOptionsSchema(request: unknown) {
 
 const apexTriggerOptions = Schema.Struct({
   triggername: templateName,
-  triggerevents: Schema.mutable(
-    Schema.Array(
-      Schema.Literals([
-        'before insert',
-        'before update',
-        'before delete',
-        'after insert',
-        'after update',
-        'after delete',
-        'after undelete'
-      ])
-    )
+  triggerevents: Schema.Array(
+    Schema.Literals([
+      'before insert',
+      'before update',
+      'before delete',
+      'after insert',
+      'after update',
+      'after delete',
+      'after undelete'
+    ])
   ),
   sobject: Schema.String,
   template: Schema.Literal('ApexTrigger')
 });
-export interface ApexTriggerOptions extends TemplateOptions, Types.Mutable<typeof apexTriggerOptions.Type> {}
+export type ApexTriggerOptions = TemplateOptions & typeof apexTriggerOptions.Type;
 export const ApexTriggerOptionsSchema = apexTriggerOptions.pipe(withCustomTemplateName, withTemplateOptions);
 
 const lightningAppOptions = Schema.Struct({
@@ -99,7 +95,7 @@ const lightningAppOptions = Schema.Struct({
   template: Schema.Literal('DefaultLightningApp'),
   internal: Schema.Boolean
 });
-export interface LightningAppOptions extends TemplateOptions, Types.Mutable<typeof lightningAppOptions.Type> {}
+export type LightningAppOptions = TemplateOptions & typeof lightningAppOptions.Type;
 export const LightningAppOptionsSchema = lightningAppOptions
   .pipe(withCustomTemplateName, withTemplateOptions)
   .check(checkOutputDirectory('aura'));
@@ -110,8 +106,7 @@ const lightningComponentOptions = Schema.Struct({
   type: Schema.Literals(['aura', 'lwc']),
   internal: Schema.Boolean
 });
-export interface LightningComponentOptions
-  extends TemplateOptions, Types.Mutable<typeof lightningComponentOptions.Type> {}
+export type LightningComponentOptions = TemplateOptions & typeof lightningComponentOptions.Type;
 const checkLightningComponentOutputDirectory = Schema.makeFilter(
   ({ outputdir, internal, type }: Pick<LightningComponentOptions, 'outputdir' | 'internal' | 'type'>) =>
     outputDirectoryIssue(type, outputdir, internal)
@@ -125,7 +120,7 @@ const lightningEventOptions = Schema.Struct({
   template: Schema.Literal('DefaultLightningEvt'),
   internal: Schema.Boolean
 });
-export interface LightningEventOptions extends TemplateOptions, Types.Mutable<typeof lightningEventOptions.Type> {}
+export type LightningEventOptions = TemplateOptions & typeof lightningEventOptions.Type;
 export const LightningEventOptionsSchema = lightningEventOptions
   .pipe(withCustomTemplateName, withTemplateOptions)
   .check(checkOutputDirectory('aura'));
@@ -135,8 +130,7 @@ const lightningInterfaceOptions = Schema.Struct({
   template: Schema.Literal('DefaultLightningIntf'),
   internal: Schema.Boolean
 });
-export interface LightningInterfaceOptions
-  extends TemplateOptions, Types.Mutable<typeof lightningInterfaceOptions.Type> {}
+export type LightningInterfaceOptions = TemplateOptions & typeof lightningInterfaceOptions.Type;
 export const LightningInterfaceOptionsSchema = lightningInterfaceOptions
   .pipe(withCustomTemplateName, withTemplateOptions)
   .check(checkOutputDirectory('aura'));
@@ -146,7 +140,7 @@ const lightningTestOptions = Schema.Struct({
   testname: templateName,
   internal: Schema.Boolean
 });
-export interface LightningTestOptions extends TemplateOptions, Types.Mutable<typeof lightningTestOptions.Type> {}
+export type LightningTestOptions = TemplateOptions & typeof lightningTestOptions.Type;
 export const LightningTestOptionsSchema = lightningTestOptions.pipe(withCustomTemplateName, withTemplateOptions);
 
 const uiEmbeddingOptions = Schema.Struct({
@@ -156,7 +150,7 @@ const uiEmbeddingOptions = Schema.Struct({
   title: Schema.String.check(Schema.makeFilter(uiEmbeddingTitleError)),
   internal: Schema.Boolean
 });
-export interface UIEmbeddingOptions extends TemplateOptions, Types.Mutable<typeof uiEmbeddingOptions.Type> {}
+export type UIEmbeddingOptions = TemplateOptions & typeof uiEmbeddingOptions.Type;
 export const UIEmbeddingOptionsSchema = uiEmbeddingOptions.pipe(withTemplateOptions).check(checkOutputDirectory('lwc'));
 
 const visualforceComponentOptions = Schema.Struct({
@@ -164,8 +158,7 @@ const visualforceComponentOptions = Schema.Struct({
   label: Schema.String,
   template: Schema.Literal('DefaultVFComponent')
 });
-export interface VisualforceComponentOptions
-  extends TemplateOptions, Types.Mutable<typeof visualforceComponentOptions.Type> {}
+export type VisualforceComponentOptions = TemplateOptions & typeof visualforceComponentOptions.Type;
 export const VisualforceComponentOptionsSchema = visualforceComponentOptions.pipe(
   withCustomTemplateName,
   withTemplateOptions
@@ -176,7 +169,7 @@ const visualforcePageOptions = Schema.Struct({
   label: Schema.String,
   template: Schema.Literal('DefaultVFPage')
 });
-export interface VisualforcePageOptions extends TemplateOptions, Types.Mutable<typeof visualforcePageOptions.Type> {}
+export type VisualforcePageOptions = TemplateOptions & typeof visualforcePageOptions.Type;
 export const VisualforcePageOptionsSchema = visualforcePageOptions.pipe(withCustomTemplateName, withTemplateOptions);
 
 export function staticResourceContentTypeError(contenttype: string): string | undefined {
@@ -187,7 +180,7 @@ const staticResourceOptions = Schema.Struct({
   contenttype: Schema.String.check(Schema.makeFilter(staticResourceContentTypeError)),
   template: Schema.Literal('empty')
 });
-export interface StaticResourceOptions extends TemplateOptions, Types.Mutable<typeof staticResourceOptions.Type> {}
+export type StaticResourceOptions = TemplateOptions & typeof staticResourceOptions.Type;
 export const StaticResourceOptionsSchema = staticResourceOptions.pipe(withTemplateOptions);
 
 export const UI_BUNDLE_FRAMEWORK_TEMPLATES = [
@@ -214,7 +207,7 @@ const uiBundleOptions = Schema.Struct({
   masterlabel: Schema.optionalKey(Schema.String),
   internal: Schema.optionalKey(Schema.Boolean)
 });
-export interface UIBundleOptions extends TemplateOptions, Types.Mutable<typeof uiBundleOptions.Type> {}
+export type UIBundleOptions = TemplateOptions & typeof uiBundleOptions.Type;
 export const UIBundleOptionsSchema = uiBundleOptions.pipe(
   withTemplateOptions,
   Schema.fieldsAssign({ template: uiBundleTemplate })
@@ -230,6 +223,5 @@ const digitalExperienceSiteOptions = Schema.Struct({
   urlpathprefix: Schema.String.check(Schema.makeFilter(digitalExperienceSiteUrlPrefixError)),
   adminemail: Schema.String
 });
-export interface DigitalExperienceSiteOptions
-  extends TemplateOptions, Types.Mutable<typeof digitalExperienceSiteOptions.Type> {}
+export type DigitalExperienceSiteOptions = TemplateOptions & typeof digitalExperienceSiteOptions.Type;
 export const DigitalExperienceSiteOptionsSchema = digitalExperienceSiteOptions.pipe(withTemplateOptions);

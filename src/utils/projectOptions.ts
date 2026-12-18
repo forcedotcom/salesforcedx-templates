@@ -14,9 +14,8 @@ import { contactEmailSchema } from './email.js';
 import { withTemplateOptions, type TemplateOptions } from './generatorTypes.js';
 import { COMPUTE_LANGUAGES, PROJECT_TEMPLATES } from './projectTemplates.js';
 
-// Effect snapshots literal choices, so rebuild these schemas when checking the mutable exports.
-const projectTemplate = () => Schema.Literals(PROJECT_TEMPLATES);
-const computeLanguage = () => Schema.Literals(COMPUTE_LANGUAGES);
+const projectTemplate = Schema.Literals(PROJECT_TEMPLATES);
+const computeLanguage = Schema.Literals(COMPUTE_LANGUAGES);
 const projectComputeLanguageRequired = () =>
   nls.localize('ProjectComputeLanguageRequired', COMPUTE_LANGUAGES.join(', '));
 
@@ -25,12 +24,12 @@ const projectOptions = Schema.Struct({
   defaultpackagedir: Schema.String,
   /** Namespace; `namespace` was a reserved keyword for the Yeoman generator. */
   ns: Schema.String,
-  template: projectTemplate(),
+  template: projectTemplate,
   manifest: Schema.Boolean,
   loginurl: Schema.String,
   lwcLanguage: Schema.optionalKey(Schema.Literals(['javascript', 'typescript'])),
   /** Language of the starter app. Required when template is 'compute'; ignored otherwise. */
-  computeLanguage: Schema.optionalKey(computeLanguage()),
+  computeLanguage: Schema.optionalKey(computeLanguage),
   /**
    * Contact email for the compute app's External Client App. When set with the 'compute' template, the
    * External Client App metadata that AppLink callouts need is also generated; ignored otherwise.
@@ -44,7 +43,7 @@ const computeAppOptions = Schema.Struct({
   /** Name of the compute app. Also the folder name and the name of its External Client App. */
   appname: Schema.String.check(Schema.isMaxLength(80)),
   /** Language of the starter app. */
-  computeLanguage: computeLanguage(),
+  computeLanguage,
   /**
    * Contact email for the app's External Client App. When set, the External Client App metadata that
    * AppLink callouts need is also generated, next to the computeApps folder.
@@ -80,44 +79,40 @@ const checkProjectComputeOptions = Schema.makeFilter(
   }
 );
 
-export const makeProjectOptionsSchema = () =>
-  projectOptions
-    .pipe(
-      withTemplateOptions,
-      Schema.fieldsAssign({
-        template: projectTemplate().check(Schema.makeFilter(templateNameError)),
-        computeLanguage: Schema.optionalKey(computeLanguage())
-      })
-    )
-    .check(checkProjectComputeOptions);
+export const ProjectOptionsSchema = projectOptions
+  .pipe(
+    withTemplateOptions,
+    Schema.fieldsAssign({
+      template: projectTemplate.check(Schema.makeFilter(templateNameError))
+    })
+  )
+  .check(checkProjectComputeOptions);
 
-export const makeComputeAppOptionsSchema = () =>
-  computeAppOptions
-    .pipe(
-      withTemplateOptions,
-      Schema.fieldsAssign({
-        appname: computeAppOptions.fields.appname.check(
-          Schema.makeFilter((name) => templateNameError(name) ?? computeAppNameError(name))
-        ),
-        computeLanguage: computeLanguage(),
-        computeContactEmail: Schema.optionalKey(computeEmail)
-      })
-    )
-    .check(
-      Schema.makeFilter(({ outputdir, computeContactEmail }) => {
-        const issue = computeAppEcaDirectoryError(resolve(outputdir ?? '.'), computeContactEmail);
-        return issue ? { path: ['outputdir'], issue } : undefined;
-      })
-    );
+export const ComputeAppOptionsSchema = computeAppOptions
+  .pipe(
+    withTemplateOptions,
+    Schema.fieldsAssign({
+      appname: computeAppOptions.fields.appname.check(
+        Schema.makeFilter((name) => templateNameError(name) ?? computeAppNameError(name))
+      ),
+      computeContactEmail: Schema.optionalKey(computeEmail)
+    })
+  )
+  .check(
+    Schema.makeFilter(({ outputdir, computeContactEmail }) => {
+      const issue = computeAppEcaDirectoryError(resolve(outputdir ?? '.'), computeContactEmail);
+      return issue ? { path: ['outputdir'], issue } : undefined;
+    })
+  );
 
+const decodeProjectTemplate = Schema.decodeUnknownSync(Schema.Struct({ template: projectTemplate }));
 export function checkProjectTemplate(template: unknown): void {
-  Schema.decodeUnknownSync(Schema.Struct({ template: projectTemplate() }))({ template });
+  decodeProjectTemplate({ template });
 }
 
+const decodeComputeLanguage = Schema.decodeUnknownSync(Schema.Struct({ computeLanguage }));
 export function checkComputeLanguage(value: unknown): void {
-  Schema.decodeUnknownSync(Schema.Struct({ computeLanguage: computeLanguage() }))(
-    value ? { computeLanguage: value } : {}
-  );
+  decodeComputeLanguage(value ? { computeLanguage: value } : {});
 }
 
 const decodeLwcLanguage = Schema.decodeUnknownSync(Schema.Struct({ lwcLanguage: projectOptions.fields.lwcLanguage }));

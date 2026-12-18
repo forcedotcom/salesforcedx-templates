@@ -24,7 +24,7 @@ import type UIBundleGenerator from '../generators/uiBundleGenerator.js';
 import type UIEmbeddingGenerator from '../generators/uiEmbeddingGenerator.js';
 import type VisualforceComponentGenerator from '../generators/visualforceComponentGenerator.js';
 import type VisualforcePageGenerator from '../generators/visualforcePageGenerator.js';
-import { Schema, type Types } from 'effect';
+import { Schema } from 'effect';
 import type * as nodeFs from 'node:fs';
 import { templateNameError } from './createUtil.js';
 
@@ -34,8 +34,7 @@ const templateOptions = Schema.Struct({
 });
 
 /** If not supplied, apiversion and outputdir use default values. */
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- Preserve the public interface.
-export interface TemplateOptions extends Types.Mutable<typeof templateOptions.Type> {}
+export type TemplateOptions = typeof templateOptions.Type;
 
 export const withTemplateOptions: ReturnType<typeof Schema.fieldsAssign<typeof templateOptions.fields>> =
   Schema.fieldsAssign(templateOptions.fields);

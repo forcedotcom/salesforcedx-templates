@@ -5,7 +5,7 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import { Effect, Result, Schema, SchemaGetter, SchemaIssue, type Types } from 'effect';
+import { Effect, Result, Schema, SchemaGetter, SchemaIssue } from 'effect';
 import { URL } from 'node:url';
 import { inspect } from 'node:util';
 import { nls } from '../i18n/index.js';
@@ -26,9 +26,9 @@ export type LightningOutAccess = (typeof LIGHTNING_OUT_ACCESS_MODES)[number];
 /** Result of normalizing a raw host-domain list. Arrays are index-aligned. */
 export interface NormalizedHostDomains {
   /** Canonical origins (scheme://host[:port]) for allowedDomains + CorsWhitelistOrigin urlPattern. */
-  origins: string[];
+  readonly origins: readonly string[];
   /** Filesystem-safe token per origin (index-aligned with `origins`). */
-  fileTokens: string[];
+  readonly fileTokens: readonly string[];
 }
 
 /**
@@ -149,9 +149,9 @@ const lightningOutCallbackUrlCheck = Schema.makeFilter((value: unknown) =>
 );
 
 const hostDomainsTypeMessage = nls.localize('InvalidLightningOutHostDomainsType');
-const lightningOutHostDomains = Schema.mutable(
-  Schema.Array(Schema.String.annotate({ message: hostDomainsTypeMessage }))
-).annotate({ message: hostDomainsTypeMessage });
+const lightningOutHostDomains = Schema.Array(Schema.String.annotate({ message: hostDomainsTypeMessage })).annotate({
+  message: hostDomainsTypeMessage
+});
 const lightningOutRequiredHostDomains = lightningOutHostDomains.check(Schema.isMinLength(1));
 
 function lightningOutDeveloperName(field: string, maxLength: number) {
@@ -189,24 +189,23 @@ export function isValidComponentRef(ref: string): boolean {
   return /^[a-z][a-zA-Z0-9_]*[-:/][A-Za-z][A-Za-z0-9_-]*[A-Za-z0-9]$/.test((ref ?? '').trim());
 }
 
-const stringArray = Schema.mutable(Schema.Array(Schema.String));
+const stringArray = Schema.Array(Schema.String);
 const ecaName = lightningOutDeveloperName('eca.name', 80);
 const lightningOutEca = Schema.Struct({
   /** ECA DeveloperName (≤ 80 chars). */
-  name: Schema.mutableKey(ecaName),
+  name: ecaName,
   /** Required contact email. */
-  contactEmail: Schema.mutableKey(Schema.String),
+  contactEmail: Schema.String,
   /** Required absolute https callback/redirect URL. */
-  callbackUrl: Schema.mutableKey(Schema.String)
+  callbackUrl: Schema.String
 });
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- Preserve the public interface.
-export interface LightningOutEcaOptions extends Types.Mutable<typeof lightningOutEca.Type> {}
+export type LightningOutEcaOptions = typeof lightningOutEca.Type;
 
 const lightningOutBase = Schema.Struct({
   /** LightningOutApp DeveloperName AND <applicationName> value (≤ 64 chars). */
   appName: lightningOutDeveloperName('appName', 64),
   /** Optional component references exposed by the app (LWC "c/x" or Aura "c:X"). */
-  components: Schema.optionalKey(Schema.mutable(Schema.Array(Schema.String.check(lightningOutComponentCheck)))),
+  components: Schema.optionalKey(Schema.Array(Schema.String.check(lightningOutComponentCheck))),
   /**
    * CLWR only. Experience site (Network) name, emitted as <sites><siteName>.
    * Deployable at API 69.0+; the caller owns any API-version policy.
@@ -215,7 +214,7 @@ const lightningOutBase = Schema.Struct({
    */
   site: Schema.optionalKey(Schema.String.check(lightningOutSiteCheck))
 });
-interface LightningOutBaseOptions extends TemplateOptions, Types.Mutable<typeof lightningOutBase.Type> {}
+type LightningOutBaseOptions = TemplateOptions & typeof lightningOutBase.Type;
 
 const lightningOutAuthenticated = Schema.Struct({
   runtime: Schema.Literals(LIGHTNING_OUT_RUNTIMES),
@@ -227,8 +226,7 @@ const lightningOutAuthenticated = Schema.Struct({
   access: Schema.optionalKey(Schema.Literals(LIGHTNING_OUT_ACCESS_MODES))
 });
 /** Authenticated Lightning Out options; required fields preserve the existing public contract. */
-export interface LightningOutOptions
-  extends LightningOutBaseOptions, Types.Mutable<typeof lightningOutAuthenticated.Type> {}
+export type LightningOutOptions = LightningOutBaseOptions & typeof lightningOutAuthenticated.Type;
 
 const lightningOutGuest = Schema.Struct({
   runtime: Schema.Literal('CLWR'),
@@ -239,8 +237,7 @@ const lightningOutGuest = Schema.Struct({
   eca: Schema.optionalKey(lightningOutEca)
 });
 /** CLWR guest options; ECA and host domains are optional, and only the app file is emitted. */
-export interface LightningOutGuestOptions
-  extends LightningOutBaseOptions, Types.Mutable<typeof lightningOutGuest.Type> {}
+export type LightningOutGuestOptions = LightningOutBaseOptions & typeof lightningOutGuest.Type;
 
 export type LightningOutGeneratorOptions = LightningOutOptions | LightningOutGuestOptions;
 
@@ -257,8 +254,8 @@ const withLightningOutAuthentication = Schema.fieldsAssign({
   hostDomains: withValidHostDomains(lightningOutRequiredHostDomains),
   eca: lightningOutEca.pipe(
     Schema.fieldsAssign({
-      contactEmail: Schema.mutableKey(Schema.String.check(lightningOutContactEmailCheck)),
-      callbackUrl: Schema.mutableKey(Schema.String.check(lightningOutCallbackUrlCheck))
+      contactEmail: Schema.String.check(lightningOutContactEmailCheck),
+      callbackUrl: Schema.String.check(lightningOutCallbackUrlCheck)
     })
   )
 });
@@ -309,8 +306,8 @@ const accessSchema = Schema.Literals(LIGHTNING_OUT_ACCESS_MODES);
 const isValidAccess = Schema.is(accessSchema);
 const componentsSchema = Schema.Array(Schema.Unknown.check(lightningOutComponentCheck));
 const normalizedHostDomainsSchema = Schema.Struct({
-  origins: Schema.mutable(Schema.Array(Schema.String)),
-  fileTokens: Schema.mutable(Schema.Array(Schema.String))
+  origins: Schema.Array(Schema.String),
+  fileTokens: Schema.Array(Schema.String)
 });
 // The normalized origins need not round-trip: duplicates and spelling variants are discarded.
 const withNormalizedHostDomains = (arraySchema: typeof lightningOutHostDomains) =>

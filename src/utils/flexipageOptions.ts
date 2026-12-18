@@ -5,12 +5,12 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import { Result, Schema, SchemaIssue, type Types } from 'effect';
+import { Result, Schema, SchemaIssue } from 'effect';
 import { nls } from '../i18n/index.js';
 import { templateName, withTemplateOptions, type TemplateOptions } from './generatorTypes.js';
 
 const MAX_SECONDARY_FIELDS = 11;
-const stringArray = Schema.mutable(Schema.Array(Schema.String));
+const stringArray = Schema.Array(Schema.String);
 const flexipageSecondaryFields = stringArray.check(Schema.isMaxLength(MAX_SECONDARY_FIELDS));
 
 const flexipageOptions = Schema.Struct({
@@ -28,7 +28,7 @@ const flexipageOptions = Schema.Struct({
   detailFields: Schema.optionalKey(stringArray) // Fields to display in the Details tab field section
 });
 
-export interface FlexipageOptions extends TemplateOptions, Types.Mutable<typeof flexipageOptions.Type> {}
+export type FlexipageOptions = TemplateOptions & typeof flexipageOptions.Type;
 
 function recordPageEntityNameError({ template, entityName }: { template: string; entityName?: unknown }) {
   return template === 'RecordPage' && !entityName ? nls.localize('RecordPageRequiresEntityName') : undefined;

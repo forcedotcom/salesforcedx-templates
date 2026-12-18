@@ -7,9 +7,8 @@
 
 import { Effect, Match, Schema } from 'effect';
 import { FlexipageOptionsSchema } from './flexipageOptions.js';
-import { TemplateType } from './generatorTypes.js';
 import { LightningOutOptionsSchema, selectLightningOutOptionsSchema } from './lightningOut.js';
-import { makeComputeAppOptionsSchema, makeProjectOptionsSchema } from './projectOptions.js';
+import { ComputeAppOptionsSchema, ProjectOptionsSchema } from './projectOptions.js';
 import {
   AnalyticsTemplateOptionsSchema,
   ApexClassOptionsSchema,
@@ -27,6 +26,7 @@ import {
   VisualforcePageOptionsSchema,
   selectApexClassOptionsSchema
 } from './simpleGeneratorOptions.js';
+import { TemplateTypeSchema, type TemplateType } from './templateType.js';
 
 const generateRequestBranch = <const T extends TemplateType, const Options extends Schema.Top>(
   templateType: T,
@@ -38,48 +38,45 @@ const generateRequestBranch = <const T extends TemplateType, const Options exten
     customTemplatesRootPathOrGitRepo: Schema.optional(Schema.String)
   });
 
-// Rebuild the project and compute choices from the exported lists at validation time.
-const makeGenerateRequestSchema = () =>
-  Schema.Union([
-    generateRequestBranch(TemplateType.AnalyticsTemplate, AnalyticsTemplateOptionsSchema),
-    generateRequestBranch(TemplateType.ApexClass, ApexClassOptionsSchema),
-    generateRequestBranch(TemplateType.ApexTrigger, ApexTriggerOptionsSchema),
-    generateRequestBranch(TemplateType.Flexipage, FlexipageOptionsSchema),
-    generateRequestBranch(TemplateType.LightningApp, LightningAppOptionsSchema),
-    generateRequestBranch(TemplateType.LightningComponent, LightningComponentOptionsSchema),
-    generateRequestBranch(TemplateType.LightningEvent, LightningEventOptionsSchema),
-    generateRequestBranch(TemplateType.LightningInterface, LightningInterfaceOptionsSchema),
-    generateRequestBranch(TemplateType.LightningTest, LightningTestOptionsSchema),
-    generateRequestBranch(TemplateType.DigitalExperienceSite, DigitalExperienceSiteOptionsSchema),
-    generateRequestBranch(TemplateType.UIEmbedding, UIEmbeddingOptionsSchema),
-    generateRequestBranch(TemplateType.LightningOut, LightningOutOptionsSchema),
-    generateRequestBranch(TemplateType.Project, makeProjectOptionsSchema()),
-    generateRequestBranch(TemplateType.VisualforceComponent, VisualforceComponentOptionsSchema),
-    generateRequestBranch(TemplateType.VisualforcePage, VisualforcePageOptionsSchema),
-    generateRequestBranch(TemplateType.StaticResource, StaticResourceOptionsSchema),
-    generateRequestBranch(TemplateType.UIBundle, UIBundleOptionsSchema),
-    generateRequestBranch(TemplateType.ComputeApp, makeComputeAppOptionsSchema())
-  ]).pipe(Schema.toTaggedUnion('templateType'));
+const generateRequestSchema = Schema.Union([
+  generateRequestBranch('AnalyticsTemplate', AnalyticsTemplateOptionsSchema),
+  generateRequestBranch('ApexClass', ApexClassOptionsSchema),
+  generateRequestBranch('ApexTrigger', ApexTriggerOptionsSchema),
+  generateRequestBranch('Flexipage', FlexipageOptionsSchema),
+  generateRequestBranch('LightningApp', LightningAppOptionsSchema),
+  generateRequestBranch('LightningComponent', LightningComponentOptionsSchema),
+  generateRequestBranch('LightningEvent', LightningEventOptionsSchema),
+  generateRequestBranch('LightningInterface', LightningInterfaceOptionsSchema),
+  generateRequestBranch('LightningTest', LightningTestOptionsSchema),
+  generateRequestBranch('DigitalExperienceSite', DigitalExperienceSiteOptionsSchema),
+  generateRequestBranch('UIEmbedding', UIEmbeddingOptionsSchema),
+  generateRequestBranch('LightningOut', LightningOutOptionsSchema),
+  generateRequestBranch('Project', ProjectOptionsSchema),
+  generateRequestBranch('VisualforceComponent', VisualforceComponentOptionsSchema),
+  generateRequestBranch('VisualforcePage', VisualforcePageOptionsSchema),
+  generateRequestBranch('StaticResource', StaticResourceOptionsSchema),
+  generateRequestBranch('UIBundle', UIBundleOptionsSchema),
+  generateRequestBranch('ComputeApp', ComputeAppOptionsSchema)
+]).pipe(Schema.toTaggedUnion('templateType'));
 
-export type GenerateRequest = Schema.Codec.Encoded<ReturnType<typeof makeGenerateRequestSchema>>;
+export type GenerateRequest = Schema.Codec.Encoded<typeof generateRequestSchema>;
 
 export const decodeGenerateRequest = Effect.fnUntraced(function* (request: unknown) {
-  const schema = makeGenerateRequestSchema();
   // Validate the discriminator first so a missing or invalid value is reported at templateType.
-  const { templateType } = yield* Schema.decodeUnknownEffect(
-    Schema.Struct({ templateType: Schema.Literals(schema.discriminants) })
-  )(request);
+  const { templateType } = yield* Schema.decodeUnknownEffect(Schema.Struct({ templateType: TemplateTypeSchema }))(
+    request
+  );
   const parseOptions = { errors: 'all', onExcessProperty: 'error' } as const;
-  if (templateType === TemplateType.LightningOut) {
+  if (templateType === 'LightningOut') {
     const options = yield* selectLightningOutOptionsSchema(request);
     return yield* Schema.decodeUnknownEffect(generateRequestBranch(templateType, options), parseOptions)(request);
   }
-  if (templateType === TemplateType.ApexClass) {
+  if (templateType === 'ApexClass') {
     const options = selectApexClassOptionsSchema(request);
     return yield* Schema.decodeUnknownEffect(generateRequestBranch(templateType, options), parseOptions)(request);
   }
   const branch = Match.value<TemplateType>(templateType).pipe(
-    Match.when(Match.is(...schema.discriminants), (type) => schema.cases[type]),
+    Match.when(Match.is(...generateRequestSchema.discriminants), (type) => generateRequestSchema.cases[type]),
     Match.exhaustive
   );
   return yield* Schema.decodeUnknownEffect(branch, parseOptions)(request);

@@ -5,14 +5,19 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import { Option, Result } from 'effect';
+import { Option, Result, Schema } from 'effect';
 import { render } from 'ejs';
 import * as nodeFs from 'fs';
 import * as path from 'path';
 import { nls } from '../i18n/index.js';
 import { DEFAULT_API_VERSION, dirnameTemplatesDefault } from '../utils/constants.js';
 import { CreateUtil } from '../utils/createUtil.js';
-import { type CreateOutput, type GeneratorContext, type TemplateOptions } from '../utils/generatorTypes.js';
+import {
+  makeTemplateOptionsSchema,
+  type CreateOutput,
+  type GeneratorContext,
+  type TemplateOptions
+} from '../utils/generatorTypes.js';
 
 type Changes = {
   created: string[];
@@ -501,8 +506,12 @@ export abstract class BaseGenerator<TOptions extends TemplateOptions> extends No
   ) {
     super(context, cwd);
     this.templatesRootPath = context?.templatesRootPath;
-    this.apiversion = options.apiversion ?? getDefaultApiVersion();
-    this.outputdir = options.outputdir ?? this._cwd;
+    const defaults = Schema.decodeSync(makeTemplateOptionsSchema(this._cwd))({
+      apiversion: options.apiversion ?? undefined,
+      outputdir: options.outputdir ?? undefined
+    });
+    this.apiversion = defaults.apiversion;
+    this.outputdir = defaults.outputdir;
     this.validateOptions();
   }
 

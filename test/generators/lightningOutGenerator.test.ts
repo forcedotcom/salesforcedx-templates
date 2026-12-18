@@ -362,6 +362,16 @@ describe('LightningOutGenerator', () => {
         expect(msg).to.include(nls.localize('InvalidLightningOutComponentsType'));
         expect(msg).to.not.include('c"');
       });
+      it('includes non-string component and ECA values in the legacy validation messages', () => {
+        const msg = errorOf({
+          ...baseOpts(outputDir),
+          components: [true],
+          eca: { name: 'MyLoApp_ECA', contactEmail: false, callbackUrl: 123 }
+        } as unknown as LightningOutOptions);
+        expect(msg).to.include(nls.localize('InvalidLightningOutComponent', 'true'));
+        expect(msg).to.include(nls.localize('InvalidLightningOutContactEmail', 'false'));
+        expect(msg).to.include(nls.localize('InvalidLightningOutCallbackUrl', '123'));
+      });
       it('rejects null site and access on LWR_CORE', () => {
         const msg = errorOf({ ...baseOpts(outputDir), site: null, access: null } as unknown as LightningOutOptions);
         expect(msg).to.include(nls.localize('InvalidLightningOutClwrOnly', 'site', 'LWR_CORE'));

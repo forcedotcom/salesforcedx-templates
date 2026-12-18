@@ -22,33 +22,29 @@ const projectComputeLanguageRequired = () =>
 const projectOptions = Schema.Struct({
   projectname: Schema.String,
   defaultpackagedir: Schema.String,
-  /** Namespace; `namespace` was a reserved keyword for the Yeoman generator. */
-  ns: Schema.String,
+  ns: Schema.String.annotate({ description: 'Namespace; `namespace` was reserved by the Yeoman generator.' }),
   template: projectTemplate,
   manifest: Schema.Boolean,
   loginurl: Schema.String,
   lwcLanguage: Schema.optionalKey(Schema.Literals(['javascript', 'typescript'])),
-  /** Language of the starter app. Required when template is 'compute'; ignored otherwise. */
-  computeLanguage: Schema.optionalKey(computeLanguage),
-  /**
-   * Contact email for the compute app's External Client App. When set with the 'compute' template, the
-   * External Client App metadata that AppLink callouts need is also generated; ignored otherwise.
-   */
-  computeContactEmail: Schema.optionalKey(Schema.String)
+  computeLanguage: Schema.optionalKey(computeLanguage).annotate({
+    description: 'Starter app language. Required for the compute template; ignored otherwise.'
+  }),
+  computeContactEmail: Schema.optionalKey(Schema.String).annotate({
+    description: 'Contact email for the compute app External Client App. Ignored for other templates.'
+  })
 });
 
 export interface ProjectOptions extends TemplateOptions, Types.Mutable<typeof projectOptions.Type> {}
 
 const computeAppOptions = Schema.Struct({
-  /** Name of the compute app. Also the folder name and the name of its External Client App. */
-  appname: Schema.String.check(Schema.isMaxLength(80)),
-  /** Language of the starter app. */
-  computeLanguage,
-  /**
-   * Contact email for the app's External Client App. When set, the External Client App metadata that
-   * AppLink callouts need is also generated, next to the computeApps folder.
-   */
-  computeContactEmail: Schema.optionalKey(Schema.String)
+  appname: Schema.String.check(Schema.isMaxLength(80)).annotate({
+    description: 'Compute app, folder, and External Client App name.'
+  }),
+  computeLanguage: computeLanguage.annotate({ description: 'Starter app language.' }),
+  computeContactEmail: Schema.optionalKey(Schema.String).annotate({
+    description: 'Contact email for the External Client App generated next to the computeApps folder.'
+  })
 });
 
 export interface ComputeAppOptions extends TemplateOptions, Types.Mutable<typeof computeAppOptions.Type> {}
@@ -95,7 +91,9 @@ export const ComputeAppOptionsSchema = computeAppOptions
       appname: computeAppOptions.fields.appname.check(
         Schema.makeFilter((name) => templateNameError(name) ?? computeAppNameError(name))
       ),
-      computeContactEmail: Schema.optionalKey(computeEmail)
+      computeContactEmail: Schema.optionalKey(computeEmail).annotate({
+        description: 'Contact email for the External Client App generated next to the computeApps folder.'
+      })
     })
   )
   .check(

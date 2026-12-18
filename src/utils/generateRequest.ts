@@ -6,7 +6,7 @@
  */
 
 import { Effect, Match, Schema } from 'effect';
-import { FlexipageOptionsSchema } from './flexipageOptions.js';
+import { FlexipageOptionsSchema, selectFlexipageOptionsSchema } from './flexipageOptions.js';
 import { LightningOutOptionsSchema, selectLightningOutOptionsSchema } from './lightningOut.js';
 import { ComputeAppOptionsSchema, ProjectOptionsSchema } from './projectOptions.js';
 import {
@@ -73,6 +73,10 @@ export const decodeGenerateRequest = Effect.fnUntraced(function* (request: unkno
   }
   if (templateType === 'ApexClass') {
     const options = selectApexClassOptionsSchema(request);
+    return yield* Schema.decodeUnknownEffect(generateRequestBranch(templateType, options), parseOptions)(request);
+  }
+  if (templateType === 'Flexipage') {
+    const options = yield* selectFlexipageOptionsSchema(request);
     return yield* Schema.decodeUnknownEffect(generateRequestBranch(templateType, options), parseOptions)(request);
   }
   const branch = Match.value<TemplateType>(templateType).pipe(

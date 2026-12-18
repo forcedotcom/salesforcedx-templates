@@ -117,37 +117,6 @@ const normalizeHostDomainsEffect = (hosts: readonly string[]) =>
 const display = (value: unknown): string => (typeof value === 'string' ? value : inspect(value));
 // A lone UTF-16 surrogate would be written as U+FFFD in UTF-8, naming a different site.
 const LONE_SURROGATE_RE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
-const isSiteName = Schema.is(
-  Schema.String.check(
-    Schema.isPattern(/\S/),
-    NO_CONTROL_CHARS,
-    Schema.makeFilter((value) => !LONE_SURROGATE_RE.test(value))
-  )
-);
-const isContactEmail = Schema.is(contactEmailSchema());
-const isHttpsCallbackUrl = Schema.is(
-  Schema.String.check(
-    Schema.isTrimmed(),
-    NO_CONTROL_CHARS,
-    Schema.makeFilter((value) => URL.parse(value)?.protocol === 'https:')
-  )
-);
-
-const lightningOutSiteCheck = Schema.makeFilter((value: unknown) =>
-  isSiteName(value) ? undefined : nls.localize('InvalidLightningOutSiteName')
-);
-const lightningOutComponentCheck = Schema.makeFilter((value: unknown) =>
-  typeof value === 'string' && isValidComponentRef(value)
-    ? undefined
-    : nls.localize('InvalidLightningOutComponent', display(value))
-);
-const lightningOutContactEmailCheck = Schema.makeFilter((value: unknown) =>
-  isContactEmail(value) ? undefined : nls.localize('InvalidLightningOutContactEmail', display(value))
-);
-const lightningOutCallbackUrlCheck = Schema.makeFilter((value: unknown) =>
-  isHttpsCallbackUrl(value) ? undefined : nls.localize('InvalidLightningOutCallbackUrl', display(value))
-);
-
 const hostDomainsTypeMessage = nls.localize('InvalidLightningOutHostDomainsType');
 const lightningOutHostDomains = Schema.Array(Schema.String.annotate({ message: hostDomainsTypeMessage })).annotate({
   message: hostDomainsTypeMessage
@@ -177,53 +146,81 @@ export function checkDeveloperName(value: string, field: string, maxLength: numb
   return Result.isFailure(result) ? result.failure.message : undefined;
 }
 
-/**
- * True if `ref` is a component reference in kebab ("ns-my-component"), module/slash
- * ("ns/myComponent"), or Aura colon ("ns:MyComponent") form. This is a structural
- * well-formedness check only: it mirrors Core's Aura-enabled component-name validator
- * (setup_lightningout loApplicationEditHelper.validateComponentName). Because this
- * generator is offline it can't read the org's Aura-in-Lightning-Out preference, so it
- * always allows the colon (Aura) form and defers the org-policy decision to deploy time.
- */
-export function isValidComponentRef(ref: string): boolean {
-  return /^[a-z][a-zA-Z0-9_]*[-:/][A-Za-z][A-Za-z0-9_-]*[A-Za-z0-9]$/.test((ref ?? '').trim());
-}
-
-const stringArray = Schema.Array(Schema.String);
 const ecaName = lightningOutDeveloperName('eca.name', 80);
 const lightningOutEca = Schema.Struct({
-  /** ECA DeveloperName (≤ 80 chars). */
-  name: ecaName,
-  /** Required contact email. */
-  contactEmail: Schema.String,
-  /** Required absolute https callback/redirect URL. */
-  callbackUrl: Schema.String
+  name: ecaName.annotate({ description: 'External Client App DeveloperName (maximum 80 characters).' }),
+  contactEmail: Schema.String.annotate({ description: 'External Client App contact email.' }),
+  callbackUrl: Schema.String.annotate({ description: 'Absolute HTTPS callback or redirect URL.' })
 });
 export type LightningOutEcaOptions = typeof lightningOutEca.Type;
 
 const lightningOutBase = Schema.Struct({
-  /** LightningOutApp DeveloperName AND <applicationName> value (≤ 64 chars). */
-  appName: lightningOutDeveloperName('appName', 64),
-  /** Optional component references exposed by the app (LWC "c/x" or Aura "c:X"). */
-  components: Schema.optionalKey(Schema.Array(Schema.String.check(lightningOutComponentCheck))),
-  /**
-   * CLWR only. Experience site (Network) name, emitted as <sites><siteName>.
-   * Deployable at API 69.0+; the caller owns any API-version policy.
-   * Omitting it for CLWR writes no <sites>, and deploying that file at API 69.0+ removes the app's
-   * existing site link (including one made in Setup), so callers should require it for CLWR.
-   */
-  site: Schema.optionalKey(Schema.String.check(lightningOutSiteCheck))
+  appName: lightningOutDeveloperName('appName', 64).annotate({
+    description: 'LightningOutApp DeveloperName and applicationName (maximum 64 characters).'
+  }),
+  components: Schema.optionalKey(
+    Schema.Array(
+      Schema.String.check(
+        Schema.makeFilter((value) =>
+          /^[a-z][a-zA-Z0-9_]*[-:/][A-Za-z][A-Za-z0-9_-]*[A-Za-z0-9]$/.test(value.trim())
+            ? undefined
+            : nls.localize('InvalidLightningOutComponent', value)
+        )
+      )
+    )
+  ).annotate({
+    description:
+      'LWC or Aura component references. Checks the Aura-enabled Core format; org-specific Aura preferences are checked at deploy time.',
+    examples: [['c/myComponent', 'c:MyComponent']]
+  }),
+  site: Schema.optionalKey(
+    Schema.String.annotate({ message: nls.localize('InvalidLightningOutSiteName') }).check(
+      Schema.isPattern(/\S/, { message: nls.localize('InvalidLightningOutSiteName') }),
+      NO_CONTROL_CHARS.annotate({ message: nls.localize('InvalidLightningOutSiteName') }),
+      Schema.makeFilter((value) => !LONE_SURROGATE_RE.test(value), {
+        message: nls.localize('InvalidLightningOutSiteName')
+      })
+    )
+  ).annotate({
+    description:
+      'CLWR Experience site name. Deployable at API 69.0+; omitting it can remove an existing site link on deployment.'
+  })
 });
 type LightningOutBaseOptions = TemplateOptions & typeof lightningOutBase.Type;
 
+/** Validate an LWC or Aura component reference, including surrounding whitespace. */
+export const isValidComponentRef = Schema.is(lightningOutBase.fields.components.schema.value);
+
 const lightningOutAuthenticated = Schema.Struct({
   runtime: Schema.Literals(LIGHTNING_OUT_RUNTIMES),
-  /** Required explicit http(s) origins for external host pages that embed the app. */
-  hostDomains: stringArray,
-  /** Required External Client Application (OAuth) settings. */
-  eca: lightningOutEca,
-  /** CLWR only. 'authenticated' (default); LWR_CORE is always authenticated. */
-  access: Schema.optionalKey(Schema.Literals(LIGHTNING_OUT_ACCESS_MODES))
+  hostDomains: Schema.Array(Schema.String).annotate({ description: 'HTTP(S) origins allowed to embed the app.' }),
+  eca: lightningOutEca
+    .pipe(
+      Schema.fieldsAssign({
+        contactEmail: lightningOutEca.fields.contactEmail.check(
+          Schema.makeFilter((value) =>
+            Schema.is(contactEmailSchema())(value) ? undefined : nls.localize('InvalidLightningOutContactEmail', value)
+          )
+        ),
+        callbackUrl: lightningOutEca.fields.callbackUrl.check(
+          Schema.makeFilter((value) =>
+            Schema.is(
+              Schema.String.check(
+                Schema.isTrimmed(),
+                NO_CONTROL_CHARS,
+                Schema.makeFilter((url) => URL.parse(url)?.protocol === 'https:')
+              )
+            )(value)
+              ? undefined
+              : nls.localize('InvalidLightningOutCallbackUrl', value)
+          )
+        )
+      })
+    )
+    .annotate({ description: 'External Client Application OAuth settings.' }),
+  access: Schema.optionalKey(Schema.Literals(LIGHTNING_OUT_ACCESS_MODES)).annotate({
+    description: 'CLWR access mode, defaulting to authenticated. LWR_CORE is always authenticated.'
+  })
 });
 /** Authenticated Lightning Out options; required fields preserve the existing public contract. */
 export type LightningOutOptions = LightningOutBaseOptions & typeof lightningOutAuthenticated.Type;
@@ -231,10 +228,12 @@ export type LightningOutOptions = LightningOutBaseOptions & typeof lightningOutA
 const lightningOutGuest = Schema.Struct({
   runtime: Schema.Literal('CLWR'),
   access: Schema.Literal('guest'),
-  /** Optional explicit http(s) embed origins; when supplied, they populate <allowedDomains>. */
-  hostDomains: Schema.optionalKey(stringArray),
-  /** Ignored for guest access; no ECA files are emitted. */
-  eca: Schema.optionalKey(lightningOutEca)
+  hostDomains: Schema.optionalKey(Schema.Array(Schema.String)).annotate({
+    description: 'Optional HTTP(S) embed origins, emitted as allowedDomains.'
+  }),
+  eca: Schema.optionalKey(lightningOutEca).annotate({
+    description: 'Ignored for guest access; no External Client App files are emitted.'
+  })
 });
 /** CLWR guest options; ECA and host domains are optional, and only the app file is emitted. */
 export type LightningOutGuestOptions = LightningOutBaseOptions & typeof lightningOutGuest.Type;
@@ -245,19 +244,13 @@ const withLightningOutBase = Schema.fieldsAssign(lightningOutBase.pipe(withTempl
 // Validate normalization without replacing the raw domains passed to the generator.
 const withValidHostDomains = (domains: typeof lightningOutHostDomains) =>
   domains.pipe(
-    Schema.decodeTo(stringArray, {
+    Schema.decodeTo(Schema.Array(Schema.String), {
       decode: SchemaGetter.transformEffect((hosts) => Effect.as(normalizeHostDomainsEffect(hosts), hosts)),
       encode: SchemaGetter.passthrough()
     })
   );
 const withLightningOutAuthentication = Schema.fieldsAssign({
-  hostDomains: withValidHostDomains(lightningOutRequiredHostDomains),
-  eca: lightningOutEca.pipe(
-    Schema.fieldsAssign({
-      contactEmail: Schema.String.check(lightningOutContactEmailCheck),
-      callbackUrl: Schema.String.check(lightningOutCallbackUrlCheck)
-    })
-  )
+  hostDomains: withValidHostDomains(lightningOutRequiredHostDomains)
 });
 const lwrCoreOptions = lightningOutAuthenticated.pipe(
   withLightningOutBase,
@@ -297,14 +290,19 @@ export function selectLightningOutOptionsSchema(request: unknown) {
 }
 
 // The generator decodes the host domains to their canonical origins and filename tokens.
-const siteSchema = Schema.Unknown.check(lightningOutSiteCheck);
 const runtimeSchema = Schema.Literals(LIGHTNING_OUT_RUNTIMES).annotate({
   message: nls.localize('InvalidLightningOutRuntime', LIGHTNING_OUT_RUNTIMES.join(', '))
 });
 const accessMessage = nls.localize('InvalidLightningOutAccess', LIGHTNING_OUT_ACCESS_MODES.join(', '));
 const accessSchema = Schema.Literals(LIGHTNING_OUT_ACCESS_MODES);
 const isValidAccess = Schema.is(accessSchema);
-const componentsSchema = Schema.Array(Schema.Unknown.check(lightningOutComponentCheck));
+const componentsSchema = Schema.Array(
+  Schema.Unknown.check(
+    Schema.makeFilter((value) =>
+      isValidComponentRef(value) ? undefined : nls.localize('InvalidLightningOutComponent', display(value))
+    )
+  )
+);
 const normalizedHostDomainsSchema = Schema.Struct({
   origins: Schema.Array(Schema.String),
   fileTokens: Schema.Array(Schema.String)
@@ -323,8 +321,20 @@ const optionalHostDomainsSchema = Schema.optional(lightningOutHostDomains.pipe(w
 const nonEmptyHostDomainsSchema = lightningOutRequiredHostDomains.pipe(withNormalizedHostDomains);
 const eca = Schema.Struct({
   name: ecaName,
-  contactEmail: Schema.Unknown.check(lightningOutContactEmailCheck),
-  callbackUrl: Schema.Unknown.check(lightningOutCallbackUrlCheck)
+  contactEmail: Schema.Unknown.check(
+    Schema.makeFilter((value) =>
+      Schema.is(lightningOutAuthenticated.fields.eca.fields.contactEmail)(value)
+        ? undefined
+        : nls.localize('InvalidLightningOutContactEmail', display(value))
+    )
+  ),
+  callbackUrl: Schema.Unknown.check(
+    Schema.makeFilter((value) =>
+      Schema.is(lightningOutAuthenticated.fields.eca.fields.callbackUrl)(value)
+        ? undefined
+        : nls.localize('InvalidLightningOutCallbackUrl', display(value))
+    )
+  )
 });
 const sharedFields = {
   appName: lightningOutBase.fields.appName,
@@ -334,7 +344,9 @@ const sharedFields = {
 };
 const clwrFields = {
   ...sharedFields,
-  site: Schema.optional(siteSchema)
+  site: Schema.optional(lightningOutBase.fields.site.schema).annotate({
+    message: nls.localize('InvalidLightningOutSiteName')
+  })
 };
 const forbidInLwrCore = (field: string) =>
   Schema.optionalKey(

@@ -37,6 +37,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { DEFAULT_API_VERSION } from '../src/utils/constants.js';
+import { FlexipageOptionsSchema } from '../src/utils/flexipageOptions.js';
+import { decodeGenerateRequest } from '../src/utils/generateRequest.js';
 
 const apexClassOptions: ApexClassOptions = { template: 'DefaultApexClass', classname: 'Example' };
 
@@ -156,6 +159,14 @@ describe('public template entry points', () => {
   });
 
   describe('generate', () => {
+    it('decodes default API version and output directory', async () => {
+      const request = await Effect.runPromise(
+        decodeGenerateRequest({ templateType: 'ApexClass', options: apexClassOptions })
+      );
+      expect(request.options.apiversion).toBe(DEFAULT_API_VERSION);
+      expect(request.options.outputdir).toBe(process.cwd());
+    });
+
     it('infers requests and generates lazily with the default built-in directory', async () => {
       const outputdir = path.join(cwd, 'generated');
       const request = {
@@ -183,6 +194,22 @@ describe('public template entry points', () => {
       expect(
         await readFile(path.join(outputdir, 'lightningOutApps', 'Example.lightningOutApp-meta.xml'), 'utf8')
       ).toContain('<hostDomain>https://example.com</hostDomain>');
+    });
+
+    it('does not validate ignored guest ECA email or callback URL', async () => {
+      const output = await Effect.runPromise(
+        generate({
+          templateType: 'LightningOut',
+          options: {
+            runtime: 'CLWR',
+            access: 'guest',
+            appName: 'Example',
+            eca: { name: 'Example', contactEmail: 'invalid', callbackUrl: 'http://example.com' },
+            outputdir: cwd
+          }
+        })
+      );
+      expect(output.created).toHaveLength(1);
     });
 
     it('rejects mismatched template/options pairs before looking up a generator or writing files', async () => {
@@ -237,13 +264,6 @@ describe('public template entry points', () => {
           options: { template: 'Batchable', classname: 'Example', sobjecttype: 'bad object' }
         },
         paths: [['options', 'sobjecttype']]
-      },
-      {
-        request: {
-          templateType: 'Flexipage',
-          options: { template: 'RecordPage', flexipagename: 'Example' }
-        },
-        paths: [['options', 'entityName']]
       },
       {
         request: {
@@ -378,6 +398,45 @@ describe('public template entry points', () => {
       const program = generate({ templateType: 'Invalid', options: apexClassOptions });
       const error = await Effect.runPromise(Effect.flip(program));
       expect(issuePaths(error)).toEqual([['templateType']]);
+    });
+
+    it('requires entityName for RecordPage requests and documents it in the schema', async () => {
+      const request = {
+        templateType: 'Flexipage',
+        options: { template: 'RecordPage', flexipagename: 'Example' }
+      } as const;
+      // @ts-expect-error RecordPage requests require an entityName.
+      const program = generate(request);
+      const error = await Effect.runPromise(Effect.flip(program));
+      expect(issuePaths(error)).toEqual([['options', 'entityName']]);
+      assert(error instanceof Schema.SchemaError);
+      expect(SchemaIssue.makeFormatterStandardSchemaV1()(error.issue).issues[0]?.message).toBe(
+        nls.localize('RecordPageRequiresEntityName')
+      );
+      const annotation = Schema.resolveAnnotations(FlexipageOptionsSchema.cases.RecordPage.fields.entityName);
+      expect(annotation?.description).toContain('Required for RecordPage');
+      expect(annotation?.examples).toEqual(['Account', 'Rental_Property__c']);
+
+      expect({
+        ...request,
+        options: { ...request.options, entityName: 'Account' }
+      } satisfies GenerateRequest).toBeDefined();
+    });
+
+    it('rejects an empty RecordPage entityName at its field path', async () => {
+      const error = await Effect.runPromise(
+        Effect.flip(
+          generate({
+            templateType: 'Flexipage',
+            options: { template: 'RecordPage', flexipagename: 'Example', entityName: '' }
+          })
+        )
+      );
+      expect(issuePaths(error)).toEqual([['options', 'entityName']]);
+      assert(error instanceof Schema.SchemaError);
+      expect(SchemaIssue.makeFormatterStandardSchemaV1()(error.issue).issues[0]?.message).toBe(
+        nls.localize('RecordPageRequiresEntityName')
+      );
     });
 
     it('rejects a legacy numeric discriminator', async () => {

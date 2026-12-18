@@ -24,17 +24,24 @@ import type UIBundleGenerator from '../generators/uiBundleGenerator.js';
 import type UIEmbeddingGenerator from '../generators/uiEmbeddingGenerator.js';
 import type VisualforceComponentGenerator from '../generators/visualforceComponentGenerator.js';
 import type VisualforcePageGenerator from '../generators/visualforcePageGenerator.js';
-import { Schema } from 'effect';
+import { Effect, Schema } from 'effect';
 import type * as nodeFs from 'node:fs';
+import { DEFAULT_API_VERSION } from './constants.js';
 import { templateNameError } from './createUtil.js';
 
-const templateOptions = Schema.Struct({
-  apiversion: Schema.optionalKey(Schema.String),
-  outputdir: Schema.optionalKey(Schema.String)
-});
+export const makeTemplateOptionsSchema = (cwd?: string) =>
+  Schema.Struct({
+    apiversion: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed(DEFAULT_API_VERSION))).annotate({
+      description: 'API version for generated metadata.',
+      default: DEFAULT_API_VERSION
+    }),
+    outputdir: Schema.String.pipe(Schema.withDecodingDefault(Effect.sync(() => cwd ?? process.cwd()))).annotate({
+      description: 'Output directory. Defaults to the generator working directory.'
+    })
+  });
 
-/** If not supplied, apiversion and outputdir use default values. */
-export type TemplateOptions = typeof templateOptions.Type;
+const templateOptions = makeTemplateOptionsSchema();
+export type TemplateOptions = typeof templateOptions.Encoded;
 
 export const withTemplateOptions: ReturnType<typeof Schema.fieldsAssign<typeof templateOptions.fields>> =
   Schema.fieldsAssign(templateOptions.fields);

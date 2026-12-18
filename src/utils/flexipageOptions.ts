@@ -5,27 +5,39 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import { Result, Schema, SchemaIssue } from 'effect';
+import { Effect, Result, Schema, SchemaIssue } from 'effect';
 import { nls } from '../i18n/index.js';
 import { templateName, withTemplateOptions, type TemplateOptions } from './generatorTypes.js';
 
 const MAX_SECONDARY_FIELDS = 11;
-const stringArray = Schema.Array(Schema.String);
-const flexipageSecondaryFields = stringArray.check(Schema.isMaxLength(MAX_SECONDARY_FIELDS));
+const flexipageSecondaryFields = Schema.Array(Schema.String).check(Schema.isMaxLength(MAX_SECONDARY_FIELDS));
+const entityNameAnnotations = {
+  description: 'Salesforce object API name. Required for RecordPage.',
+  examples: ['Account', 'Rental_Property__c']
+};
+const entityNameSchema = Schema.String.annotate(entityNameAnnotations);
 
 const flexipageOptions = Schema.Struct({
   flexipagename: templateName,
   template: Schema.Literals(['RecordPage', 'AppPage', 'HomePage']),
-  flexipageTemplatesGitRepo: Schema.optionalKey(Schema.String), // Uses local templates if not provided
+  flexipageTemplatesGitRepo: Schema.optionalKey(Schema.String).annotate({
+    description: 'Custom templates repository. Uses local templates if omitted.'
+  }),
   forceLoadingRemoteRepo: Schema.optionalKey(Schema.Boolean),
   masterlabel: Schema.optionalKey(Schema.String),
   description: Schema.optionalKey(Schema.String),
   internal: Schema.optionalKey(Schema.Boolean),
-  // RecordPage specific options
-  entityName: Schema.optionalKey(Schema.String), // Required for RecordPage (e.g., 'Account', 'Rental_Property__c')
-  primaryField: Schema.optionalKey(Schema.String), // Single primary field for dynamic highlights (e.g., 'Name')
-  secondaryFields: Schema.optional(flexipageSecondaryFields),
-  detailFields: Schema.optionalKey(stringArray) // Fields to display in the Details tab field section
+  entityName: Schema.optionalKey(entityNameSchema),
+  primaryField: Schema.optionalKey(Schema.String).annotate({
+    description: 'RecordPage primary field for dynamic highlights.',
+    examples: ['Name']
+  }),
+  secondaryFields: Schema.optional(flexipageSecondaryFields).annotate({
+    description: 'RecordPage secondary fields for dynamic highlights.'
+  }),
+  detailFields: Schema.optionalKey(Schema.Array(Schema.String)).annotate({
+    description: 'RecordPage fields to display in the Details tab.'
+  })
 });
 
 export type FlexipageOptions = TemplateOptions & typeof flexipageOptions.Type;
@@ -34,12 +46,29 @@ function recordPageEntityNameError({ template, entityName }: { template: string;
   return template === 'RecordPage' && !entityName ? nls.localize('RecordPageRequiresEntityName') : undefined;
 }
 
-export const FlexipageOptionsSchema = flexipageOptions.pipe(withTemplateOptions).check(
-  Schema.makeFilter((options) => {
-    const issue = recordPageEntityNameError(options);
-    return issue ? { path: ['entityName'], issue } : undefined;
+const flexipageOptionsWithDefaults = flexipageOptions.pipe(withTemplateOptions);
+const recordPageOptions = flexipageOptionsWithDefaults.pipe(
+  Schema.fieldsAssign({
+    template: Schema.Literal('RecordPage'),
+    entityName: entityNameSchema
+      .check(Schema.isMinLength(1, { message: nls.localize('RecordPageRequiresEntityName') }))
+      .annotate(entityNameAnnotations)
+      .pipe(Schema.annotateKey({ messageMissingKey: nls.localize('RecordPageRequiresEntityName') }))
   })
 );
+const appPageOptions = flexipageOptionsWithDefaults.pipe(Schema.fieldsAssign({ template: Schema.Literal('AppPage') }));
+const homePageOptions = flexipageOptionsWithDefaults.pipe(
+  Schema.fieldsAssign({ template: Schema.Literal('HomePage') })
+);
+export const FlexipageOptionsSchema = Schema.Union([recordPageOptions, appPageOptions, homePageOptions]).pipe(
+  Schema.toTaggedUnion('template')
+);
+
+export function selectFlexipageOptionsSchema(request: unknown) {
+  return Schema.decodeUnknownEffect(
+    Schema.Struct({ options: Schema.Struct({ template: flexipageOptions.fields.template }) })
+  )(request).pipe(Effect.map(({ options: { template } }) => FlexipageOptionsSchema.cases[template]));
+}
 
 const decodeFlexipageTemplate = Schema.decodeUnknownSync(
   Schema.Struct({ template: flexipageOptions.fields.template, entityName: Schema.Unknown }).check(

@@ -46,11 +46,13 @@ export type TemplateOptions = typeof templateOptions.Encoded;
 export const withTemplateOptions: ReturnType<typeof Schema.fieldsAssign<typeof templateOptions.fields>> =
   Schema.fieldsAssign(templateOptions.fields);
 export const templateName = Schema.String.check(Schema.makeFilter(templateNameError));
+export const validatedOptions = Symbol('validatedOptions');
 
 export type GeneratorClass<TOptions extends TemplateOptions> = new (
   options: TOptions,
   context?: GeneratorContext,
-  cwd?: string
+  cwd?: string,
+  validated?: typeof validatedOptions
 ) => BaseGenerator<TOptions>;
 
 /**

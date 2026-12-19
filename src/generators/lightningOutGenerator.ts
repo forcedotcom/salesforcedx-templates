@@ -7,6 +7,7 @@
 
 import * as path from 'path';
 import {
+  normalizeHostDomains,
   validateLightningOutOptions,
   type LightningOutGeneratorOptions,
   type NormalizedHostDomains
@@ -19,6 +20,10 @@ export default class LightningOutGenerator extends BaseGenerator<LightningOutGen
 
   public validateOptions(): void {
     this.normalizedHostDomains = validateLightningOutOptions(this.options);
+  }
+
+  protected override initializeValidatedOptions(): void {
+    this.normalizedHostDomains = normalizeHostDomains(this.options.hostDomains ?? []);
   }
 
   public async generate(): Promise<void> {

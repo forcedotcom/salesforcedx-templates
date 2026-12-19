@@ -20,6 +20,10 @@ export default class UIBundleGenerator extends BaseGenerator<UIBundleOptions> {
     CreateUtil.checkInputs(this.options.bundlename);
     CreateUtil.checkInputs(this.options.template);
 
+    this.initializeValidatedOptions();
+  }
+
+  protected override initializeValidatedOptions(): void {
     // Ensure output directory includes 'uiBundles' folder
     if (!this.options.internal) {
       const fileparts = path.resolve(this.outputdir).split(path.sep).filter(Boolean);

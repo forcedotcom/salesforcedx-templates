@@ -5,7 +5,7 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import { Effect, Result, Schema, SchemaIssue } from 'effect';
+import { Result, Schema, SchemaIssue } from 'effect';
 import { nls } from '../i18n/index.js';
 import { templateName, withTemplateOptions, type TemplateOptions } from './generatorTypes.js';
 
@@ -16,10 +16,11 @@ const entityNameAnnotations = {
   examples: ['Account', 'Rental_Property__c']
 };
 const entityNameSchema = Schema.String.annotate(entityNameAnnotations);
+const flexipageTemplates = Schema.Literals(['RecordPage', 'AppPage', 'HomePage']);
 
 const flexipageOptions = Schema.Struct({
   flexipagename: templateName,
-  template: Schema.Literals(['RecordPage', 'AppPage', 'HomePage']),
+  template: flexipageTemplates,
   flexipageTemplatesGitRepo: Schema.optionalKey(Schema.String).annotate({
     description: 'Custom templates repository. Uses local templates if omitted.'
   }),
@@ -46,7 +47,21 @@ function recordPageEntityNameError({ template, entityName }: { template: string;
   return template === 'RecordPage' && !entityName ? nls.localize('RecordPageRequiresEntityName') : undefined;
 }
 
-const flexipageOptionsWithDefaults = flexipageOptions.pipe(withTemplateOptions);
+const flexipageOptionsWithDefaults = flexipageOptions.pipe(
+  withTemplateOptions,
+  Schema.fieldsAssign({
+    template: templateName
+      .check(
+        Schema.makeFilter((value) =>
+          Schema.is(flexipageTemplates)(value)
+            ? undefined
+            : nls.localize('InvalidFlexipageTemplate', value, flexipageTemplates.literals.join(', '))
+        )
+      )
+      .pipe(Schema.decodeTo(flexipageTemplates)),
+    secondaryFields: Schema.optional(Schema.NullOr(flexipageSecondaryFields))
+  })
+);
 const recordPageOptions = flexipageOptionsWithDefaults.pipe(
   Schema.fieldsAssign({
     template: Schema.Literal('RecordPage'),
@@ -64,10 +79,14 @@ export const FlexipageOptionsSchema = Schema.Union([recordPageOptions, appPageOp
   Schema.toTaggedUnion('template')
 );
 
+const decodeFlexipageSelector = Schema.decodeUnknownResult(
+  Schema.Struct({ options: Schema.Struct({ template: flexipageOptions.fields.template }) })
+);
 export function selectFlexipageOptionsSchema(request: unknown) {
-  return Schema.decodeUnknownEffect(
-    Schema.Struct({ options: Schema.Struct({ template: flexipageOptions.fields.template }) })
-  )(request).pipe(Effect.map(({ options: { template } }) => FlexipageOptionsSchema.cases[template]));
+  const selector = decodeFlexipageSelector(request);
+  return Result.isSuccess(selector)
+    ? FlexipageOptionsSchema.cases[selector.success.options.template]
+    : flexipageOptionsWithDefaults;
 }
 
 const decodeFlexipageTemplate = Schema.decodeUnknownSync(

@@ -4,9 +4,9 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
+import type { validatedOptions, GeneratorContext } from '../utils/generatorTypes.js';
 import * as path from 'path';
 import { ensureComputeForceignore, prepareComputeApp, toComputeAppHost } from '../utils/computeApp.js';
-import { type GeneratorContext } from '../utils/generatorTypes.js';
 import { validateProjectOptions, type ProjectOptions } from '../utils/projectOptions.js';
 import {
   BUILT_IN_FULL_TEMPLATES,
@@ -88,8 +88,8 @@ const agentMetadataMap: { src: string; destDir: string }[] = [
 ];
 
 export default class ProjectGenerator extends BaseGenerator<ProjectOptions> {
-  constructor(options: ProjectOptions, context?: GeneratorContext, cwd?: string) {
-    super(options, context, cwd);
+  constructor(options: ProjectOptions, context?: GeneratorContext, cwd?: string, validated?: typeof validatedOptions) {
+    super(options, context, cwd, validated);
     this.sourceRootWithPartialPath('project');
   }
 

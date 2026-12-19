@@ -25,7 +25,7 @@ Best practices for validating generator options with Effect Schema. Audience: co
 - `Schema.optionalKey(T)`: exact optional — key absent, or `T`. Not `T | undefined`. Default for public options.
 - `Schema.optional(T)`: absent, `undefined`, or `T`. Use only where the public type allows an explicit `undefined` (e.g. FlexiPage `secondaryFields`).
 - JavaScript callers pass `null` where TypeScript forbids it. Preserve historical runtime behavior without widening the public TS type: `Schema.optional(Schema.NullOr(flexipageSecondaryFields))`, and keep the generator normalizing `null` to `[]`/absent.
-- Project and compute option fields remain writable for plugin-templates; other options default to readonly.
+- Project and compute-specific fields remain writable for plugin-templates; shared fields remain readonly.
 
 ## Checks and error messages
 

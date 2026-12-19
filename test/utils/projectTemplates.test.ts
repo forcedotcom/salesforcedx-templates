@@ -7,7 +7,7 @@
 
 import * as assert from 'node:assert';
 import { describe, it } from 'vitest';
-import { COMPUTE_LANGUAGES, PROJECT_TEMPLATES } from '../../src/index.js';
+import { COMPUTE_LANGUAGES, PROJECT_TEMPLATES, nls } from '../../src/index.js';
 import { checkComputeLanguage, checkProjectTemplate } from '../../src/utils/projectOptions.js';
 import { BUILT_IN_FULL_TEMPLATES } from '../../src/utils/uiBundleTemplateUtils.js';
 
@@ -33,7 +33,10 @@ describe('option validation', () => {
       assert.doesNotThrow(() => check(option));
     }
     assert.throws(() => check('unsupported'), {
-      message: `Expected ${options.map((option) => JSON.stringify(option)).join(' | ')}\n  at ["${field}"]`
+      message:
+        field === 'computeLanguage'
+          ? `${nls.localize('InvalidComputeLanguage', 'unsupported', options.join(', '))}\n  at ["${field}"]`
+          : `Expected ${options.map((option) => JSON.stringify(option)).join(' | ')}\n  at ["${field}"]`
     });
   });
 

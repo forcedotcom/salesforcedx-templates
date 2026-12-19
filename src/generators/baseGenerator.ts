@@ -14,6 +14,7 @@ import { DEFAULT_API_VERSION, dirnameTemplatesDefault } from '../utils/constants
 import { CreateUtil } from '../utils/createUtil.js';
 import {
   makeTemplateOptionsSchema,
+  validatedOptions,
   type CreateOutput,
   type GeneratorContext,
   type TemplateOptions
@@ -502,7 +503,8 @@ export abstract class BaseGenerator<TOptions extends TemplateOptions> extends No
   constructor(
     public options: TOptions,
     context?: GeneratorContext,
-    cwd?: string
+    cwd?: string,
+    validated?: typeof validatedOptions
   ) {
     super(context, cwd);
     this.templatesRootPath = context?.templatesRootPath;
@@ -512,8 +514,14 @@ export abstract class BaseGenerator<TOptions extends TemplateOptions> extends No
     });
     this.apiversion = defaults.apiversion;
     this.outputdir = defaults.outputdir;
-    this.validateOptions();
+    if (validated === validatedOptions) {
+      this.initializeValidatedOptions();
+    } else {
+      this.validateOptions();
+    }
   }
+
+  protected initializeValidatedOptions(): void {}
 
   /**
    * Set source root to built-in templates or custom templates root if available.

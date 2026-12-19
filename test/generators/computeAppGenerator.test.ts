@@ -71,18 +71,21 @@ describe('compute app generator', () => {
         computeLanguage: undefined,
         computeContactEmail: ''
       })
-    ).rejects.toThrow(/^Expected a value with a length of at most 80\s+at \["appname"\]$/);
+    ).rejects.toThrow('The app name is 81 characters. Use 80 or fewer.');
   });
 
-  it.each([
-    '',
-    'dev&ops@example.com',
-    ...['\u0001', '\u007f', '\u0080', '\ufffe', '\uffff'].map((character) => `dev@exam${character}ple.com`)
-  ])('rejects a supplied compute contact email %j', async (computeContactEmail) => {
+  it.each(['', 'dev&ops@example.com'])('rejects a supplied compute contact email %j', async (computeContactEmail) => {
     await expect(createComputeApp({ computeContactEmail })).rejects.toThrow(
-      /Invalid computeContactEmail value\. Must be an email address\.\s+at \["computeContactEmail"\]/
+      `Invalid computeContactEmail value: '${computeContactEmail}'. Must be an email address.`
     );
   });
+
+  it.each(['\u0001', '\u007f', '\u0080', '\ufffe', '\uffff'])(
+    'accepts a compute contact email containing %j as v66 did',
+    async (character) => {
+      await expect(createComputeApp({ computeContactEmail: `dev@exam${character}ple.com` })).resolves.toBeDefined();
+    }
+  );
 
   (['node', 'python'] as const).forEach((computeLanguage) => {
     it(`matches the compute project template's ${computeLanguage} app and External Client App in a custom package directory`, async () => {
@@ -185,9 +188,9 @@ describe('compute app generator', () => {
       });
     });
 
-    it('rejects a single underscore, which the deploy rejects after a successful generate', async () => {
-      await expect(createComputeApp({ appname: 'my_app' })).rejects.toThrow('letters and numbers');
-      expect(fs.existsSync(computeAppsDir)).to.be.false;
+    it('accepts a single underscore as v66 did', async () => {
+      await createComputeApp({ appname: 'my_app' });
+      expect(fs.existsSync(path.join(computeAppsDir, 'my_app'))).to.be.true;
     });
 
     it('accepts a letters-and-numbers app name', async () => {
@@ -201,14 +204,14 @@ describe('compute app generator', () => {
     });
 
     it('rejects a nonstring app name before attempting to use it as a path', async () => {
-      await expect(createComputeApp({ appname: ['MyComputeApp'] as never })).rejects.toThrow(
-        /^Expected string\s+at \["appname"\]$/
-      );
+      await expect(createComputeApp({ appname: ['MyComputeApp'] as never })).rejects.toThrow('Expected string');
       expect(fs.existsSync(computeAppsDir)).to.be.false;
     });
 
     it('accepts an 80-character app name and rejects 81', async () => {
-      await expect(createComputeApp({ appname: 'A'.repeat(81) })).rejects.toThrow('length of at most 80');
+      await expect(createComputeApp({ appname: 'A'.repeat(81) })).rejects.toThrow(
+        'The app name is 81 characters. Use 80 or fewer.'
+      );
       expect(fs.existsSync(computeAppsDir)).to.be.false;
       await createComputeApp({ appname: 'A'.repeat(80) });
       expect(fs.existsSync(path.join(computeAppsDir, 'A'.repeat(80), `${'A'.repeat(80)}.computeApp-meta.xml`))).to.be
@@ -217,13 +220,15 @@ describe('compute app generator', () => {
 
     it('rejects an unsupported language, naming the supported ones', async () => {
       await expect(createComputeApp({ computeLanguage: 'java' as never })).rejects.toThrow(
-        /Expected "node" \| "python"\s+at \["computeLanguage"\]/
+        "Invalid computeLanguage value: 'java'. Must be one of: node, python."
       );
     });
 
     ['not-an-email', 'a@b', 'a b@example.com', '<x>@example.com'].forEach((email) => {
       it(`rejects the contact email '${email}'`, async () => {
-        await expect(createComputeApp({ computeContactEmail: email })).rejects.toThrow(/at \["computeContactEmail"\]/);
+        await expect(createComputeApp({ computeContactEmail: email })).rejects.toThrow(
+          `Invalid computeContactEmail value: '${email}'. Must be an email address.`
+        );
         expect(fs.existsSync(computeAppsDir)).to.be.false;
       });
     });

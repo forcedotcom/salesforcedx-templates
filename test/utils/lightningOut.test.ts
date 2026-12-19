@@ -10,8 +10,20 @@ import {
   normalizeHostDomains,
   originToFileToken,
   checkDeveloperName,
-  isValidComponentRef
+  isValidComponentRef,
+  LIGHTNING_OUT_ACCESS_MODES,
+  LIGHTNING_OUT_RUNTIMES
 } from '../../src/utils/lightningOut.js';
+
+describe('Lightning Out choices', () => {
+  it.each([{ choices: LIGHTNING_OUT_RUNTIMES }, { choices: LIGHTNING_OUT_ACCESS_MODES }])(
+    'keeps schema choices immutable',
+    ({ choices }) => {
+      expect(Object.isFrozen(choices)).toBe(true);
+      expect(() => Object.assign(choices, { 0: 'invalid' })).toThrow(TypeError);
+    }
+  );
+});
 
 describe('normalizeHostDomains', () => {
   it('lowercases scheme+host and strips the default https port', () => {

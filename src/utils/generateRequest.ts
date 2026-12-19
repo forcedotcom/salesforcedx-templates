@@ -6,9 +6,10 @@
  */
 
 import { Effect, Match, Schema } from 'effect';
+import * as path from 'node:path';
 import { FlexipageOptionsSchema, selectFlexipageOptionsSchema } from './flexipageOptions.js';
 import { LightningOutOptionsSchema, selectLightningOutOptionsSchema } from './lightningOut.js';
-import { ComputeAppOptionsSchema, ProjectOptionsSchema } from './projectOptions.js';
+import { ComputeAppOptionsSchema, ProjectOptionsSchema, selectProjectOptionsSchema } from './projectOptions.js';
 import {
   AnalyticsTemplateOptionsSchema,
   ApexClassOptionsSchema,
@@ -61,14 +62,42 @@ const generateRequestSchema = Schema.Union([
 
 export type GenerateRequest = Schema.Codec.Encoded<typeof generateRequestSchema>;
 
-export const decodeGenerateRequest = Effect.fnUntraced(function* (request: unknown) {
+const requestWithOptions = Schema.Struct({
+  templateType: Schema.String,
+  options: Schema.Record(Schema.String, Schema.Unknown)
+});
+export const decodeGenerateRequest = Effect.fnUntraced(function* (input: unknown, cwd?: string) {
+  let request = input;
+  if (Schema.is(requestWithOptions)(request)) {
+    const { templateType: requestedTemplateType } = request;
+    let options = request.options;
+    // v66 treated these null values as absent before validating generator options.
+    const nullishFields = [
+      'apiversion',
+      'outputdir',
+      ...(requestedTemplateType === 'LightningOut' ? ['site', 'access', 'hostDomains', 'components'] : [])
+    ];
+    options = Object.fromEntries(
+      Object.entries(options).filter(
+        ([key, value]) => value !== undefined && (value !== null || !nullishFields.includes(key))
+      )
+    );
+    if (cwd !== undefined) {
+      const outputdir = options.outputdir;
+      options = {
+        ...options,
+        outputdir: typeof outputdir === 'string' ? path.resolve(cwd, outputdir) : (outputdir ?? cwd)
+      };
+    }
+    request = { ...request, options };
+  }
   // Validate the discriminator first so a missing or invalid value is reported at templateType.
   const { templateType } = yield* Schema.decodeUnknownEffect(Schema.Struct({ templateType: TemplateTypeSchema }))(
     request
   );
-  const parseOptions = { errors: 'all', onExcessProperty: 'error' } as const;
+  const parseOptions = { errors: 'all', onExcessProperty: 'ignore' } as const;
   if (templateType === 'LightningOut') {
-    const options = yield* selectLightningOutOptionsSchema(request);
+    const options = selectLightningOutOptionsSchema(request);
     return yield* Schema.decodeUnknownEffect(generateRequestBranch(templateType, options), parseOptions)(request);
   }
   if (templateType === 'ApexClass') {
@@ -76,7 +105,11 @@ export const decodeGenerateRequest = Effect.fnUntraced(function* (request: unkno
     return yield* Schema.decodeUnknownEffect(generateRequestBranch(templateType, options), parseOptions)(request);
   }
   if (templateType === 'Flexipage') {
-    const options = yield* selectFlexipageOptionsSchema(request);
+    const options = selectFlexipageOptionsSchema(request);
+    return yield* Schema.decodeUnknownEffect(generateRequestBranch(templateType, options), parseOptions)(request);
+  }
+  if (templateType === 'Project') {
+    const options = selectProjectOptionsSchema(request);
     return yield* Schema.decodeUnknownEffect(generateRequestBranch(templateType, options), parseOptions)(request);
   }
   const branch = Match.value<TemplateType>(templateType).pipe(

@@ -16,20 +16,23 @@ import { withTemplateOptions, type TemplateOptions } from './generatorTypes.js';
  * Runtimes supported by a Lightning Out 2.0 app.
  * Exposed so CLI plugins can derive their flag `options` list from a single source of truth.
  */
-export const LIGHTNING_OUT_RUNTIMES = ['LWR_CORE', 'CLWR'] as const;
+export const LIGHTNING_OUT_RUNTIMES = Object.freeze(['LWR_CORE', 'CLWR'] as const);
 export type LightningOutRuntime = (typeof LIGHTNING_OUT_RUNTIMES)[number];
-export const LIGHTNING_OUT_ACCESS_MODES = ['guest', 'authenticated'] as const;
+export const LIGHTNING_OUT_ACCESS_MODES = Object.freeze(['guest', 'authenticated'] as const);
 
 /** 'guest' | 'authenticated' — derived from the runtime list so the two cannot drift. */
 export type LightningOutAccess = (typeof LIGHTNING_OUT_ACCESS_MODES)[number];
 
-/** Result of normalizing a raw host-domain list. Arrays are index-aligned. */
-export interface NormalizedHostDomains {
-  /** Canonical origins (scheme://host[:port]) for allowedDomains + CorsWhitelistOrigin urlPattern. */
-  readonly origins: readonly string[];
-  /** Filesystem-safe token per origin (index-aligned with `origins`). */
-  readonly fileTokens: readonly string[];
-}
+const normalizedHostDomainsSchema = Schema.Struct({
+  origins: Schema.Array(Schema.String).annotate({
+    description: 'Canonical origins (scheme://host[:port]) for allowedDomains and CorsWhitelistOrigin urlPattern.'
+  }),
+  fileTokens: Schema.Array(Schema.String).annotate({
+    description: 'Filesystem-safe token per origin, index-aligned with origins.'
+  })
+}).annotate({ description: 'Normalized host domains with index-aligned origin and file-token arrays.' });
+
+export type NormalizedHostDomains = typeof normalizedHostDomainsSchema.Type;
 
 /**
  * Filesystem-/Metadata-API-safe token for an origin. Strips the scheme first
@@ -257,8 +260,12 @@ const lwrCoreOptions = lightningOutAuthenticated.pipe(
   withLightningOutAuthentication,
   Schema.fieldsAssign({
     runtime: Schema.Literal('LWR_CORE'),
-    access: Schema.optionalKey(Schema.Never),
-    site: Schema.optionalKey(Schema.Never)
+    access: Schema.optionalKey(
+      Schema.Never.annotate({ message: nls.localize('InvalidLightningOutClwrOnly', 'access', 'LWR_CORE') })
+    ),
+    site: Schema.optionalKey(
+      Schema.Never.annotate({ message: nls.localize('InvalidLightningOutClwrOnly', 'site', 'LWR_CORE') })
+    )
   })
 );
 const clwrAuthenticatedOptions = lightningOutAuthenticated.pipe(
@@ -271,22 +278,29 @@ const clwrAuthenticatedOptions = lightningOutAuthenticated.pipe(
 );
 const clwrGuestOptions = lightningOutGuest.pipe(
   withLightningOutBase,
-  Schema.fieldsAssign({ hostDomains: Schema.optionalKey(withValidHostDomains(lightningOutHostDomains)) })
+  Schema.fieldsAssign({
+    hostDomains: Schema.optionalKey(withValidHostDomains(lightningOutHostDomains)),
+    eca: Schema.optional(Schema.Unknown)
+  })
 );
 export const LightningOutOptionsSchema = Schema.Union([lwrCoreOptions, clwrAuthenticatedOptions, clwrGuestOptions]);
 
 const lightningOutSelectors = Schema.Struct({
   options: Schema.Struct({
-    runtime: lightningOutAuthenticated.fields.runtime,
-    access: lightningOutAuthenticated.fields.access
+    runtime: Schema.optional(Schema.Unknown),
+    access: Schema.optional(Schema.Unknown)
   })
 });
 export function selectLightningOutOptionsSchema(request: unknown) {
-  return Schema.decodeUnknownEffect(lightningOutSelectors, { errors: 'all' })(request).pipe(
-    Effect.map(({ options: { runtime, access } }) =>
-      runtime === 'LWR_CORE' ? lwrCoreOptions : access === 'guest' ? clwrGuestOptions : clwrAuthenticatedOptions
-    )
-  );
+  const selector = Schema.decodeUnknownResult(lightningOutSelectors)(request);
+  if (Result.isFailure(selector)) return invalidAuthenticatedOptions;
+  const { runtime, access } = selector.success.options;
+  if (runtime === 'LWR_CORE') return lwrCoreOptions;
+  if (runtime === 'CLWR' && access === 'guest') return clwrGuestOptions;
+  if (runtime === 'CLWR' && (access === undefined || access === 'authenticated')) return clwrAuthenticatedOptions;
+  return access === 'guest' || (access !== undefined && !isValidAccess(access))
+    ? invalidGuestOptions
+    : invalidAuthenticatedOptions;
 }
 
 // The generator decodes the host domains to their canonical origins and filename tokens.
@@ -296,6 +310,20 @@ const runtimeSchema = Schema.Literals(LIGHTNING_OUT_RUNTIMES).annotate({
 const accessMessage = nls.localize('InvalidLightningOutAccess', LIGHTNING_OUT_ACCESS_MODES.join(', '));
 const accessSchema = Schema.Literals(LIGHTNING_OUT_ACCESS_MODES);
 const isValidAccess = Schema.is(accessSchema);
+const invalidGuestOptions = clwrGuestOptions.pipe(
+  Schema.fieldsAssign({
+    runtime: runtimeSchema,
+    access: Schema.optional(accessSchema.annotate({ message: accessMessage })).annotate({ message: accessMessage })
+  })
+);
+const invalidAuthenticatedOptions = lightningOutAuthenticated.pipe(
+  withLightningOutBase,
+  withLightningOutAuthentication,
+  Schema.fieldsAssign({
+    runtime: runtimeSchema,
+    access: Schema.optional(accessSchema.annotate({ message: accessMessage })).annotate({ message: accessMessage })
+  })
+);
 const componentsSchema = Schema.Array(
   Schema.Unknown.check(
     Schema.makeFilter((value) =>
@@ -303,10 +331,6 @@ const componentsSchema = Schema.Array(
     )
   )
 );
-const normalizedHostDomainsSchema = Schema.Struct({
-  origins: Schema.Array(Schema.String),
-  fileTokens: Schema.Array(Schema.String)
-});
 // The normalized origins need not round-trip: duplicates and spelling variants are discarded.
 const withNormalizedHostDomains = (arraySchema: typeof lightningOutHostDomains) =>
   arraySchema.pipe(
@@ -383,6 +407,75 @@ const invalidRuntimeOrAccessSchema = Schema.Struct({
   hostDomains: optionalHostDomainsSchema
 });
 const formatIssues = SchemaIssue.makeFormatterDefault();
+
+/** Format schema issues using the v66 Promise API's Lightning Out messages. */
+export function formatLightningOutValidationError(error: Schema.SchemaError, input: unknown): Error {
+  const issues = SchemaIssue.makeFormatterStandardSchemaV1()(error.issue).issues;
+  const isRecord = Schema.is(Schema.Record(Schema.String, Schema.Unknown));
+  const options = isRecord(input) ? input : {};
+  const ecaInput = isRecord(options.eca) ? options.eca : {};
+  const missing = new Set<string>();
+  const messages: { field: string; message: string }[] = [];
+  const missingOrder = ['appName', 'eca.name', 'runtime', 'hostDomains', 'eca.contactEmail', 'eca.callbackUrl'];
+
+  for (const issue of issues) {
+    const field =
+      issue.path
+        ?.slice(1)
+        .map((segment) => String(typeof segment === 'object' ? segment.key : segment))
+        .join('.') ?? '';
+    if (field === 'eca' && (issue.message === 'Missing key' || !isRecord(options.eca))) {
+      ['eca.name', 'eca.contactEmail', 'eca.callbackUrl'].forEach((name) => missing.add(name));
+      continue;
+    }
+    const value = field.startsWith('eca.') ? ecaInput[field.slice(4)] : options[field];
+    const nullish = value === null || value === undefined;
+    const emptyText = typeof value === 'string' && value.trim() === '';
+    const emptyHosts = field === 'hostDomains' && Array.isArray(value) && value.length === 0;
+    if (missingOrder.includes(field) && (issue.message === 'Missing key' || nullish || emptyText || emptyHosts)) {
+      missing.add(field);
+      if (issue.message === 'Missing key' || nullish || value === '' || emptyHosts) continue;
+    }
+    const component: unknown =
+      field.startsWith('components.') && Array.isArray(options.components)
+        ? options.components[Number(field.slice('components.'.length))]
+        : undefined;
+    const message =
+      field.startsWith('components.') && issue.message === 'Expected string'
+        ? nls.localize('InvalidLightningOutComponent', display(component))
+        : issue.message;
+    messages.push({ field, message });
+  }
+
+  const messageOrder = [
+    'appName',
+    'eca.name',
+    'runtime',
+    'hostDomainsType',
+    ...(options.runtime === 'LWR_CORE' ? ['site', 'access'] : ['access', 'site']),
+    'eca.contactEmail',
+    'eca.callbackUrl',
+    'components',
+    'hostDomains'
+  ];
+  const orderOf = ({ field, message }: (typeof messages)[number]) => {
+    const name = field.startsWith('components.')
+      ? 'components'
+      : field.split('.')[0] === 'hostDomains'
+        ? 'hostDomains'
+        : field;
+    const key = name === 'hostDomains' && message === hostDomainsTypeMessage ? 'hostDomainsType' : name;
+    const index = messageOrder.indexOf(key);
+    return index < 0 ? messageOrder.length : index;
+  };
+  const messagesInOrder = [
+    ...(missing.size
+      ? [nls.localize('MissingLightningOutInputs', missingOrder.filter((field) => missing.has(field)).join(', '))]
+      : []),
+    ...messages.toSorted((a, b) => orderOf(a) - orderOf(b)).map(({ message }) => message)
+  ];
+  return new Error(nls.localize('InvalidLightningOutDefinition', `\n  - ${messagesInOrder.join('\n  - ')}`));
+}
 
 export function validateLightningOutOptions(options: LightningOutGeneratorOptions): NormalizedHostDomains {
   const { runtime, access } = options;

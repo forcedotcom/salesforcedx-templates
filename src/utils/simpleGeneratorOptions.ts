@@ -14,6 +14,7 @@ import { uiEmbeddingSandboxError, uiEmbeddingSrcError, uiEmbeddingTitleError } f
 
 // These generators resolve template names against the built-in and custom directories.
 const withCustomTemplateName = Schema.fieldsAssign({ template: templateName });
+const withOptionalInternal = Schema.fieldsAssign({ internal: Schema.optional(Schema.Boolean) });
 
 const outputDirectoryMessages = {
   aura: 'MissingAuraDir',
@@ -61,7 +62,11 @@ const batchableApexClass = Schema.Struct({
 export type ApexClassOptions = TemplateOptions & (typeof nonBatchableApexClass.Type | typeof batchableApexClass.Type);
 
 const batchableApexClassOptions = batchableApexClass.pipe(withTemplateOptions);
-const nonBatchableApexClassOptions = nonBatchableApexClass.pipe(withCustomTemplateName, withTemplateOptions);
+const nonBatchableApexClassOptions = nonBatchableApexClass.pipe(
+  withCustomTemplateName,
+  withTemplateOptions,
+  Schema.fieldsAssign({ sobjecttype: Schema.optional(Schema.Unknown) })
+);
 export const ApexClassOptionsSchema = Schema.Union([batchableApexClassOptions, nonBatchableApexClassOptions]);
 
 const isBatchableRequest = Schema.is(
@@ -88,7 +93,14 @@ const apexTriggerOptions = Schema.Struct({
   template: Schema.Literal('ApexTrigger')
 });
 export type ApexTriggerOptions = TemplateOptions & typeof apexTriggerOptions.Type;
-export const ApexTriggerOptionsSchema = apexTriggerOptions.pipe(withCustomTemplateName, withTemplateOptions);
+export const ApexTriggerOptionsSchema = apexTriggerOptions.pipe(
+  withCustomTemplateName,
+  withTemplateOptions,
+  Schema.fieldsAssign({
+    triggerevents: Schema.optional(Schema.Union([Schema.Array(Schema.Unknown), Schema.String])),
+    sobject: Schema.optional(Schema.String)
+  })
+);
 
 const lightningAppOptions = Schema.Struct({
   appname: templateName,
@@ -97,7 +109,7 @@ const lightningAppOptions = Schema.Struct({
 });
 export type LightningAppOptions = TemplateOptions & typeof lightningAppOptions.Type;
 export const LightningAppOptionsSchema = lightningAppOptions
-  .pipe(withCustomTemplateName, withTemplateOptions)
+  .pipe(withCustomTemplateName, withTemplateOptions, withOptionalInternal)
   .check(checkOutputDirectory('aura'));
 
 const lightningComponentOptions = Schema.Struct({
@@ -108,11 +120,15 @@ const lightningComponentOptions = Schema.Struct({
 });
 export type LightningComponentOptions = TemplateOptions & typeof lightningComponentOptions.Type;
 const checkLightningComponentOutputDirectory = Schema.makeFilter(
-  ({ outputdir, internal, type }: Pick<LightningComponentOptions, 'outputdir' | 'internal' | 'type'>) =>
+  ({
+    outputdir,
+    internal,
+    type
+  }: Pick<LightningComponentOptions, 'outputdir' | 'type'> & Partial<Pick<LightningComponentOptions, 'internal'>>) =>
     outputDirectoryIssue(type, outputdir, internal)
 );
 export const LightningComponentOptionsSchema = lightningComponentOptions
-  .pipe(withCustomTemplateName, withTemplateOptions)
+  .pipe(withCustomTemplateName, withTemplateOptions, withOptionalInternal)
   .check(checkLightningComponentOutputDirectory);
 
 const lightningEventOptions = Schema.Struct({
@@ -122,7 +138,7 @@ const lightningEventOptions = Schema.Struct({
 });
 export type LightningEventOptions = TemplateOptions & typeof lightningEventOptions.Type;
 export const LightningEventOptionsSchema = lightningEventOptions
-  .pipe(withCustomTemplateName, withTemplateOptions)
+  .pipe(withCustomTemplateName, withTemplateOptions, withOptionalInternal)
   .check(checkOutputDirectory('aura'));
 
 const lightningInterfaceOptions = Schema.Struct({
@@ -132,7 +148,7 @@ const lightningInterfaceOptions = Schema.Struct({
 });
 export type LightningInterfaceOptions = TemplateOptions & typeof lightningInterfaceOptions.Type;
 export const LightningInterfaceOptionsSchema = lightningInterfaceOptions
-  .pipe(withCustomTemplateName, withTemplateOptions)
+  .pipe(withCustomTemplateName, withTemplateOptions, withOptionalInternal)
   .check(checkOutputDirectory('aura'));
 
 const lightningTestOptions = Schema.Struct({
@@ -141,7 +157,11 @@ const lightningTestOptions = Schema.Struct({
   internal: Schema.Boolean
 });
 export type LightningTestOptions = TemplateOptions & typeof lightningTestOptions.Type;
-export const LightningTestOptionsSchema = lightningTestOptions.pipe(withCustomTemplateName, withTemplateOptions);
+export const LightningTestOptionsSchema = lightningTestOptions.pipe(
+  withCustomTemplateName,
+  withTemplateOptions,
+  withOptionalInternal
+);
 
 const uiEmbeddingOptions = Schema.Struct({
   componentname: templateName,
@@ -151,7 +171,9 @@ const uiEmbeddingOptions = Schema.Struct({
   internal: Schema.Boolean
 });
 export type UIEmbeddingOptions = TemplateOptions & typeof uiEmbeddingOptions.Type;
-export const UIEmbeddingOptionsSchema = uiEmbeddingOptions.pipe(withTemplateOptions).check(checkOutputDirectory('lwc'));
+export const UIEmbeddingOptionsSchema = uiEmbeddingOptions
+  .pipe(withTemplateOptions, withOptionalInternal)
+  .check(checkOutputDirectory('lwc'));
 
 const visualforceComponentOptions = Schema.Struct({
   componentname: templateName,
@@ -181,7 +203,10 @@ const staticResourceOptions = Schema.Struct({
   template: Schema.Literal('empty')
 });
 export type StaticResourceOptions = TemplateOptions & typeof staticResourceOptions.Type;
-export const StaticResourceOptionsSchema = staticResourceOptions.pipe(withTemplateOptions);
+export const StaticResourceOptionsSchema = staticResourceOptions.pipe(
+  withTemplateOptions,
+  Schema.fieldsAssign({ template: Schema.optional(Schema.Unknown) })
+);
 
 export const UI_BUNDLE_FRAMEWORK_TEMPLATES = [
   { name: 'reactbasic', renderedFiles: ['package.json'] },
@@ -189,18 +214,6 @@ export const UI_BUNDLE_FRAMEWORK_TEMPLATES = [
   { name: 'vuebasic', renderedFiles: ['package.json'] }
 ] as const;
 export const UI_BUNDLE_WEB_APP_TEMPLATE = { name: 'webappbasic', renderedFiles: [] } as const;
-const UI_BUNDLE_TEMPLATE_NAMES = [
-  ...UI_BUNDLE_FRAMEWORK_TEMPLATES.map(({ name }) => name),
-  UI_BUNDLE_WEB_APP_TEMPLATE.name
-] as const;
-const isUIBundleTemplate = Schema.is(Schema.Literals(UI_BUNDLE_TEMPLATE_NAMES));
-const uiBundleTemplate = templateName.check(
-  Schema.makeFilter((value) =>
-    isUIBundleTemplate(value.toLowerCase())
-      ? undefined
-      : nls.localize('InvalidUIBundleTemplate', UI_BUNDLE_TEMPLATE_NAMES.join(', '))
-  )
-);
 const uiBundleOptions = Schema.Struct({
   bundlename: templateName,
   template: Schema.String,
@@ -210,7 +223,7 @@ const uiBundleOptions = Schema.Struct({
 export type UIBundleOptions = TemplateOptions & typeof uiBundleOptions.Type;
 export const UIBundleOptionsSchema = uiBundleOptions.pipe(
   withTemplateOptions,
-  Schema.fieldsAssign({ template: uiBundleTemplate })
+  Schema.fieldsAssign({ template: templateName })
 );
 
 export function digitalExperienceSiteUrlPrefixError(prefix: string): string | undefined {

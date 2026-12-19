@@ -5,19 +5,42 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import { Result, Schema, type Types } from 'effect';
+import { Effect, Schema, type Types } from 'effect';
 import { resolve } from 'node:path';
 import { nls } from '../i18n/index.js';
 import { computeAppEcaDirectoryError } from './computeApp.js';
 import { CreateUtil, templateNameError } from './createUtil.js';
-import { contactEmailSchema } from './email.js';
 import { withTemplateOptions, type TemplateOptions } from './generatorTypes.js';
 import { COMPUTE_LANGUAGES, PROJECT_TEMPLATES } from './projectTemplates.js';
 
 const projectTemplate = Schema.Literals(PROJECT_TEMPLATES);
-const computeLanguage = Schema.Literals(COMPUTE_LANGUAGES);
+const nonComputeProjectTemplates = Schema.Literals(PROJECT_TEMPLATES.filter((template) => template !== 'compute'));
+const computeLanguages = Schema.Literals(COMPUTE_LANGUAGES);
+const lwcLanguages = Schema.Literals(['javascript', 'typescript']);
+const lwcLanguageInput = Schema.String.check(
+  Schema.makeFilter((value) =>
+    value === '' || Schema.is(lwcLanguages)(value) ? undefined : nls.localize('InvalidLwcLanguage', value)
+  )
+).pipe(Schema.decodeTo(Schema.Union([lwcLanguages, Schema.Literal('')])));
+const computeLanguage = Schema.NullOr(Schema.String)
+  .check(
+    Schema.makeFilter((value) =>
+      Schema.is(computeLanguages)(value)
+        ? undefined
+        : nls.localize('InvalidComputeLanguage', String(value), COMPUTE_LANGUAGES.join(', '))
+    )
+  )
+  .pipe(Schema.decodeTo(computeLanguages));
 const projectComputeLanguageRequired = () =>
   nls.localize('ProjectComputeLanguageRequired', COMPUTE_LANGUAGES.join(', '));
+const projectTemplateInput = Schema.Unknown.check(
+  Schema.makeFilter((value) => templateNameError(String(value))),
+  Schema.makeFilter((value) =>
+    Schema.is(projectTemplate)(value)
+      ? undefined
+      : nls.localize('InvalidProjectTemplate', String(value), PROJECT_TEMPLATES.join(', '))
+  )
+).pipe(Schema.decodeTo(projectTemplate), Schema.withDecodingDefault(Effect.undefined));
 
 const projectOptions = Schema.Struct({
   projectname: Schema.String,
@@ -26,7 +49,7 @@ const projectOptions = Schema.Struct({
   template: projectTemplate,
   manifest: Schema.Boolean,
   loginurl: Schema.String,
-  lwcLanguage: Schema.optionalKey(Schema.Literals(['javascript', 'typescript'])),
+  lwcLanguage: Schema.optionalKey(lwcLanguages),
   computeLanguage: Schema.optionalKey(computeLanguage).annotate({
     description: 'Starter app language. Required for the compute template; ignored otherwise.'
   }),
@@ -38,10 +61,19 @@ const projectOptions = Schema.Struct({
 export interface ProjectOptions extends TemplateOptions, Types.Mutable<typeof projectOptions.Type> {}
 
 const computeAppOptions = Schema.Struct({
-  appname: Schema.String.check(Schema.isMaxLength(80)).annotate({
+  appname: Schema.String.check(
+    Schema.makeFilter(templateNameError),
+    Schema.makeFilter((value) =>
+      value.length <= 80 ? undefined : nls.localize('ComputeAppNameTooLong', String(value.length))
+    )
+  ).annotate({
     description: 'Compute app, folder, and External Client App name.'
   }),
-  computeLanguage: computeLanguage.annotate({ description: 'Starter app language.' }),
+  computeLanguage: computeLanguage.annotate({ description: 'Starter app language.' }).pipe(
+    Schema.annotateKey({
+      messageMissingKey: nls.localize('InvalidComputeLanguage', 'undefined', COMPUTE_LANGUAGES.join(', '))
+    })
+  ),
   computeContactEmail: Schema.optionalKey(Schema.String).annotate({
     description: 'Contact email for the External Client App generated next to the computeApps folder.'
   })
@@ -49,48 +81,70 @@ const computeAppOptions = Schema.Struct({
 
 export interface ComputeAppOptions extends TemplateOptions, Types.Mutable<typeof computeAppOptions.Type> {}
 
-function computeAppNameError(name: string) {
-  return /^[A-Za-z][A-Za-z0-9]*$/.test(name) ? undefined : nls.localize('ComputeAppNameError');
-}
-
-const invalidComputeEmail = nls.localize('InvalidComputeContactEmail');
-// Unlike Lightning Out, Compute historically rejected these XML metacharacters.
-const computeEmail = contactEmailSchema(invalidComputeEmail).check(
-  Schema.isPattern(/^[^<>&"']*$/, { message: invalidComputeEmail })
-);
-const decodeComputeEmailValue = Schema.decodeResult(computeEmail);
-
-const checkProjectComputeOptions = Schema.makeFilter(
-  ({ template, projectname, computeLanguage: language, computeContactEmail }: ProjectOptions) => {
-    if (template !== 'compute') return undefined;
-    const issues: Schema.FilterIssue[] = [];
-    const nameError = templateNameError(projectname) ?? computeAppNameError(projectname);
-    if (nameError) issues.push({ path: ['projectname'], issue: nameError });
-    if (!language) issues.push({ path: ['computeLanguage'], issue: projectComputeLanguageRequired() });
-    if (computeContactEmail !== undefined) {
-      const email = decodeComputeEmailValue(computeContactEmail);
-      if (Result.isFailure(email)) issues.push({ path: ['computeContactEmail'], issue: email.failure.issue });
-    }
-    return issues;
-  }
-);
-
-export const ProjectOptionsSchema = projectOptions
-  .pipe(
-    withTemplateOptions,
-    Schema.fieldsAssign({
-      template: projectTemplate.check(Schema.makeFilter(templateNameError))
-    })
+const computeEmail = Schema.NullOr(Schema.String)
+  .check(
+    Schema.makeFilter((value) =>
+      /^[^\s@<>&"']+@[^\s@<>&"']+\.[^\s@<>&"']+$/.test(String(value))
+        ? undefined
+        : nls.localize('InvalidComputeContactEmail', String(value))
+    )
   )
-  .check(checkProjectComputeOptions);
+  .pipe(Schema.decodeTo(Schema.String));
+const projectOptionsWithDefaults = projectOptions.pipe(
+  withTemplateOptions,
+  Schema.fieldsAssign({
+    ns: Schema.optional(Schema.String),
+    manifest: Schema.optional(Schema.Boolean),
+    loginurl: Schema.optional(Schema.String),
+    lwcLanguage: Schema.optional(Schema.NullOr(lwcLanguageInput))
+  })
+);
+const computeProjectOptions = projectOptionsWithDefaults.pipe(
+  Schema.fieldsAssign({
+    template: Schema.Literal('compute'),
+    projectname: Schema.String.check(Schema.makeFilter(templateNameError)),
+    computeLanguage: Schema.NullOr(Schema.String)
+      .check(Schema.makeFilter((value) => (value ? undefined : projectComputeLanguageRequired())))
+      .pipe(
+        Schema.decodeTo(computeLanguage),
+        Schema.annotateKey({ messageMissingKey: projectComputeLanguageRequired() })
+      ),
+    computeContactEmail: Schema.optional(computeEmail)
+  })
+);
+const nonComputeProjectOptions = projectOptionsWithDefaults.pipe(
+  Schema.fieldsAssign({
+    template: nonComputeProjectTemplates,
+    computeLanguage: Schema.optional(Schema.Unknown),
+    computeContactEmail: Schema.optional(Schema.Unknown)
+  })
+);
+export const ProjectOptionsSchema = Schema.Union([computeProjectOptions, nonComputeProjectOptions]);
+const invalidProjectOptions = projectOptionsWithDefaults.pipe(
+  Schema.fieldsAssign({
+    template: projectTemplateInput,
+    computeLanguage: Schema.optional(Schema.Unknown),
+    computeContactEmail: Schema.optional(Schema.Unknown)
+  })
+);
+const isComputeProjectRequest = Schema.is(
+  Schema.Struct({ options: Schema.Struct({ template: Schema.Literal('compute') }) })
+);
+const isNonComputeProjectRequest = Schema.is(
+  Schema.Struct({ options: Schema.Struct({ template: nonComputeProjectTemplates }) })
+);
+export function selectProjectOptionsSchema(request: unknown) {
+  return isComputeProjectRequest(request)
+    ? computeProjectOptions
+    : isNonComputeProjectRequest(request)
+      ? nonComputeProjectOptions
+      : invalidProjectOptions;
+}
 
 export const ComputeAppOptionsSchema = computeAppOptions
   .pipe(
     withTemplateOptions,
     Schema.fieldsAssign({
-      appname: computeAppOptions.fields.appname.check(
-        Schema.makeFilter((name) => templateNameError(name) ?? computeAppNameError(name))
-      ),
       computeContactEmail: Schema.optionalKey(computeEmail).annotate({
         description: 'Contact email for the External Client App generated next to the computeApps folder.'
       })
@@ -139,8 +193,6 @@ export function validateProjectOptions(options: ProjectOptions): void {
 /** Compute app names are stricter than the shared name check: the deploy rejects underscores. */
 function checkComputeAppName(name: string): void {
   CreateUtil.checkInputs(name);
-  const error = computeAppNameError(name);
-  if (error) throw new Error(error);
 }
 
 export function validateComputeAppOptions(options: ComputeAppOptions): void {

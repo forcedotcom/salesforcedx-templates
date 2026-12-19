@@ -25,6 +25,10 @@ export default class FlexipageGenerator extends BaseGenerator<FlexipageOptions> 
 
     checkFlexipageSecondaryFields(this.options);
 
+    this.initializeValidatedOptions();
+  }
+
+  protected override initializeValidatedOptions(): void {
     // Ensure output directory includes 'flexipages' folder
     if (!this.options.internal && !this.outputdir.includes('flexipages')) {
       this.outputdir = path.join(this.outputdir, 'flexipages');

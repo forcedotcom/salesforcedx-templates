@@ -8,25 +8,22 @@ import * as path from 'path';
 import { camelCaseToTitleCase } from '../utils/camelCaseToTitleCase.js';
 import { UI_BUNDLES_DIR } from '../utils/constants.js';
 import { CreateUtil } from '../utils/createUtil.js';
-import { type UIBundleOptions } from '../utils/types.js';
+import {
+  UI_BUNDLE_FRAMEWORK_TEMPLATES,
+  UI_BUNDLE_WEB_APP_TEMPLATE,
+  type UIBundleOptions
+} from '../utils/simpleGeneratorOptions.js';
 import { BaseGenerator } from './baseGenerator.js';
-
-const FRAMEWORK_TEMPLATES = [
-  { name: 'reactbasic', renderedFiles: ['package.json'] },
-  { name: 'angularbasic', renderedFiles: ['package.json', 'angular.json'] },
-  { name: 'vuebasic', renderedFiles: ['package.json'] }
-] as const;
-const WEB_APP_TEMPLATE = { name: 'webappbasic', renderedFiles: [] } as const;
-export const UI_BUNDLE_TEMPLATE_NAMES = [
-  ...FRAMEWORK_TEMPLATES.map(({ name }) => name),
-  WEB_APP_TEMPLATE.name
-] as const;
 
 export default class UIBundleGenerator extends BaseGenerator<UIBundleOptions> {
   public validateOptions(): void {
     CreateUtil.checkInputs(this.options.bundlename);
     CreateUtil.checkInputs(this.options.template);
 
+    this.initializeValidatedOptions();
+  }
+
+  protected override initializeValidatedOptions(): void {
     // Ensure output directory includes 'uiBundles' folder
     if (!this.options.internal) {
       const fileparts = path.resolve(this.outputdir).split(path.sep).filter(Boolean);
@@ -41,7 +38,8 @@ export default class UIBundleGenerator extends BaseGenerator<UIBundleOptions> {
     const { bundlename } = this.options;
     const requestedTemplate = this.options.template.toLowerCase();
     const { name, renderedFiles } =
-      FRAMEWORK_TEMPLATES.find((template) => template.name === requestedTemplate) ?? WEB_APP_TEMPLATE;
+      UI_BUNDLE_FRAMEWORK_TEMPLATES.find((template) => template.name === requestedTemplate) ??
+      UI_BUNDLE_WEB_APP_TEMPLATE;
     const masterLabel =
       // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- An empty label uses the generated title too.
       this.options.masterlabel || camelCaseToTitleCase(bundlename);

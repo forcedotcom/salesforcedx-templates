@@ -489,6 +489,10 @@ describe('TemplateService', () => {
 
     it('should return an error if the generator does not exist', () => {
       expect(() => importGenerator(20 as TemplateType)).to.throw(Error, nls.localize('templateTypeNotFound'));
+      expect(() => new TemplateService().create(20 as TemplateType, {})).to.throw(
+        Error,
+        nls.localize('templateTypeNotFound')
+      );
     });
 
     it('should create AnalyticsTemplate', async () => {

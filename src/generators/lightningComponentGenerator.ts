@@ -9,7 +9,7 @@ import * as path from 'path';
 import { nls } from '../i18n/index.js';
 import { camelCaseToTitleCase } from '../utils/camelCaseToTitleCase.js';
 import { CreateUtil, hasOutputDirectory } from '../utils/createUtil.js';
-import { type LightningComponentOptions } from '../utils/types.js';
+import { type LightningComponentOptions } from '../utils/simpleGeneratorOptions.js';
 import { BaseGenerator } from './baseGenerator.js';
 
 export default class LightningComponentGenerator extends BaseGenerator<LightningComponentOptions> {

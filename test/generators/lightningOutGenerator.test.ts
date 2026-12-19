@@ -8,15 +8,16 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
-import { TemplateService, TemplateType } from '../../src/index.js';
-import LightningOutGenerator from '../../src/generators/lightningOutGenerator.js';
-import { getDefaultApiVersion } from '../../src/generators/baseGenerator.js';
-import { nls } from '../../src/i18n/index.js';
 import {
+  TemplateService,
+  TemplateType,
   type LightningOutGeneratorOptions,
   type LightningOutGuestOptions,
   type LightningOutOptions
-} from '../../src/utils/types.js';
+} from '../../src/index.js';
+import LightningOutGenerator from '../../src/generators/lightningOutGenerator.js';
+import { getDefaultApiVersion } from '../../src/generators/baseGenerator.js';
+import { nls } from '../../src/i18n/index.js';
 
 async function remove(file: string) {
   await fs.promises.rm(file, { force: true, recursive: true });
@@ -360,6 +361,16 @@ describe('LightningOutGenerator', () => {
         const msg = errorOf(guestOpts({ components: 'c/foo' as unknown as string[] }));
         expect(msg).to.include(nls.localize('InvalidLightningOutComponentsType'));
         expect(msg).to.not.include('c"');
+      });
+      it('includes non-string component and ECA values in the legacy validation messages', () => {
+        const msg = errorOf({
+          ...baseOpts(outputDir),
+          components: [true],
+          eca: { name: 'MyLoApp_ECA', contactEmail: false, callbackUrl: 123 }
+        } as unknown as LightningOutOptions);
+        expect(msg).to.include(nls.localize('InvalidLightningOutComponent', 'true'));
+        expect(msg).to.include(nls.localize('InvalidLightningOutContactEmail', 'false'));
+        expect(msg).to.include(nls.localize('InvalidLightningOutCallbackUrl', '123'));
       });
       it('rejects null site and access on LWR_CORE', () => {
         const msg = errorOf({ ...baseOpts(outputDir), site: null, access: null } as unknown as LightningOutOptions);

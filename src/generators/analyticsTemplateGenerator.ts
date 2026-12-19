@@ -7,7 +7,7 @@
 import * as path from 'path';
 import { nls } from '../i18n/index.js';
 import { CreateUtil, hasOutputDirectory } from '../utils/createUtil.js';
-import { type AnalyticsTemplateOptions } from '../utils/types.js';
+import { type AnalyticsTemplateOptions } from '../utils/simpleGeneratorOptions.js';
 import { BaseGenerator } from './baseGenerator.js';
 
 export default class AnalyticsTemplateGenerator extends BaseGenerator<AnalyticsTemplateOptions> {

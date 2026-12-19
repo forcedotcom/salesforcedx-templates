@@ -1,6 +1,6 @@
 ---
 name: schema-validation
-description: Effect Schema validation for generator options; use when adding or changing runtime validation, decoders, check*/validate* functions, or optionFields schemas in src/utils/types.ts.
+description: Effect Schema validation for generator options; use when editing generator option schemas, decoders, or check*/validate* functions.
 ---
 
 # Schema Validation
@@ -9,24 +9,23 @@ Best practices for validating generator options with Effect Schema. Audience: co
 
 ## Where schemas live
 
-- `src/utils/types.ts`: `optionFields` schemas + `check*` / `decode*` / `validate*Options` functions. Helpers in `src/utils/email.ts` (`contactEmailSchema`, `NO_CONTROL_CHARS`) and `src/utils/lightningOut.ts` (`lightningOutDeveloperName`) — reuse them; don't reimplement email or DeveloperName checks.
-- Public option types derive from the schemas: `Types.Mutable<OptionFields<'<name>'>>`. Never hand-write a parallel option interface.
-- Runtime decoders stay separate from public types: decoders take `unknown` input; public option types stay literal and writable.
+- `src/utils/`: `lightningOut.ts`, `flexipageOptions.ts`, `projectOptions.ts` (Project and Compute), and `simpleGeneratorOptions.ts`. Keep schemas, derived option types, and validators together. `generateRequest.ts` assembles the Effect entry point's request schema.
+- Reuse `contactEmailSchema` and `NO_CONTROL_CHARS` from `email.ts`, and `lightningOutDeveloperName` within `lightningOut.ts`.
+- Derive public option types from schemas; use readonly fields unless a consumer requires writes.
+- Runtime decoders stay separate from public types: decoders take `unknown` input; public option types stay literal.
 - Decode only fields whose runtime contract matches the public schema. Custom template names are validated by template lookup, not by literal schemas.
 - Effect v4 Schema docs: https://effect.website/docs/v4/schema/getting-started (decoding, checks, annotations). This repo pins v4 — ignore `/docs/v3/` pages; APIs differ (`SchemaError`/`Result`, not `ParseError`/`Either`).
 
-## Mutable exported lists — rebuild per call
+## Literal lists
 
-- `Schema.Literals` snapshots its members at construction. `PROJECT_TEMPLATES` and `COMPUTE_LANGUAGES` are exported and mutable, so their schemas must be factories rebuilt on every validation call: `const projectTemplate = () => Schema.Literals(PROJECT_TEMPLATES)`. A module-level schema over a mutable export accepts removed values, rejects added ones, and prints an error listing values the validator itself rejects.
-- Fixed lists (`as const` arrays like `LIGHTNING_OUT_RUNTIMES`, inline literals): module-level schema is fine.
-- Test exported-list validators by mutating the export (`push`/`splice`): added value accepted, removed value rejected, error message lists current values. Restore the export afterwards (pattern: `test/utils/projectTemplates.test.ts`).
+- `Schema.Literals` snapshots its members. Freeze exported lists used by module-level schemas; `as const` alone does not prevent runtime mutation.
 
 ## Optionality and JavaScript callers
 
 - `Schema.optionalKey(T)`: exact optional — key absent, or `T`. Not `T | undefined`. Default for public options.
 - `Schema.optional(T)`: absent, `undefined`, or `T`. Use only where the public type allows an explicit `undefined` (e.g. FlexiPage `secondaryFields`).
 - JavaScript callers pass `null` where TypeScript forbids it. Preserve historical runtime behavior without widening the public TS type: `Schema.optional(Schema.NullOr(flexipageSecondaryFields))`, and keep the generator normalizing `null` to `[]`/absent.
-- Public options are writable (`Types.Mutable<...>`): fields callers mutate need `Schema.mutable` / `Schema.mutableKey` so the decoded type stays writable (e.g. `stringArray`, Lightning Out ECA fields).
+- Project and compute-specific fields remain writable for plugin-templates; shared fields remain readonly.
 
 ## Checks and error messages
 
@@ -41,5 +40,5 @@ Best practices for validating generator options with Effect Schema. Audience: co
 
 - Boundaries: maxLength `n` accepted, `n+1` rejected with the localized message.
 - JavaScript-runtime inputs: explicit `null`, present-`undefined` key, missing key.
-- Exported-list mutation (above).
+- Exported-list immutability (above).
 - Run `pnpm check:effect` and the touched test files (`pnpm exec vitest run <file>`); see the verification skill.

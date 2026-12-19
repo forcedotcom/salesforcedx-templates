@@ -7,8 +7,8 @@
 
 import * as assert from 'node:assert';
 import { describe, it } from 'vitest';
-import { COMPUTE_LANGUAGES, PROJECT_TEMPLATES } from '../../src/index.js';
-import { checkComputeLanguage, checkProjectTemplate } from '../../src/utils/types.js';
+import { COMPUTE_LANGUAGES, PROJECT_TEMPLATES, nls } from '../../src/index.js';
+import { checkComputeLanguage, checkProjectTemplate } from '../../src/utils/projectOptions.js';
 import { BUILT_IN_FULL_TEMPLATES } from '../../src/utils/uiBundleTemplateUtils.js';
 
 describe('PROJECT_TEMPLATES', () => {
@@ -33,25 +33,18 @@ describe('option validation', () => {
       assert.doesNotThrow(() => check(option));
     }
     assert.throws(() => check('unsupported'), {
-      message: `Expected ${options.map((option) => JSON.stringify(option)).join(' | ')}\n  at ["${field}"]`
+      message:
+        field === 'computeLanguage'
+          ? `${nls.localize('InvalidComputeLanguage', 'unsupported', options.join(', '))}\n  at ["${field}"]`
+          : `Expected ${options.map((option) => JSON.stringify(option)).join(' | ')}\n  at ["${field}"]`
     });
   });
 
   it.each([
-    { name: 'project template', options: PROJECT_TEMPLATES, check: checkProjectTemplate },
-    { name: 'compute language', options: COMPUTE_LANGUAGES, check: checkComputeLanguage }
-  ])('uses the current $name choices from the package export', ({ options, check }) => {
-    const [original] = options;
-    assert.doesNotThrow(() => check(original));
-    assert.throws(() => check('custom'));
-
-    // JavaScript consumers can mutate these runtime arrays despite their readonly TypeScript types.
-    Object.assign(options, { 0: 'custom' });
-    try {
-      assert.doesNotThrow(() => check('custom'));
-      assert.throws(() => check(original));
-    } finally {
-      Object.assign(options, { 0: original });
-    }
+    { name: 'project template', options: PROJECT_TEMPLATES },
+    { name: 'compute language', options: COMPUTE_LANGUAGES }
+  ])('keeps the exported $name choices immutable', ({ options }) => {
+    assert.ok(Object.isFrozen(options));
+    assert.throws(() => Object.assign(options, { 0: 'custom' }), TypeError);
   });
 });

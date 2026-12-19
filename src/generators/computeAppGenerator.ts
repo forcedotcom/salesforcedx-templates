@@ -6,7 +6,7 @@
  */
 import * as path from 'path';
 import { ensureComputeForceignore, prepareComputeApp, toComputeAppHost } from '../utils/computeApp.js';
-import { validateComputeAppOptions, type ComputeAppOptions } from '../utils/types.js';
+import { validateComputeAppOptions, type ComputeAppOptions } from '../utils/projectOptions.js';
 import { BaseGenerator } from './baseGenerator.js';
 
 const SFDX_PROJECT_FILE = 'sfdx-project.json';

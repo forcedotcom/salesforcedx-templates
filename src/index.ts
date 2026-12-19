@@ -8,36 +8,32 @@
 export { generators, TemplateService } from './service/templateService.js';
 export { nls, type MessageKey } from './i18n/index.js';
 export { validateCustomTemplate } from './generators/baseGenerator.js';
-export { TemplateType } from './utils/types.js';
+export {
+  TemplateType,
+  type CreateOutput,
+  type GeneratorClass,
+  type GeneratorContext,
+  type Generators,
+  type TemplateOptions
+} from './utils/generatorTypes.js';
+export type { FlexipageOptions } from './utils/flexipageOptions.js';
+export type { ComputeAppOptions, ProjectOptions } from './utils/projectOptions.js';
 export type {
   AnalyticsTemplateOptions,
   ApexClassOptions,
   ApexTriggerOptions,
-  ComputeAppOptions,
-  CreateOutput,
   DigitalExperienceSiteOptions,
-  FlexipageOptions,
-  GeneratorClass,
-  GeneratorContext,
-  Generators,
   LightningAppOptions,
   LightningComponentOptions,
   LightningEventOptions,
   LightningInterfaceOptions,
-  LightningOutAccess,
-  LightningOutEcaOptions,
-  LightningOutGeneratorOptions,
-  LightningOutGuestOptions,
-  LightningOutOptions,
   LightningTestOptions,
-  ProjectOptions,
   StaticResourceOptions,
-  TemplateOptions,
   UIBundleOptions,
   UIEmbeddingOptions,
   VisualforceComponentOptions,
   VisualforcePageOptions
-} from './utils/types.js';
+} from './utils/simpleGeneratorOptions.js';
 export { CreateUtil } from './utils/createUtil.js';
 export {
   UI_EMBEDDING_SANDBOX_TOKENS,
@@ -51,6 +47,11 @@ export {
   isValidComponentRef,
   normalizeHostDomains,
   originToFileToken,
+  type LightningOutAccess,
+  type LightningOutEcaOptions,
+  type LightningOutGeneratorOptions,
+  type LightningOutGuestOptions,
+  type LightningOutOptions,
   type LightningOutRuntime,
   type NormalizedHostDomains
 } from './utils/lightningOut.js';

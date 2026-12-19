@@ -44,6 +44,26 @@ describe('BaseGenerator', () => {
     });
   });
 
+  it('defaults nullish options using the generator cwd and preserves explicit values', async () => {
+    const doWritingStub = vi.spyOn(MyGenerator.prototype, 'doWriting').mockImplementation(() => {});
+    const cwd = path.dirname(process.cwd());
+    const defaults = new MyGenerator(
+      { customProp: true, apiversion: null as unknown as string, outputdir: null as unknown as string },
+      undefined,
+      cwd
+    );
+    await defaults.generate();
+    expect(doWritingStub.mock.calls[0][0]).to.deep.equal({
+      customProp: true,
+      apiversion: API_VERSION,
+      outputdir: cwd
+    });
+
+    const explicit = new MyGenerator({ customProp: true, apiversion: '70.0', outputdir: '' }, undefined, cwd);
+    await explicit.generate();
+    expect(doWritingStub.mock.calls[1][0]).to.deep.equal({ customProp: true, apiversion: '70.0', outputdir: '' });
+  });
+
   it('should call validate options', () => {
     const validateOptionsStub = vi.spyOn(MyGenerator.prototype, 'validateOptions').mockImplementation(() => {});
 

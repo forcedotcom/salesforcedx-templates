@@ -9,7 +9,7 @@
  * Built-in project templates accepted by the project generator.
  * Exposed so consumers (CLI plugins, IDEs) can derive their template choices from a single source of truth.
  */
-export const PROJECT_TEMPLATES = [
+export const PROJECT_TEMPLATES = Object.freeze([
   'standard',
   'empty',
   'analytics',
@@ -22,12 +22,12 @@ export const PROJECT_TEMPLATES = [
   'agent',
   'nativemobile',
   'compute'
-] as const;
+] as const);
 
 /**
  * Languages supported by the compute project template (required when the template is 'compute').
  */
-export const COMPUTE_LANGUAGES = ['node', 'python'] as const;
+export const COMPUTE_LANGUAGES = Object.freeze(['node', 'python'] as const);
 
 export type ComputeLanguage = (typeof COMPUTE_LANGUAGES)[number];
 

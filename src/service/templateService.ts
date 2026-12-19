@@ -5,63 +5,18 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import AnalyticsTemplateGenerator from '../generators/analyticsTemplateGenerator.js';
-import ApexClassGenerator from '../generators/apexClassGenerator.js';
-import ApexTriggerGenerator from '../generators/apexTriggerGenerator.js';
-import ComputeAppGenerator from '../generators/computeAppGenerator.js';
-import DigitalExperienceSiteGenerator from '../generators/digitalExperienceSiteGenerator.js';
-import FlexipageGenerator from '../generators/flexipageGenerator.js';
-import LightningAppGenerator from '../generators/lightningAppGenerator.js';
-import LightningComponentGenerator from '../generators/lightningComponentGenerator.js';
-import LightningEventGenerator from '../generators/lightningEventGenerator.js';
-import LightningInterfaceGenerator from '../generators/lightningInterfaceGenerator.js';
-import LightningOutGenerator from '../generators/lightningOutGenerator.js';
-import LightningTestGenerator from '../generators/lightningTestGenerator.js';
-import ProjectGenerator from '../generators/projectGenerator.js';
-import StaticResourceGenerator from '../generators/staticResourceGenerator.js';
-import UIBundleGenerator from '../generators/uiBundleGenerator.js';
-import UIEmbeddingGenerator from '../generators/uiEmbeddingGenerator.js';
-import VisualforceComponentGenerator from '../generators/visualforceComponentGenerator.js';
-import VisualforcePageGenerator from '../generators/visualforcePageGenerator.js';
+import { Effect, Result, Schema, SchemaIssue } from 'effect';
 import { nls } from '../i18n/index.js';
 import {
+  TemplateType,
   type CreateOutput,
-  type GeneratorClass,
   type GeneratorContext,
-  type TemplateOptions,
-  TemplateType
-} from '../utils/types.js';
+  type TemplateOptions
+} from '../utils/generatorTypes.js';
+import { formatLightningOutValidationError } from '../utils/lightningOut.js';
+import { finishGeneration, startGeneration, TemplateCreateError } from './generateEffect.js';
 
-export const generators = new Map<TemplateType, GeneratorClass<any>>([
-  [TemplateType.AnalyticsTemplate, AnalyticsTemplateGenerator],
-  [TemplateType.ApexClass, ApexClassGenerator],
-  [TemplateType.ApexTrigger, ApexTriggerGenerator],
-  [TemplateType.Flexipage, FlexipageGenerator],
-  [TemplateType.LightningApp, LightningAppGenerator],
-  [TemplateType.LightningComponent, LightningComponentGenerator],
-  [TemplateType.LightningEvent, LightningEventGenerator],
-  [TemplateType.LightningInterface, LightningInterfaceGenerator],
-  [TemplateType.LightningTest, LightningTestGenerator],
-  [TemplateType.DigitalExperienceSite, DigitalExperienceSiteGenerator],
-  [TemplateType.UIEmbedding, UIEmbeddingGenerator],
-  [TemplateType.LightningOut, LightningOutGenerator],
-  [TemplateType.Project, ProjectGenerator],
-  [TemplateType.StaticResource, StaticResourceGenerator],
-  [TemplateType.VisualforceComponent, VisualforceComponentGenerator],
-  [TemplateType.VisualforcePage, VisualforcePageGenerator],
-  [TemplateType.UIBundle, UIBundleGenerator],
-  [TemplateType.ComputeApp, ComputeAppGenerator]
-]);
-
-export function importGenerator<TOptions extends TemplateOptions>(
-  templateType: TemplateType
-): GeneratorClass<TOptions> {
-  const generator = generators.get(templateType);
-  if (!generator) {
-    throw new Error(nls.localize('templateTypeNotFound'));
-  }
-  return generator;
-}
+export { generators, importGenerator } from './generators.js';
 
 /**
  * Template Service
@@ -121,13 +76,37 @@ export class TemplateService {
     templateOptions: TOptions,
     customTemplatesRootPathOrGitRepo?: string
   ): Promise<CreateOutput> {
-    const runOptions = {
-      cwd: this.cwd,
+    const request = {
+      templateType: TemplateType[templateType],
+      options: templateOptions,
       customTemplatesRootPathOrGitRepo
     };
-
-    const Generator = importGenerator(templateType);
-    const instance = new Generator(templateOptions, this._context, this._cwd);
-    return instance.run(runOptions);
+    // The v66 Promise API throws validation errors before returning the generation Promise.
+    const started = Effect.runSync(Effect.result(startGeneration(request, { ...this._context, cwd: this.cwd })));
+    if (Result.isFailure(started)) {
+      if (started.failure instanceof Schema.SchemaError) {
+        const issues = SchemaIssue.makeFormatterStandardSchemaV1()(started.failure.issue).issues;
+        if (issues.some(({ path }) => path?.[0] === 'templateType')) {
+          throw new Error(nls.localize('templateTypeNotFound'));
+        }
+        if (templateType === TemplateType.LightningOut) {
+          throw formatLightningOutValidationError(started.failure, templateOptions);
+        }
+        const issue =
+          templateType === TemplateType.Project
+            ? (issues.find(({ path }) => path?.[1] === 'template') ??
+              issues.find(({ path }) => path?.[1] === 'lwcLanguage') ??
+              issues[0])
+            : templateType === TemplateType.ApexClass
+              ? (issues.find(({ path }) => path?.[1] === 'template') ?? issues[0])
+              : issues[0];
+        throw new Error(issue?.message ?? started.failure.message);
+      }
+      throw started.failure instanceof TemplateCreateError ? started.failure.cause : started.failure;
+    }
+    const result = started.success();
+    return Effect.runPromise(finishGeneration(() => result)).catch((error: unknown) => {
+      throw error instanceof TemplateCreateError ? error.cause : error;
+    });
   }
 }

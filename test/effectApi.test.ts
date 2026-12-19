@@ -7,9 +7,14 @@
 
 import {
   type ApexClassOptions,
+  type ComputeAppOptions,
   type CreateOutput,
+  type FlexipageOptions,
   generators,
+  type LightningOutOptions,
+  type NormalizedHostDomains,
   nls,
+  type ProjectOptions,
   TemplateService,
   TemplateType
 } from '@salesforce/templates';
@@ -19,18 +24,24 @@ import {
   generate,
   type GenerateRequest,
   TemplateCreateError,
+  TemplateTypeSchema,
+  type TemplateType as EffectTemplateType,
   validateCustomTemplate
 } from '@salesforce/templates/effect';
 import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
 import * as SchemaIssue from 'effect/SchemaIssue';
 import assert from 'node:assert/strict';
+import * as nodeFs from 'node:fs';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { DEFAULT_API_VERSION } from '../src/utils/constants.js';
+import { FlexipageOptionsSchema } from '../src/utils/flexipageOptions.js';
+import { decodeGenerateRequest } from '../src/utils/generateRequest.js';
 
 const apexClassOptions: ApexClassOptions = { template: 'DefaultApexClass', classname: 'Example' };
 
@@ -50,11 +61,61 @@ describe('public template entry points', () => {
     await rm(cwd, { recursive: true, force: true });
   });
 
+  it('exposes string template types corresponding to every legacy generator', () => {
+    expectTypeOf<EffectTemplateType>().toEqualTypeOf<typeof TemplateTypeSchema.Type>();
+    expect([...TemplateTypeSchema.literals].sort()).toEqual(
+      Object.keys(TemplateType)
+        .filter((key) => Number.isNaN(Number(key)))
+        .sort()
+    );
+    for (const templateType of TemplateTypeSchema.literals) {
+      expect(generators.has(TemplateType[templateType])).toBe(true);
+    }
+    expect(Schema.is(TemplateTypeSchema)('ApexClass')).toBe(true);
+    expect(Schema.is(TemplateTypeSchema)(TemplateType.ApexClass)).toBe(false);
+    expect(Schema.is(TemplateTypeSchema)('Invalid')).toBe(false);
+  });
+
+  it('keeps generator arrays readonly and project/compute fields writable', () => {
+    expectTypeOf<NormalizedHostDomains>().toEqualTypeOf<{
+      readonly origins: readonly string[];
+      readonly fileTokens: readonly string[];
+    }>();
+    expectTypeOf<FlexipageOptions['secondaryFields']>().toEqualTypeOf<readonly string[] | undefined>();
+    expectTypeOf<LightningOutOptions['hostDomains']>().toEqualTypeOf<readonly string[]>();
+
+    const project: ProjectOptions = {
+      projectname: 'Example',
+      defaultpackagedir: 'force-app',
+      ns: '',
+      template: 'standard',
+      manifest: false,
+      loginurl: 'https://login.salesforce.com'
+    };
+    project.lwcLanguage = 'typescript';
+    project.computeLanguage = 'node';
+    project.computeContactEmail = 'a@b.test';
+    const compute: ComputeAppOptions = { appname: 'Example', computeLanguage: 'node' };
+    compute.computeContactEmail = 'a@b.test';
+    expect(project.computeContactEmail).toBe(compute.computeContactEmail);
+  });
+
+  it('rejects invalid template types in create without looking up a generator', async () => {
+    const getGenerator = vi.spyOn(generators, 'get');
+    // @ts-expect-error JavaScript callers can pass legacy numbers to the Effect API.
+    const program = create(TemplateType.ApexClass, apexClassOptions, { cwd });
+    const error = await Effect.runPromise(Effect.flip(program));
+    expect(error).toBeInstanceOf(TemplateCreateError);
+    expect(error.cause).toBeInstanceOf(Schema.SchemaError);
+    expect(getGenerator).not.toHaveBeenCalled();
+  });
+
   it('creates the same files through the Promise and Effect APIs', async () => {
     const promiseCwd = path.join(cwd, 'promise');
     const effectCwd = path.join(cwd, 'effect');
-    const context = { templatesRootPath: fileURLToPath(new URL('../src/templates', import.meta.url)) };
-    const program = create(TemplateType.ApexClass, apexClassOptions, { cwd: effectCwd, context });
+    const fs = { ...nodeFs, existsSync: vi.fn(nodeFs.existsSync) };
+    const context = { fs, templatesRootPath: fileURLToPath(new URL('../src/templates', import.meta.url)) };
+    const program = create('ApexClass', apexClassOptions, { cwd: effectCwd, context });
     expectTypeOf(program).toEqualTypeOf<Effect.Effect<CreateOutput, TemplateCreateError>>();
     expect(existsSync(effectCwd)).toBe(false);
 
@@ -63,7 +124,10 @@ describe('public template entry points', () => {
     expect(promise).toBeInstanceOf(Promise);
 
     const promiseOutput = await promise;
+    expect(fs.existsSync).toHaveBeenCalled();
+    fs.existsSync.mockClear();
     const effectOutput = await Effect.runPromise(program);
+    expect(fs.existsSync).toHaveBeenCalled();
     expect(effectOutput.outputDir).toBe(effectCwd);
     expect(effectOutput.created).toEqual(promiseOutput.created);
     expect(effectOutput.created).toEqual(['Example.cls', 'Example.cls-meta.xml']);
@@ -74,16 +138,28 @@ describe('public template entry points', () => {
     }
   });
 
+  it('does not repeat generator validation after shared schema validation', async () => {
+    const Generator = generators.get(TemplateType.ApexClass);
+    assert(Generator);
+    const validateOptions = vi.spyOn(Generator.prototype, 'validateOptions');
+    await new TemplateService(path.join(cwd, 'promise')).create(TemplateType.ApexClass, apexClassOptions);
+    await Effect.runPromise(
+      generate({ templateType: 'ApexClass', options: apexClassOptions }, { cwd: path.join(cwd, 'effect') })
+    );
+    expect(validateOptions).not.toHaveBeenCalled();
+  });
+
   it('captures synchronous generator setup errors in the Effect error channel', async () => {
-    const program = create(TemplateType.ApexClass, { ...apexClassOptions, classname: 'Invalid Name' }, { cwd });
+    const program = create('ApexClass', { ...apexClassOptions, classname: 'Invalid Name' }, { cwd });
     const error = await Effect.runPromise(Effect.flip(program));
     expect(error).toBeInstanceOf(TemplateCreateError);
-    expect(error.cause).toEqual(new Error('Name must contain only alphanumeric characters.'));
+    expect(error.cause).toBeInstanceOf(Schema.SchemaError);
+    expect((error.cause as Schema.SchemaError).message).toContain('Name must contain only alphanumeric characters.');
   });
 
   it('captures rejected generation in the Effect error channel', async () => {
     const customTemplatesRootPathOrGitRepo = path.join('test', 'fixtures', 'missing-custom-templates');
-    const program = create(TemplateType.ApexClass, apexClassOptions, { cwd, customTemplatesRootPathOrGitRepo });
+    const program = create('ApexClass', apexClassOptions, { cwd, customTemplatesRootPathOrGitRepo });
     const error = await Effect.runPromise(Effect.flip(program));
     expect(error).toBeInstanceOf(TemplateCreateError);
     expect(error.cause).toEqual(
@@ -105,10 +181,67 @@ describe('public template entry points', () => {
   });
 
   describe('generate', () => {
+    it('decodes default API version and output directory', async () => {
+      const request = await Effect.runPromise(
+        decodeGenerateRequest({ templateType: 'ApexClass', options: apexClassOptions })
+      );
+      expect(request.options.apiversion).toBe(DEFAULT_API_VERSION);
+      expect(request.options.outputdir).toBe(process.cwd());
+    });
+
+    it('ignores compute-only fields for other project templates, as v66 did', async () => {
+      const request = await Effect.runPromise(
+        decodeGenerateRequest({
+          templateType: 'Project',
+          options: {
+            projectname: 'Example',
+            defaultpackagedir: 'force-app',
+            template: 'empty',
+            computeLanguage: 'ruby',
+            computeContactEmail: ''
+          }
+        })
+      );
+      expect(request.options).toHaveProperty('computeLanguage', 'ruby');
+      expect(request.options).toHaveProperty('computeContactEmail', '');
+    });
+
+    it('uses the same compute validation in the Promise and Effect APIs', async () => {
+      const options = {
+        projectname: 'Example',
+        defaultpackagedir: 'force-app',
+        template: 'compute',
+        computeLanguage: 'ruby',
+        outputdir: cwd
+      } as const;
+      const message = "Invalid computeLanguage value: 'ruby'. Must be one of: node, python.";
+      expect(() => new TemplateService(cwd).create(TemplateType.Project, options)).toThrow(message);
+      const error = await Effect.runPromise(Effect.flip(generate({ templateType: 'Project', options })));
+      assert(error instanceof Schema.SchemaError);
+      expect(SchemaIssue.makeFormatterStandardSchemaV1()(error.issue).issues[0]?.message).toBe(message);
+    });
+
+    it.each(['default', 'unknown'])('accepts UI bundle template %s as v66 did', async (template) => {
+      const request = await Effect.runPromise(
+        decodeGenerateRequest({ templateType: 'UIBundle', options: { template, bundlename: 'Example' } })
+      );
+      expect(request.options).toHaveProperty('template', template);
+    });
+
+    it('accepts a trigger without events, as v66 did', async () => {
+      const request = await Effect.runPromise(
+        decodeGenerateRequest({
+          templateType: 'ApexTrigger',
+          options: { template: 'ApexTrigger', triggername: 'Example', sobject: 'Account' }
+        })
+      );
+      expect(request.options).not.toHaveProperty('triggerevents');
+    });
+
     it('infers requests and generates lazily with the default built-in directory', async () => {
       const outputdir = path.join(cwd, 'generated');
       const request = {
-        templateType: TemplateType.LightningOut,
+        templateType: 'LightningOut',
         options: {
           runtime: 'CLWR',
           access: 'guest',
@@ -134,28 +267,200 @@ describe('public template entry points', () => {
       ).toContain('<hostDomain>https://example.com</hostDomain>');
     });
 
+    it('does not validate ignored guest ECA email or callback URL', async () => {
+      const output = await Effect.runPromise(
+        generate({
+          templateType: 'LightningOut',
+          options: {
+            runtime: 'CLWR',
+            access: 'guest',
+            appName: 'Example',
+            eca: { name: 'Example', contactEmail: 'invalid', callbackUrl: 'http://example.com' },
+            outputdir: cwd
+          }
+        })
+      );
+      expect(output.created).toHaveLength(1);
+    });
+
+    it('ignores malformed guest ECA data in both APIs', async () => {
+      const options = {
+        runtime: 'CLWR',
+        access: 'guest',
+        appName: 'Example',
+        apiversion: DEFAULT_API_VERSION,
+        eca: { name: '1bad', contactEmail: 'invalid', callbackUrl: 'http://example.com' }
+      } as const;
+      const promise = await new TemplateService(path.join(cwd, 'promise')).create(TemplateType.LightningOut, options);
+      const effect = await Effect.runPromise(
+        generate({ templateType: 'LightningOut', options }, { cwd: path.join(cwd, 'effect') })
+      );
+      expect(effect.created).toEqual(promise.created);
+      expect(effect.created).toHaveLength(1);
+    });
+
+    it('treats undefined optional Lightning Out fields consistently in both APIs', async () => {
+      const options = {
+        runtime: 'CLWR',
+        access: 'guest',
+        appName: 'Example',
+        site: undefined,
+        components: undefined,
+        hostDomains: undefined,
+        eca: undefined,
+        apiversion: DEFAULT_API_VERSION
+      } as const;
+      const promise = await new TemplateService(path.join(cwd, 'promise')).create(TemplateType.LightningOut, options);
+      const effect = await Effect.runPromise(
+        generate({ templateType: 'LightningOut', options }, { cwd: path.join(cwd, 'effect') })
+      );
+      expect(effect.created).toEqual(promise.created);
+    });
+
+    it.each([
+      {
+        options: { access: 'guest' },
+        message: 'Missing required input(s): appName, runtime.'
+      },
+      {
+        options: {},
+        message:
+          'Missing required input(s): appName, eca.name, runtime, hostDomains, eca.contactEmail, eca.callbackUrl.'
+      },
+      {
+        options: { appName: '', runtime: '', hostDomains: [], eca: { name: '', contactEmail: '', callbackUrl: '' } },
+        message:
+          'Missing required input(s): appName, eca.name, runtime, hostDomains, eca.contactEmail, eca.callbackUrl.'
+      },
+      {
+        options: {
+          appName: 'Example',
+          runtime: 'LWR_CORE',
+          hostDomains: [],
+          eca: { name: 'Example', contactEmail: 'a@b.test', callbackUrl: 'https://example.com' }
+        },
+        message: 'Missing required input(s): hostDomains.'
+      },
+      {
+        options: { appName: 'Example', runtime: 'bad', access: 'guest' },
+        message: 'runtime must be one of: LWR_CORE, CLWR.'
+      },
+      {
+        options: { appName: 'Example', runtime: 'CLWR', access: 'Guest' },
+        message: 'access must be one of: guest, authenticated.'
+      },
+      {
+        options: { appName: null, runtime: 'CLWR', access: 'guest' },
+        message: 'Missing required input(s): appName.'
+      },
+      {
+        options: { appName: 'Example', runtime: null, access: 'guest' },
+        message: 'Missing required input(s): runtime.'
+      },
+      {
+        options: {
+          appName: 'Example',
+          runtime: 'LWR_CORE',
+          site: '',
+          hostDomains: ['https://example.com'],
+          eca: { name: 'Example', contactEmail: 'a@b.test', callbackUrl: 'https://example.com' }
+        },
+        message: 'site applies only to runtime CLWR; remove it for runtime LWR_CORE.'
+      },
+      {
+        options: { appName: 'Example', runtime: 'CLWR', access: 'guest', components: [false] },
+        message:
+          'Invalid component reference "false": expected LWC "namespace-my-component" or "namespace/myComponent", or Aura "namespace:Name".'
+      }
+    ])('reports Lightning Out errors as v66 did: $message', ({ options, message }) => {
+      expect(() => new TemplateService(cwd).create(TemplateType.LightningOut, { ...options, outputdir: cwd })).toThrow(
+        `The Lightning Out definition is invalid:\n  - ${message}`
+      );
+    });
+
+    it('treats null Lightning Out guest fields as absent, as v66 did', async () => {
+      const options = {
+        runtime: 'CLWR',
+        access: 'guest',
+        appName: 'Example',
+        site: null,
+        components: null,
+        hostDomains: null
+      } as const;
+      const promise = await new TemplateService(path.join(cwd, 'promise')).create(TemplateType.LightningOut, {
+        ...options,
+        outputdir: path.join(cwd, 'promise')
+      });
+      const effect = await Effect.runPromise(
+        generate(
+          // @ts-expect-error Exercise v66-compatible JavaScript nulls without widening the public option type.
+          { templateType: 'LightningOut', options: { ...options, outputdir: path.join(cwd, 'effect') } },
+          { cwd: path.join(cwd, 'effect') }
+        )
+      );
+      expect(effect.created).toEqual(promise.created);
+      expect(effect.created).toHaveLength(1);
+    });
+
+    it('uses the supplied working directory, filesystem, and templates root', async () => {
+      const workspace = path.join(cwd, 'workspace');
+      const fs = { ...nodeFs, existsSync: vi.fn(nodeFs.existsSync) };
+      const output = await Effect.runPromise(
+        generate(
+          { templateType: 'ApexClass', options: { ...apexClassOptions, outputdir: 'generated' } },
+          {
+            cwd: workspace,
+            fs,
+            templatesRootPath: fileURLToPath(new URL('../src/templates', import.meta.url))
+          }
+        )
+      );
+      expect(output.outputDir).toBe(path.join(workspace, 'generated'));
+      expect(output.created).toEqual([
+        path.join('generated', 'Example.cls'),
+        path.join('generated', 'Example.cls-meta.xml')
+      ]);
+      expect(fs.existsSync).toHaveBeenCalled();
+    });
+
+    it('preserves the VS Code trigger event string through both APIs', async () => {
+      const options = {
+        template: 'ApexTrigger',
+        triggername: 'Example',
+        sobject: 'Account',
+        triggerevents: 'before insert, after update',
+        outputdir: 'generated'
+      } as const;
+      const promiseCwd = path.join(cwd, 'promise');
+      const effectCwd = path.join(cwd, 'effect');
+      const promise = await new TemplateService(promiseCwd).create(TemplateType.ApexTrigger, options);
+      const effect = await Effect.runPromise(generate({ templateType: 'ApexTrigger', options }, { cwd: effectCwd }));
+      expect(effect.created).toEqual(promise.created);
+      expect(await readFile(path.join(effectCwd, 'generated', 'Example.trigger'), 'utf8')).toContain(
+        '(before insert, after update)'
+      );
+      expect(await readFile(path.join(promiseCwd, 'generated', 'Example.trigger'), 'utf8')).toBe(
+        await readFile(path.join(effectCwd, 'generated', 'Example.trigger'), 'utf8')
+      );
+    });
+
     it('rejects mismatched template/options pairs before looking up a generator or writing files', async () => {
       const getGenerator = vi.spyOn(generators, 'get');
       // @ts-expect-error Apex class options do not belong to an Apex trigger request.
       const program = generate({
-        templateType: TemplateType.ApexTrigger,
+        templateType: 'ApexTrigger',
         options: { ...apexClassOptions, outputdir: path.join(cwd, 'generated') }
       });
       const error = await Effect.runPromise(Effect.flip(program));
-      expect(issuePaths(error)).toEqual([
-        ['options', 'classname'],
-        ['options', 'triggername'],
-        ['options', 'triggerevents'],
-        ['options', 'sobject']
-      ]);
+      expect(issuePaths(error)).toEqual([['options', 'triggername']]);
       expect(getGenerator).not.toHaveBeenCalled();
       expect(await readdir(cwd)).toEqual([]);
     });
 
-    it('collects errors and rejects excess properties at every level of the selected branch', async () => {
+    it('collects errors and ignores excess properties at every level of the selected branch', async () => {
       const getGenerator = vi.spyOn(generators, 'get');
       const request = {
-        templateType: TemplateType.LightningOut,
+        templateType: 'LightningOut',
         options: {
           runtime: 'LWR_CORE',
           appName: 'Invalid Name',
@@ -168,9 +473,7 @@ describe('public template entry points', () => {
       // @ts-expect-error Exercise input from JavaScript with invalid field types.
       const error = await Effect.runPromise(Effect.flip(generate(request)));
       expect(issuePaths(error)).toEqual([
-        ['unexpected'],
         ['options', 'hostDomains', 0],
-        ['options', 'eca', 'extra'],
         ['options', 'eca', 'contactEmail'],
         ['options', 'eca', 'callbackUrl'],
         ['options', 'appName']
@@ -182,21 +485,14 @@ describe('public template entry points', () => {
     it.each([
       {
         request: {
-          templateType: TemplateType.ApexClass,
+          templateType: 'ApexClass',
           options: { template: 'Batchable', classname: 'Example', sobjecttype: 'bad object' }
         },
         paths: [['options', 'sobjecttype']]
       },
       {
         request: {
-          templateType: TemplateType.Flexipage,
-          options: { template: 'RecordPage', flexipagename: 'Example' }
-        },
-        paths: [['options', 'entityName']]
-      },
-      {
-        request: {
-          templateType: TemplateType.LightningOut,
+          templateType: 'LightningOut',
           options: { runtime: 'CLWR', access: 'guest', appName: 'Invalid Name', components: ['not valid'] }
         },
         paths: [
@@ -206,7 +502,7 @@ describe('public template entry points', () => {
       },
       {
         request: {
-          templateType: TemplateType.LightningOut,
+          templateType: 'LightningOut',
           options: {
             runtime: 'CLWR',
             appName: 'Example',
@@ -222,27 +518,8 @@ describe('public template entry points', () => {
       },
       {
         request: {
-          templateType: TemplateType.Project,
-          options: {
-            template: 'compute',
-            projectname: 'No_Underscores',
-            defaultpackagedir: 'force-app',
-            ns: 'example',
-            manifest: false,
-            loginurl: 'https://login.salesforce.com',
-            computeContactEmail: 'not-an-email'
-          }
-        },
-        paths: [
-          ['options', 'projectname'],
-          ['options', 'computeLanguage'],
-          ['options', 'computeContactEmail']
-        ]
-      },
-      {
-        request: {
-          templateType: TemplateType.ComputeApp,
-          options: { appname: 'No_Underscores', computeLanguage: 'node', computeContactEmail: 'not-an-email' }
+          templateType: 'ComputeApp',
+          options: { appname: '9bad', computeLanguage: 'node', computeContactEmail: 'not-an-email' }
         },
         paths: [
           ['options', 'appname'],
@@ -251,21 +528,21 @@ describe('public template entry points', () => {
       },
       {
         request: {
-          templateType: TemplateType.ComputeApp,
+          templateType: 'ComputeApp',
           options: { appname: 'Example', computeLanguage: 'node', computeContactEmail: 'a@b.test' }
         },
         paths: [['options', 'outputdir']]
       },
       {
         request: {
-          templateType: TemplateType.LightningComponent,
+          templateType: 'LightningComponent',
           options: { componentname: 'Example', template: 'default', type: 'lwc', internal: false }
         },
         paths: [['options', 'outputdir']]
       },
       {
         request: {
-          templateType: TemplateType.UIEmbedding,
+          templateType: 'UIEmbedding',
           options: {
             componentname: 'Example',
             src: 'http://example.com',
@@ -282,14 +559,14 @@ describe('public template entry points', () => {
       },
       {
         request: {
-          templateType: TemplateType.StaticResource,
+          templateType: 'StaticResource',
           options: { resourcename: 'Example', contenttype: 'invalid', template: 'empty' }
         },
         paths: [['options', 'contenttype']]
       },
       {
         request: {
-          templateType: TemplateType.DigitalExperienceSite,
+          templateType: 'DigitalExperienceSite',
           options: {
             template: 'Example',
             sitename: 'Example Site',
@@ -316,28 +593,112 @@ describe('public template entry points', () => {
 
     it.each(['ReactBasic', 'rEaCtBaSiC'])('generates the React UI bundle for %s', async (template) => {
       const output = await Effect.runPromise(
-        generate({ templateType: TemplateType.UIBundle, options: { template, bundlename: 'Example', outputdir: cwd } })
+        generate({ templateType: 'UIBundle', options: { template, bundlename: 'Example', outputdir: cwd } })
       );
       expect(await readdir(path.join(output.outputDir, 'Example'))).toContain('package.json');
       expect(await readdir(path.join(output.outputDir, 'Example', 'src'))).toContain('app.tsx');
     });
 
     it('reports an invalid discriminator at templateType', async () => {
-      // @ts-expect-error JavaScript callers can pass strings in place of numeric template types.
-      const program = generate({ templateType: 'ApexClass', options: apexClassOptions });
+      // @ts-expect-error JavaScript callers can pass invalid template types.
+      const program = generate({ templateType: 'Invalid', options: apexClassOptions });
+      const error = await Effect.runPromise(Effect.flip(program));
+      expect(issuePaths(error)).toEqual([['templateType']]);
+    });
+
+    it('requires entityName for RecordPage requests and documents it in the schema', async () => {
+      const request = {
+        templateType: 'Flexipage',
+        options: { template: 'RecordPage', flexipagename: 'Example' }
+      } as const;
+      // @ts-expect-error RecordPage requests require an entityName.
+      const program = generate(request);
+      const error = await Effect.runPromise(Effect.flip(program));
+      expect(issuePaths(error)).toEqual([['options', 'entityName']]);
+      assert(error instanceof Schema.SchemaError);
+      expect(SchemaIssue.makeFormatterStandardSchemaV1()(error.issue).issues[0]?.message).toBe(
+        nls.localize('RecordPageRequiresEntityName')
+      );
+      const annotation = Schema.resolveAnnotations(FlexipageOptionsSchema.cases.RecordPage.fields.entityName);
+      expect(annotation?.description).toContain('Required for RecordPage');
+      expect(annotation?.examples).toEqual(['Account', 'Rental_Property__c']);
+
+      expect({
+        ...request,
+        options: { ...request.options, entityName: 'Account' }
+      } satisfies GenerateRequest).toBeDefined();
+    });
+
+    it('requires a compute language and collects other compute project errors', async () => {
+      const request = {
+        templateType: 'Project',
+        options: {
+          template: 'compute',
+          projectname: '9bad',
+          defaultpackagedir: 'force-app',
+          computeContactEmail: 'not-an-email'
+        }
+      } as const;
+      // @ts-expect-error Compute projects require a language.
+      const error = await Effect.runPromise(Effect.flip(generate(request)));
+      expect(issuePaths(error)).toEqual(
+        expect.arrayContaining([
+          ['options', 'projectname'],
+          ['options', 'computeLanguage'],
+          ['options', 'computeContactEmail']
+        ])
+      );
+    });
+
+    it('rejects an empty RecordPage entityName at its field path', async () => {
+      const error = await Effect.runPromise(
+        Effect.flip(
+          generate({
+            templateType: 'Flexipage',
+            options: { template: 'RecordPage', flexipagename: 'Example', entityName: '' }
+          })
+        )
+      );
+      expect(issuePaths(error)).toEqual([['options', 'entityName']]);
+      assert(error instanceof Schema.SchemaError);
+      expect(SchemaIssue.makeFormatterStandardSchemaV1()(error.issue).issues[0]?.message).toBe(
+        nls.localize('RecordPageRequiresEntityName')
+      );
+    });
+
+    it('rejects a legacy numeric discriminator', async () => {
+      // @ts-expect-error The Effect API accepts string template types, not legacy numeric values.
+      const program = generate({ templateType: TemplateType.ApexClass, options: apexClassOptions });
       const error = await Effect.runPromise(Effect.flip(program));
       expect(issuePaths(error)).toEqual([['templateType']]);
     });
 
     it('keeps template names closed for FlexiPages', async () => {
       const request = {
-        templateType: TemplateType.Flexipage,
+        templateType: 'Flexipage' as const,
         options: { template: 'CustomPage', flexipagename: 'Example', outputdir: cwd },
         customTemplatesRootPathOrGitRepo: cwd
       };
       // @ts-expect-error A custom template root does not add new FlexiPage template names.
       const error = await Effect.runPromise(Effect.flip(generate(request)));
       expect(issuePaths(error)).toEqual([['options', 'template']]);
+    });
+
+    it('reports other FlexiPage errors when the template is invalid', async () => {
+      const request = {
+        templateType: 'Flexipage',
+        options: { template: 'Invalid', flexipagename: 'bad name', secondaryFields: Array(12).fill('Name') },
+        unexpected: true
+      } as const;
+      // @ts-expect-error JavaScript callers can supply an invalid template.
+      const error = await Effect.runPromise(Effect.flip(generate(request)));
+      expect(issuePaths(error)).toEqual(
+        expect.arrayContaining([
+          ['options', 'template'],
+          ['options', 'flexipagename'],
+          ['options', 'secondaryFields']
+        ])
+      );
     });
 
     it('uses the supplied built-in directory and gives matching custom templates precedence', async () => {
@@ -355,17 +716,14 @@ describe('public template entry points', () => {
 
       const outputdir = path.join(cwd, 'generated');
       const builtIn = await Effect.runPromise(
-        generate(
-          { templateType: TemplateType.ApexClass, options: { ...apexClassOptions, outputdir } },
-          { templatesRootPath }
-        )
+        generate({ templateType: 'ApexClass', options: { ...apexClassOptions, outputdir } }, { templatesRootPath })
       );
       expect(await readFile(path.join(builtIn.outputDir, 'Example.cls'), 'utf8')).toBe('built-in Example');
 
       const custom = await Effect.runPromise(
         generate(
           {
-            templateType: TemplateType.ApexClass,
+            templateType: 'ApexClass',
             options: { ...apexClassOptions, outputdir },
             customTemplatesRootPathOrGitRepo
           },
@@ -378,7 +736,7 @@ describe('public template entry points', () => {
       const customOnly = await Effect.runPromise(
         generate(
           {
-            templateType: TemplateType.ApexClass,
+            templateType: 'ApexClass',
             options: { classname: 'Example', template: 'CustomOnly', outputdir },
             customTemplatesRootPathOrGitRepo
           },

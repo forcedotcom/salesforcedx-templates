@@ -201,8 +201,8 @@ importers:
         specifier: 0.1.1
         version: 0.1.1(effect@4.2.0)
       '@salesforce/prettier-config':
-        specifier: ^0.0.4
-        version: 0.0.4
+        specifier: ^0.0.5
+        version: 0.0.5
       '@salesforce/ui-bundle-template-app-angular-template-b2e':
         specifier: ^13.2.1
         version: 13.2.1
@@ -1426,6 +1426,9 @@ packages:
 
   '@salesforce/prettier-config@0.0.4':
     resolution: {integrity: sha512-GBjR7f/jv7rcSrTvNgbkWvOykXg/PZqL7TztylKwaogWdrCbypJE8qEfBy9nILkICrwmDbQApOC8TqoO3bQKSw==}
+
+  '@salesforce/prettier-config@0.0.5':
+    resolution: {integrity: sha512-inVWAPcL0Ryv8Dfyvm3eYB6lUl8zgEEFHMsTgshcLL+Vx396UAcuU8MsGOSnDD7dQ7pBNjfRVojF+312E9Q7mw==}
 
   '@salesforce/ui-bundle-template-app-angular-template-b2e@13.2.1':
     resolution: {integrity: sha512-Qw2WWOLBlnBt/l6EK7k+OaY5FPkmNK1pYK+ES7rbmwY1It6Nl0f4FlwgdpO084EYH1mHgAPI78FWWK0odL1d9g==}
@@ -6237,6 +6240,8 @@ snapshots:
       effect: 4.2.0
 
   '@salesforce/prettier-config@0.0.4': {}
+
+  '@salesforce/prettier-config@0.0.5': {}
 
   '@salesforce/ui-bundle-template-app-angular-template-b2e@13.2.1': {}
 

@@ -20,11 +20,10 @@ Best practices for validating generator options with Effect Schema. Audience: co
 
 - Define choices with `Schema.Literals`; derive public lists from `.literals` and types from `.Type`.
 
-## Optionality and JavaScript callers
+## Optionality
 
 - `Schema.optionalKey(T)`: exact optional — key absent, or `T`. Not `T | undefined`. Default for public options.
 - `Schema.optional(T)`: absent, `undefined`, or `T`. Use only where the public type allows an explicit `undefined` (e.g. FlexiPage `secondaryFields`).
-- JavaScript callers pass `null` where TypeScript forbids it. Preserve historical runtime behavior without widening the public TS type: `Schema.optional(Schema.NullOr(flexipageSecondaryFields))`, and keep the generator normalizing `null` to `[]`/absent.
 - Project and compute-specific fields remain writable for plugin-templates; shared fields remain readonly.
 
 ## Checks and error messages
@@ -39,6 +38,6 @@ Best practices for validating generator options with Effect Schema. Audience: co
 ## Tests
 
 - Boundaries: maxLength `n` accepted, `n+1` rejected with the localized message.
-- JavaScript-runtime inputs: explicit `null`, present-`undefined` key, missing key.
+- Optional inputs: present-`undefined` key and missing key.
 - Exported choices and schema validation remain aligned.
 - Run `pnpm check:effect` and the touched test files (`pnpm exec vitest run <file>`); see the verification skill.

@@ -502,34 +502,10 @@ describe('public template entry points', () => {
         message:
           'Invalid component reference "false": expected LWC "namespace-my-component" or "namespace/myComponent", or Aura "namespace:Name".'
       }
-    ])('reports Lightning Out errors as v66 did: $message', ({ options, message }) => {
+    ])('reports Lightning Out validation errors: $message', ({ options, message }) => {
       expect(() => new TemplateService(cwd).create(TemplateType.LightningOut, { ...options, outputdir: cwd })).toThrow(
         `The Lightning Out definition is invalid:\n  - ${message}`
       );
-    });
-
-    it('treats null Lightning Out guest fields as absent, as v66 did', async () => {
-      const options = {
-        runtime: 'CLWR',
-        access: 'guest',
-        appName: 'Example',
-        site: null,
-        components: null,
-        hostDomains: null
-      } as const;
-      const promise = await new TemplateService(path.join(cwd, 'promise')).create(TemplateType.LightningOut, {
-        ...options,
-        outputdir: path.join(cwd, 'promise')
-      });
-      const effect = await Effect.runPromise(
-        generate(
-          // @ts-expect-error Exercise v66-compatible JavaScript nulls without widening the public option type.
-          { templateType: 'LightningOut', options: { ...options, outputdir: path.join(cwd, 'effect') } },
-          { cwd: path.join(cwd, 'effect') }
-        )
-      );
-      expect(effect.created).toEqual(promise.created);
-      expect(effect.created).toHaveLength(1);
     });
 
     it('uses the supplied working directory, filesystem, and templates root', async () => {

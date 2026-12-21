@@ -5,7 +5,7 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import { Effect, Match, Record, Schema } from 'effect';
+import { Effect, Match, Predicate, Record, Schema } from 'effect';
 import * as path from 'node:path';
 import { FlexipageOptionsSchema, selectFlexipageOptionsSchema } from './flexipageOptions.js';
 import { makeTemplateOptionsSchema } from './generatorTypes.js';
@@ -79,16 +79,7 @@ const requestWithOptions = Schema.Struct({
 export const decodeGenerateRequest = Effect.fnUntraced(function* (input: unknown, cwd?: string) {
   const request = Match.value(input).pipe(
     Match.when(Schema.is(requestWithOptions), (inputWithOptions) => {
-      // v66 treated these null values as absent before validating generator options.
-      const nullishFields = [
-        'apiversion',
-        'outputdir',
-        ...(inputWithOptions.templateType === 'LightningOut' ? ['site', 'access', 'hostDomains', 'components'] : [])
-      ];
-      const options = Record.filter(
-        inputWithOptions.options,
-        (value, key) => value !== undefined && (value !== null || !nullishFields.includes(key))
-      );
+      const options = Record.filter(inputWithOptions.options, Predicate.isNotUndefined);
       if (cwd === undefined) {
         return { ...inputWithOptions, options };
       }

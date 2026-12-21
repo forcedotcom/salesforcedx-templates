@@ -5,7 +5,7 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import { Effect, Match, Schema } from 'effect';
+import { Effect, Match, Record, Schema } from 'effect';
 import * as path from 'node:path';
 import { FlexipageOptionsSchema, selectFlexipageOptionsSchema } from './flexipageOptions.js';
 import { makeTemplateOptionsSchema } from './generatorTypes.js';
@@ -87,10 +87,9 @@ export const decodeGenerateRequest = Effect.fnUntraced(function* (input: unknown
       'outputdir',
       ...(requestedTemplateType === 'LightningOut' ? ['site', 'access', 'hostDomains', 'components'] : [])
     ];
-    options = Object.fromEntries(
-      Object.entries(options).filter(
-        ([key, value]) => value !== undefined && (value !== null || !nullishFields.includes(key))
-      )
+    options = Record.filter(
+      options,
+      (value, key) => value !== undefined && (value !== null || !nullishFields.includes(key))
     );
     if (cwd !== undefined) {
       const outputdir = options.outputdir;

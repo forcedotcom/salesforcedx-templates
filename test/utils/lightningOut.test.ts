@@ -10,17 +10,8 @@ import {
   normalizeHostDomains,
   originToFileToken,
   checkDeveloperName,
-  isValidComponentRef,
-  LIGHTNING_OUT_ACCESS_MODES,
-  LIGHTNING_OUT_RUNTIMES
+  isValidComponentRef
 } from '../../src/utils/lightningOut.js';
-
-describe('Lightning Out choices', () => {
-  it('exports supported runtimes and access modes', () => {
-    expect(LIGHTNING_OUT_RUNTIMES).toEqual(['LWR_CORE', 'CLWR']);
-    expect(LIGHTNING_OUT_ACCESS_MODES).toEqual(['guest', 'authenticated']);
-  });
-});
 
 describe('normalizeHostDomains', () => {
   it('lowercases scheme+host and strips the default https port', () => {

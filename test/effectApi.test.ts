@@ -12,9 +12,9 @@ import {
   type CreateOutput,
   type FlexipageOptions,
   generators,
-  LIGHTNING_OUT_ACCESS_MODES,
-  LIGHTNING_OUT_RUNTIMES,
+  type LightningOutAccess,
   type LightningOutOptions,
+  type LightningOutRuntime,
   type NormalizedHostDomains,
   nls,
   type PROJECT_TEMPLATES,
@@ -96,8 +96,8 @@ describe('public template entry points', () => {
 
   it('keeps generator arrays readonly and project/compute fields writable', () => {
     expectTypeOf<typeof COMPUTE_LANGUAGES>().toEqualTypeOf<readonly ['node', 'python']>();
-    expectTypeOf<typeof LIGHTNING_OUT_RUNTIMES>().toEqualTypeOf<readonly ['LWR_CORE', 'CLWR']>();
-    expectTypeOf<typeof LIGHTNING_OUT_ACCESS_MODES>().toEqualTypeOf<readonly ['guest', 'authenticated']>();
+    expectTypeOf<LightningOutRuntime>().toEqualTypeOf<'LWR_CORE' | 'CLWR'>();
+    expectTypeOf<LightningOutAccess>().toEqualTypeOf<'guest' | 'authenticated'>();
     expectTypeOf<typeof PROJECT_TEMPLATES>().toEqualTypeOf<
       readonly [
         'standard',
@@ -305,7 +305,7 @@ describe('public template entry points', () => {
       expect(request.options).toHaveProperty('computeContactEmail', '');
     });
 
-    it.each(LIGHTNING_OUT_RUNTIMES)('accepts the exported Lightning Out runtime %s', async (runtime) => {
+    it.each(['LWR_CORE', 'CLWR'] as const)('accepts Lightning Out runtime %s', async (runtime) => {
       const request = await Effect.runPromise(
         decodeGenerateRequest({
           templateType: 'LightningOut',
@@ -320,7 +320,7 @@ describe('public template entry points', () => {
       expect(request.options).toHaveProperty('runtime', runtime);
     });
 
-    it.each(LIGHTNING_OUT_ACCESS_MODES)('accepts the exported Lightning Out access mode %s', async (access) => {
+    it.each(['guest', 'authenticated'] as const)('accepts Lightning Out access mode %s', async (access) => {
       const request = await Effect.runPromise(
         decodeGenerateRequest({
           templateType: 'LightningOut',

@@ -15,15 +15,7 @@ import { withTemplateOptions, type TemplateOptions } from './generatorTypes.js';
 const runtimeSchema = Schema.Literals(['LWR_CORE', 'CLWR']);
 const accessSchema = Schema.Literals(['guest', 'authenticated']);
 
-/**
- * Runtimes supported by a Lightning Out 2.0 app.
- * Exposed so CLI plugins can derive their flag `options` list from a single source of truth.
- */
-export const LIGHTNING_OUT_RUNTIMES = runtimeSchema.literals;
 export type LightningOutRuntime = typeof runtimeSchema.Type;
-export const LIGHTNING_OUT_ACCESS_MODES = accessSchema.literals;
-
-/** 'guest' | 'authenticated' — derived from the access schema. */
 export type LightningOutAccess = typeof accessSchema.Type;
 
 const normalizedHostDomainsSchema = Schema.Struct({
@@ -306,9 +298,9 @@ export function selectLightningOutOptionsSchema(request: unknown) {
 
 // The generator decodes the host domains to their canonical origins and filename tokens.
 const annotatedRuntimeSchema = runtimeSchema.annotate({
-  message: nls.localize('InvalidLightningOutRuntime', LIGHTNING_OUT_RUNTIMES.join(', '))
+  message: nls.localize('InvalidLightningOutRuntime', runtimeSchema.literals.join(', '))
 });
-const accessMessage = nls.localize('InvalidLightningOutAccess', LIGHTNING_OUT_ACCESS_MODES.join(', '));
+const accessMessage = nls.localize('InvalidLightningOutAccess', accessSchema.literals.join(', '));
 const annotatedAccessSchema = Schema.optional(accessSchema.annotate({ message: accessMessage })).annotate({
   message: accessMessage
 });

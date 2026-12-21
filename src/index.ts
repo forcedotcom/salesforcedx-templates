@@ -41,8 +41,6 @@ export {
   type UIEmbeddingSandboxToken
 } from './utils/uiEmbedding.js';
 export {
-  LIGHTNING_OUT_RUNTIMES,
-  LIGHTNING_OUT_ACCESS_MODES,
   checkDeveloperName,
   isValidComponentRef,
   normalizeHostDomains,

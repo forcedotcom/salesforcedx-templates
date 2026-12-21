@@ -51,7 +51,7 @@ export function create<TOptions extends CreateParameters[1]>(
   ).pipe(
     Effect.flatMap(finishGeneration),
     Effect.mapError((cause) =>
-      cause instanceof TemplateCreateError
+      Schema.is(TemplateCreateError)(cause)
         ? cause
         : new TemplateCreateError({ message: 'Could not generate template files', cause })
     )

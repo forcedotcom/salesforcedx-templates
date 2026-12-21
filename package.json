@@ -135,7 +135,10 @@
         "src/**/*.ts",
         "src/**/*.json",
         "!src/templates/**",
-        "tsconfig*.json"
+        "tsconfig*.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml"
       ],
       "output": []
     },

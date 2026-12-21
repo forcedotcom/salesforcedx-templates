@@ -9,7 +9,11 @@
     "plugins": [
       {
         "name": "@effect/language-service",
-        "diagnosticSeverity": { "unstableApiUsage": "off", "experimentalApiUsage": "off" }
+        "diagnosticSeverity": {
+          "instanceOfSchema": "error",
+          "unstableApiUsage": "off",
+          "experimentalApiUsage": "off"
+        }
       }
     ]
   },

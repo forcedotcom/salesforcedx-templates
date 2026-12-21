@@ -187,6 +187,19 @@ describe('public template entry points', () => {
     expect(caught).toBe(cause);
   });
 
+  it('preserves the original generator setup error in the Effect API', async () => {
+    const cause = new Error('filesystem unavailable');
+    const fs = {
+      ...nodeFs,
+      existsSync: () => {
+        throw cause;
+      }
+    };
+    const error = await Effect.runPromise(Effect.flip(create('ApexClass', apexClassOptions, { cwd, context: { fs } })));
+    expect(error).toBeInstanceOf(TemplateCreateError);
+    expect(error.cause).toBe(cause);
+  });
+
   it('captures rejected generation in the Effect error channel', async () => {
     const customTemplatesRootPathOrGitRepo = path.join('test', 'fixtures', 'missing-custom-templates');
     const program = create('ApexClass', apexClassOptions, { cwd, customTemplatesRootPathOrGitRepo });
@@ -195,6 +208,9 @@ describe('public template entry points', () => {
     expect(error.cause).toEqual(
       new Error(nls.localize('localCustomTemplateDoNotExist', customTemplatesRootPathOrGitRepo))
     );
+    await expect(
+      new TemplateService(cwd).create(TemplateType.ApexClass, apexClassOptions, customTemplatesRootPathOrGitRepo)
+    ).rejects.toThrow(nls.localize('localCustomTemplateDoNotExist', customTemplatesRootPathOrGitRepo));
   });
 
   it('validates custom templates in the Effect error channel', () => {

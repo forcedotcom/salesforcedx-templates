@@ -5,7 +5,7 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import { Effect, Match, Result, SchemaIssue } from 'effect';
+import { Effect, Match, Result, Schema, SchemaIssue } from 'effect';
 import { nls } from '../i18n/index.js';
 import {
   TemplateType,
@@ -110,7 +110,7 @@ export class TemplateService {
     }
     const result = started.success();
     return Effect.runPromise(finishGeneration(() => result)).catch((error: unknown) => {
-      throw error instanceof TemplateCreateError ? error.cause : error;
+      throw Schema.is(TemplateCreateError)(error) ? error.cause : error;
     });
   }
 }

@@ -12,16 +12,19 @@ import { nls } from '../i18n/index.js';
 import { NO_CONTROL_CHARS, contactEmailSchema } from './email.js';
 import { withTemplateOptions, type TemplateOptions } from './generatorTypes.js';
 
+const runtimeSchema = Schema.Literals(['LWR_CORE', 'CLWR']);
+const accessSchema = Schema.Literals(['guest', 'authenticated']);
+
 /**
  * Runtimes supported by a Lightning Out 2.0 app.
  * Exposed so CLI plugins can derive their flag `options` list from a single source of truth.
  */
-export const LIGHTNING_OUT_RUNTIMES = Object.freeze(['LWR_CORE', 'CLWR'] as const);
-export type LightningOutRuntime = (typeof LIGHTNING_OUT_RUNTIMES)[number];
-export const LIGHTNING_OUT_ACCESS_MODES = Object.freeze(['guest', 'authenticated'] as const);
+export const LIGHTNING_OUT_RUNTIMES = runtimeSchema.literals;
+export type LightningOutRuntime = typeof runtimeSchema.Type;
+export const LIGHTNING_OUT_ACCESS_MODES = accessSchema.literals;
 
-/** 'guest' | 'authenticated' — derived from the runtime list so the two cannot drift. */
-export type LightningOutAccess = (typeof LIGHTNING_OUT_ACCESS_MODES)[number];
+/** 'guest' | 'authenticated' — derived from the access schema. */
+export type LightningOutAccess = typeof accessSchema.Type;
 
 const normalizedHostDomainsSchema = Schema.Struct({
   origins: Schema.Array(Schema.String).annotate({
@@ -193,7 +196,7 @@ type LightningOutBaseOptions = TemplateOptions & typeof lightningOutBase.Type;
 export const isValidComponentRef = Schema.is(lightningOutBase.fields.components.schema.value);
 
 const lightningOutAuthenticated = Schema.Struct({
-  runtime: Schema.Literals(LIGHTNING_OUT_RUNTIMES),
+  runtime: runtimeSchema,
   hostDomains: Schema.Array(Schema.String).annotate({ description: 'HTTP(S) origins allowed to embed the app.' }),
   eca: lightningOutEca
     .pipe(
@@ -219,7 +222,7 @@ const lightningOutAuthenticated = Schema.Struct({
       })
     )
     .annotate({ description: 'External Client Application OAuth settings.' }),
-  access: Schema.optionalKey(Schema.Literals(LIGHTNING_OUT_ACCESS_MODES)).annotate({
+  access: Schema.optionalKey(accessSchema).annotate({
     description: 'CLWR access mode, defaulting to authenticated. LWR_CORE is always authenticated.'
   })
 });
@@ -302,24 +305,26 @@ export function selectLightningOutOptionsSchema(request: unknown) {
 }
 
 // The generator decodes the host domains to their canonical origins and filename tokens.
-const runtimeSchema = Schema.Literals(LIGHTNING_OUT_RUNTIMES).annotate({
+const annotatedRuntimeSchema = runtimeSchema.annotate({
   message: nls.localize('InvalidLightningOutRuntime', LIGHTNING_OUT_RUNTIMES.join(', '))
 });
 const accessMessage = nls.localize('InvalidLightningOutAccess', LIGHTNING_OUT_ACCESS_MODES.join(', '));
-const accessSchema = Schema.Literals(LIGHTNING_OUT_ACCESS_MODES);
+const annotatedAccessSchema = Schema.optional(accessSchema.annotate({ message: accessMessage })).annotate({
+  message: accessMessage
+});
 const isValidAccess = Schema.is(accessSchema);
 const invalidGuestOptions = clwrGuestOptions.pipe(
   Schema.fieldsAssign({
-    runtime: runtimeSchema,
-    access: Schema.optional(accessSchema.annotate({ message: accessMessage })).annotate({ message: accessMessage })
+    runtime: annotatedRuntimeSchema,
+    access: annotatedAccessSchema
   })
 );
 const invalidAuthenticatedOptions = lightningOutAuthenticated.pipe(
   withLightningOutBase,
   withLightningOutAuthentication,
   Schema.fieldsAssign({
-    runtime: runtimeSchema,
-    access: Schema.optional(accessSchema.annotate({ message: accessMessage })).annotate({ message: accessMessage })
+    runtime: annotatedRuntimeSchema,
+    access: annotatedAccessSchema
   })
 );
 const componentsSchema = Schema.Array(
@@ -400,8 +405,8 @@ const clwrGuestSchema = Schema.Struct({
 // Selectors are invalid; check independent fields without guessing the ECA requirements.
 const invalidRuntimeOrAccessSchema = Schema.Struct({
   ...clwrFields,
-  runtime: runtimeSchema,
-  access: Schema.optional(accessSchema.annotate({ message: accessMessage })).annotate({ message: accessMessage }),
+  runtime: annotatedRuntimeSchema,
+  access: annotatedAccessSchema,
   hostDomains: optionalHostDomainsSchema
 });
 const formatIssues = SchemaIssue.makeFormatterDefault();

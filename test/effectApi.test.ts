@@ -7,16 +7,21 @@
 
 import {
   type ApexClassOptions,
+  type COMPUTE_LANGUAGES,
   type ComputeAppOptions,
   type CreateOutput,
   type FlexipageOptions,
   generators,
+  LIGHTNING_OUT_ACCESS_MODES,
+  LIGHTNING_OUT_RUNTIMES,
   type LightningOutOptions,
   type NormalizedHostDomains,
   nls,
+  type PROJECT_TEMPLATES,
   type ProjectOptions,
   TemplateService,
-  TemplateType
+  TemplateType,
+  type UI_EMBEDDING_SANDBOX_TOKENS
 } from '@salesforce/templates';
 import {
   create,
@@ -90,6 +95,41 @@ describe('public template entry points', () => {
   });
 
   it('keeps generator arrays readonly and project/compute fields writable', () => {
+    expectTypeOf<typeof COMPUTE_LANGUAGES>().toEqualTypeOf<readonly ['node', 'python']>();
+    expectTypeOf<typeof LIGHTNING_OUT_RUNTIMES>().toEqualTypeOf<readonly ['LWR_CORE', 'CLWR']>();
+    expectTypeOf<typeof LIGHTNING_OUT_ACCESS_MODES>().toEqualTypeOf<readonly ['guest', 'authenticated']>();
+    expectTypeOf<typeof PROJECT_TEMPLATES>().toEqualTypeOf<
+      readonly [
+        'standard',
+        'empty',
+        'analytics',
+        'reactinternalapp',
+        'reactexternalapp',
+        'angularinternalapp',
+        'angularexternalapp',
+        'vueinternalapp',
+        'vueexternalapp',
+        'agent',
+        'nativemobile',
+        'compute'
+      ]
+    >();
+    expectTypeOf<typeof UI_EMBEDDING_SANDBOX_TOKENS>().toEqualTypeOf<
+      readonly [
+        'allow-forms',
+        'allow-modals',
+        'allow-orientation-lock',
+        'allow-pointer-lock',
+        'allow-popups',
+        'allow-popups-to-escape-sandbox',
+        'allow-presentation',
+        'allow-same-origin',
+        'allow-scripts',
+        'allow-storage-access-by-user-activation',
+        'allow-top-navigation',
+        'allow-top-navigation-by-user-activation'
+      ]
+    >();
     expectTypeOf<NormalizedHostDomains>().toEqualTypeOf<{
       readonly origins: readonly string[];
       readonly fileTokens: readonly string[];
@@ -239,8 +279,8 @@ describe('public template entry points', () => {
     });
 
     it.each([false, true])('normalizes without modifying input (cwd supplied: %s)', async (useCwd) => {
-      const options = Object.freeze({ ...apexClassOptions, apiversion: undefined, outputdir: 'generated' });
-      const input = Object.freeze({ templateType: 'ApexClass', options });
+      const options = { ...apexClassOptions, apiversion: undefined, outputdir: 'generated' };
+      const input = { templateType: 'ApexClass', options };
       const request = await Effect.runPromise(decodeGenerateRequest(input, useCwd ? cwd : undefined));
 
       expect(request.options.outputdir).toBe(useCwd ? path.join(cwd, 'generated') : 'generated');
@@ -263,6 +303,37 @@ describe('public template entry points', () => {
       );
       expect(request.options).toHaveProperty('computeLanguage', 'ruby');
       expect(request.options).toHaveProperty('computeContactEmail', '');
+    });
+
+    it.each(LIGHTNING_OUT_RUNTIMES)('accepts the exported Lightning Out runtime %s', async (runtime) => {
+      const request = await Effect.runPromise(
+        decodeGenerateRequest({
+          templateType: 'LightningOut',
+          options: {
+            runtime,
+            appName: 'Example',
+            hostDomains: ['https://example.com'],
+            eca: { name: 'Example', contactEmail: 'a@b.test', callbackUrl: 'https://example.com' }
+          }
+        })
+      );
+      expect(request.options).toHaveProperty('runtime', runtime);
+    });
+
+    it.each(LIGHTNING_OUT_ACCESS_MODES)('accepts the exported Lightning Out access mode %s', async (access) => {
+      const request = await Effect.runPromise(
+        decodeGenerateRequest({
+          templateType: 'LightningOut',
+          options: {
+            runtime: 'CLWR',
+            access,
+            appName: 'Example',
+            hostDomains: ['https://example.com'],
+            eca: { name: 'Example', contactEmail: 'a@b.test', callbackUrl: 'https://example.com' }
+          }
+        })
+      );
+      expect(request.options).toHaveProperty('access', access);
     });
 
     it('uses the same compute validation in the Promise and Effect APIs', async () => {

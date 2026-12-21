@@ -11,11 +11,9 @@ import { nls } from '../i18n/index.js';
 import { computeAppEcaDirectoryError } from './computeApp.js';
 import { CreateUtil, templateNameError } from './createUtil.js';
 import { withTemplateOptions, type TemplateOptions } from './generatorTypes.js';
-import { COMPUTE_LANGUAGES, PROJECT_TEMPLATES } from './projectTemplates.js';
+import { COMPUTE_LANGUAGES, PROJECT_TEMPLATES, computeLanguages, projectTemplate } from './projectTemplates.js';
 
-const projectTemplate = Schema.Literals(PROJECT_TEMPLATES);
-const nonComputeProjectTemplates = Schema.Literals(PROJECT_TEMPLATES.filter((template) => template !== 'compute'));
-const computeLanguages = Schema.Literals(COMPUTE_LANGUAGES);
+const nonComputeProjectTemplates = projectTemplate.pick(PROJECT_TEMPLATES.filter((template) => template !== 'compute'));
 const lwcLanguages = Schema.Literals(['javascript', 'typescript']);
 const lwcLanguageInput = Schema.String.check(
   Schema.makeFilter((value) =>

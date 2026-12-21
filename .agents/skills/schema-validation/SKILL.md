@@ -18,7 +18,7 @@ Best practices for validating generator options with Effect Schema. Audience: co
 
 ## Literal lists
 
-- `Schema.Literals` snapshots its members. Freeze exported lists used by module-level schemas; `as const` alone does not prevent runtime mutation.
+- Define choices with `Schema.Literals`; derive public lists from `.literals` and types from `.Type`.
 
 ## Optionality and JavaScript callers
 
@@ -40,5 +40,5 @@ Best practices for validating generator options with Effect Schema. Audience: co
 
 - Boundaries: maxLength `n` accepted, `n+1` rejected with the localized message.
 - JavaScript-runtime inputs: explicit `null`, present-`undefined` key, missing key.
-- Exported-list immutability (above).
+- Exported choices and schema validation remain aligned.
 - Run `pnpm check:effect` and the touched test files (`pnpm exec vitest run <file>`); see the verification skill.

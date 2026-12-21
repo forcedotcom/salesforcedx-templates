@@ -39,12 +39,4 @@ describe('option validation', () => {
           : `Expected ${options.map((option) => JSON.stringify(option)).join(' | ')}\n  at ["${field}"]`
     });
   });
-
-  it.each([
-    { name: 'project template', options: PROJECT_TEMPLATES },
-    { name: 'compute language', options: COMPUTE_LANGUAGES }
-  ])('keeps the exported $name choices immutable', ({ options }) => {
-    assert.ok(Object.isFrozen(options));
-    assert.throws(() => Object.assign(options, { 0: 'custom' }), TypeError);
-  });
 });

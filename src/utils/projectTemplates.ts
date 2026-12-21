@@ -5,11 +5,9 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-/**
- * Built-in project templates accepted by the project generator.
- * Exposed so consumers (CLI plugins, IDEs) can derive their template choices from a single source of truth.
- */
-export const PROJECT_TEMPLATES = Object.freeze([
+import { Schema } from 'effect';
+
+export const projectTemplate = Schema.Literals([
   'standard',
   'empty',
   'analytics',
@@ -22,13 +20,18 @@ export const PROJECT_TEMPLATES = Object.freeze([
   'agent',
   'nativemobile',
   'compute'
-] as const);
+]);
+
+export const computeLanguages = Schema.Literals(['node', 'python']);
+
+/** Built-in project templates accepted by the project generator and exposed to CLI plugins and IDEs. */
+export const PROJECT_TEMPLATES = projectTemplate.literals;
 
 /**
  * Languages supported by the compute project template (required when the template is 'compute').
  */
-export const COMPUTE_LANGUAGES = Object.freeze(['node', 'python'] as const);
+export const COMPUTE_LANGUAGES = computeLanguages.literals;
 
-export type ComputeLanguage = (typeof COMPUTE_LANGUAGES)[number];
+export type ComputeLanguage = typeof computeLanguages.Type;
 
-export type ProjectTemplate = (typeof PROJECT_TEMPLATES)[number];
+export type ProjectTemplate = typeof projectTemplate.Type;

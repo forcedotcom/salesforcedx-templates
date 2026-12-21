@@ -8,9 +8,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
-import { TemplateService, TemplateType } from '../../src/index.js';
+import { TemplateService, TemplateType, UI_EMBEDDING_SANDBOX_TOKENS, nls } from '../../src/index.js';
 import UIEmbeddingGenerator from '../../src/generators/uiEmbeddingGenerator.js';
 import { getDefaultApiVersion } from '../../src/generators/baseGenerator.js';
+import { uiEmbeddingSandboxError } from '../../src/utils/uiEmbedding.js';
 
 async function remove(file: string) {
   await fs.promises.rm(file, { force: true, recursive: true });
@@ -176,6 +177,13 @@ describe('UIEmbeddingGenerator', () => {
             internal: true
           })
       ).to.not.throw();
+    });
+
+    it('validates the exported sandbox tokens', () => {
+      expect(uiEmbeddingSandboxError(UI_EMBEDDING_SANDBOX_TOKENS.join('  '))).toBeUndefined();
+      expect(uiEmbeddingSandboxError('allow-scripts invalid')).toBe(
+        nls.localize('InvalidUIEmbeddingSandboxToken', 'invalid', UI_EMBEDDING_SANDBOX_TOKENS.join(', '))
+      );
     });
 
     it('should reject a single-quote character in src (would break the generated JS string)', () => {

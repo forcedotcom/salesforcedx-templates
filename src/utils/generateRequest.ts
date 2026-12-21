@@ -77,29 +77,32 @@ const requestWithOptions = Schema.Struct({
   options: Schema.Record(Schema.String, Schema.Unknown)
 });
 export const decodeGenerateRequest = Effect.fnUntraced(function* (input: unknown, cwd?: string) {
-  let request = input;
-  if (Schema.is(requestWithOptions)(request)) {
-    const { templateType: requestedTemplateType } = request;
-    let options = request.options;
-    // v66 treated these null values as absent before validating generator options.
-    const nullishFields = [
-      'apiversion',
-      'outputdir',
-      ...(requestedTemplateType === 'LightningOut' ? ['site', 'access', 'hostDomains', 'components'] : [])
-    ];
-    options = Record.filter(
-      options,
-      (value, key) => value !== undefined && (value !== null || !nullishFields.includes(key))
-    );
-    if (cwd !== undefined) {
+  const request = Match.value(input).pipe(
+    Match.when(Schema.is(requestWithOptions), (inputWithOptions) => {
+      // v66 treated these null values as absent before validating generator options.
+      const nullishFields = [
+        'apiversion',
+        'outputdir',
+        ...(inputWithOptions.templateType === 'LightningOut' ? ['site', 'access', 'hostDomains', 'components'] : [])
+      ];
+      const options = Record.filter(
+        inputWithOptions.options,
+        (value, key) => value !== undefined && (value !== null || !nullishFields.includes(key))
+      );
+      if (cwd === undefined) {
+        return { ...inputWithOptions, options };
+      }
       const outputdir = options.outputdir;
-      options = {
-        ...options,
-        outputdir: typeof outputdir === 'string' ? path.resolve(cwd, outputdir) : (outputdir ?? cwd)
+      return {
+        ...inputWithOptions,
+        options: {
+          ...options,
+          outputdir: typeof outputdir === 'string' ? path.resolve(cwd, outputdir) : (outputdir ?? cwd)
+        }
       };
-    }
-    request = { ...request, options };
-  }
+    }),
+    Match.orElse(() => input)
+  );
   // Validate the discriminator first so a missing or invalid value is reported at templateType.
   const { templateType } = yield* Schema.decodeUnknownEffect(Schema.Struct({ templateType: TemplateTypeSchema }))(
     request

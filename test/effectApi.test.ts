@@ -219,6 +219,16 @@ describe('public template entry points', () => {
       expect(request.options.outputdir).toBe(process.cwd());
     });
 
+    it.each([false, true])('normalizes without modifying input (cwd supplied: %s)', async (useCwd) => {
+      const options = Object.freeze({ ...apexClassOptions, apiversion: undefined, outputdir: 'generated' });
+      const input = Object.freeze({ templateType: 'ApexClass', options });
+      const request = await Effect.runPromise(decodeGenerateRequest(input, useCwd ? cwd : undefined));
+
+      expect(request.options.outputdir).toBe(useCwd ? path.join(cwd, 'generated') : 'generated');
+      expect(request.options.apiversion).toBe(DEFAULT_API_VERSION);
+      expect(input.options).toEqual({ ...apexClassOptions, apiversion: undefined, outputdir: 'generated' });
+    });
+
     it('ignores compute-only fields for other project templates, as v66 did', async () => {
       const request = await Effect.runPromise(
         decodeGenerateRequest({

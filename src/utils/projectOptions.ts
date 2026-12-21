@@ -43,7 +43,7 @@ const projectTemplateInput = Schema.Unknown.check(
 const projectOptions = Schema.Struct({
   projectname: Schema.String,
   defaultpackagedir: Schema.String,
-  ns: Schema.String.annotate({ description: 'Namespace; `namespace` was reserved by the Yeoman generator.' }),
+  ns: Schema.String.annotate({ description: 'Namespace.' }),
   template: projectTemplate,
   manifest: Schema.Boolean,
   loginurl: Schema.String,

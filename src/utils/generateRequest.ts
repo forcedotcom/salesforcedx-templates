@@ -108,25 +108,12 @@ export const decodeGenerateRequest = Effect.fnUntraced(function* (input: unknown
     request
   );
   const parseOptions = { errors: 'all', onExcessProperty: 'ignore' } as const;
-  if (templateType === 'LightningOut') {
-    const options = selectLightningOutOptionsSchema(request);
-    return yield* Schema.decodeUnknownEffect(generateRequestBranch(templateType, options), parseOptions)(request);
-  }
-  if (templateType === 'ApexClass') {
-    const options = selectApexClassOptionsSchema(request);
-    return yield* Schema.decodeUnknownEffect(generateRequestBranch(templateType, options), parseOptions)(request);
-  }
-  if (templateType === 'Flexipage') {
-    const options = selectFlexipageOptionsSchema(request);
-    return yield* Schema.decodeUnknownEffect(generateRequestBranch(templateType, options), parseOptions)(request);
-  }
-  if (templateType === 'Project') {
-    const options = selectProjectOptionsSchema(request);
-    return yield* Schema.decodeUnknownEffect(generateRequestBranch(templateType, options), parseOptions)(request);
-  }
   const branch = Match.value<TemplateType>(templateType).pipe(
-    Match.when(Match.is(...generateRequestSchema.discriminants), (type) => generateRequestSchema.cases[type]),
-    Match.exhaustive
+    Match.when('LightningOut', (type) => generateRequestBranch(type, selectLightningOutOptionsSchema(request))),
+    Match.when('ApexClass', (type) => generateRequestBranch(type, selectApexClassOptionsSchema(request))),
+    Match.when('Flexipage', (type) => generateRequestBranch(type, selectFlexipageOptionsSchema(request))),
+    Match.when('Project', (type) => generateRequestBranch(type, selectProjectOptionsSchema(request))),
+    Match.orElse((type) => generateRequestSchema.cases[type])
   );
   return yield* Schema.decodeUnknownEffect(branch, parseOptions)(request);
 });

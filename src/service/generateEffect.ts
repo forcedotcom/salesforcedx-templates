@@ -5,8 +5,9 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
+import type { TemplateService } from './templateService.js';
 import { Effect, Schema } from 'effect';
-import { decodeGenerateRequest } from '../utils/generateRequest.js';
+import { decodeGenerateRequest, type GenerateRequest } from '../utils/generateRequest.js';
 import { TemplateType, validatedOptions, type CreateOutput, type GeneratorContext } from '../utils/generatorTypes.js';
 import { importGenerator } from './generators.js';
 
@@ -20,7 +21,18 @@ export type GenerateOptions = GeneratorContext & {
   readonly cwd?: string;
 };
 
-export const startGeneration = Effect.fnUntraced(function* (request: unknown, options?: GenerateOptions) {
+type CreateParameters = Parameters<TemplateService['create']>;
+// The legacy create API accepts the template type and options independently.
+type CreateRequest = {
+  templateType: string;
+  options: CreateParameters[1];
+  customTemplatesRootPathOrGitRepo?: CreateParameters[2];
+};
+
+export const startGeneration = Effect.fnUntraced(function* (
+  request: GenerateRequest | CreateRequest,
+  options?: GenerateOptions
+) {
   const {
     templateType,
     options: templateOptions,

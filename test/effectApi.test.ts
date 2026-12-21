@@ -39,6 +39,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import type { startGeneration } from '../src/service/generateEffect.js';
 import { DEFAULT_API_VERSION } from '../src/utils/constants.js';
 import { FlexipageOptionsSchema } from '../src/utils/flexipageOptions.js';
 import { decodeGenerateRequest } from '../src/utils/generateRequest.js';
@@ -62,6 +63,14 @@ describe('public template entry points', () => {
   });
 
   it('exposes string template types corresponding to every legacy generator', () => {
+    type SharedRequest = Parameters<typeof startGeneration>[0];
+    expectTypeOf<GenerateRequest>().toExtend<SharedRequest>();
+    expectTypeOf<{
+      templateType: string;
+      options: Parameters<TemplateService['create']>[1];
+    }>().toExtend<SharedRequest>();
+    expectTypeOf<string>().not.toExtend<SharedRequest>();
+    expectTypeOf<{ templateType: string }>().not.toExtend<SharedRequest>();
     expectTypeOf<EffectTemplateType>().toEqualTypeOf<typeof TemplateTypeSchema.Type>();
     expect([...TemplateTypeSchema.literals].sort()).toEqual(
       Object.keys(TemplateType)

@@ -82,7 +82,7 @@ export class TemplateService {
       customTemplatesRootPathOrGitRepo
     };
     // The v66 Promise API throws validation errors before returning the generation Promise.
-    const started = Effect.runSync(Effect.result(startGeneration(request, { ...this._context, cwd: this.cwd })));
+    const started = startGeneration(request, { ...this._context, cwd: this.cwd }).pipe(Effect.result, Effect.runSync);
     if (Result.isFailure(started)) {
       throw Match.value(started.failure).pipe(
         Match.tagsExhaustive({

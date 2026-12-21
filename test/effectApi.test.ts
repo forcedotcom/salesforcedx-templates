@@ -117,7 +117,7 @@ describe('public template entry points', () => {
     const getGenerator = vi.spyOn(generators, 'get');
     // @ts-expect-error JavaScript callers can pass legacy numbers to the Effect API.
     const program = create(TemplateType.ApexClass, apexClassOptions, { cwd });
-    const error = await Effect.runPromise(Effect.flip(program));
+    const error = await program.pipe(Effect.flip, Effect.runPromise);
     expect(error).toBeInstanceOf(TemplateCreateError);
     expect(error.cause).toBeInstanceOf(Schema.SchemaError);
     expect(getGenerator).not.toHaveBeenCalled();
@@ -164,7 +164,7 @@ describe('public template entry points', () => {
 
   it('captures synchronous generator setup errors in the Effect error channel', async () => {
     const program = create('ApexClass', { ...apexClassOptions, classname: 'Invalid Name' }, { cwd });
-    const error = await Effect.runPromise(Effect.flip(program));
+    const error = await program.pipe(Effect.flip, Effect.runPromise);
     expect(error).toBeInstanceOf(TemplateCreateError);
     expect(error.cause).toBeInstanceOf(Schema.SchemaError);
     expect((error.cause as Schema.SchemaError).message).toContain('Name must contain only alphanumeric characters.');
@@ -195,7 +195,10 @@ describe('public template entry points', () => {
         throw cause;
       }
     };
-    const error = await Effect.runPromise(Effect.flip(create('ApexClass', apexClassOptions, { cwd, context: { fs } })));
+    const error = await create('ApexClass', apexClassOptions, { cwd, context: { fs } }).pipe(
+      Effect.flip,
+      Effect.runPromise
+    );
     expect(error).toBeInstanceOf(TemplateCreateError);
     expect(error.cause).toBe(cause);
   });
@@ -203,7 +206,7 @@ describe('public template entry points', () => {
   it('captures rejected generation in the Effect error channel', async () => {
     const customTemplatesRootPathOrGitRepo = path.join('test', 'fixtures', 'missing-custom-templates');
     const program = create('ApexClass', apexClassOptions, { cwd, customTemplatesRootPathOrGitRepo });
-    const error = await Effect.runPromise(Effect.flip(program));
+    const error = await program.pipe(Effect.flip, Effect.runPromise);
     expect(error).toBeInstanceOf(TemplateCreateError);
     expect(error.cause).toEqual(
       new Error(nls.localize('localCustomTemplateDoNotExist', customTemplatesRootPathOrGitRepo))
@@ -219,7 +222,7 @@ describe('public template entry points', () => {
     expect(Effect.runSync(valid)).toBeUndefined();
 
     const invalid = validateCustomTemplate('<% while (false) {} %>', 'custom.cls');
-    const error = Effect.runSync(Effect.flip(invalid));
+    const error = invalid.pipe(Effect.flip, Effect.runSync);
     expect(error).toBeInstanceOf(CustomTemplateValidationError);
     expect(error.cause).toEqual(
       new Error('Custom template "custom.cls" contains disallowed code in scriptlet tag: while (false) {}')
@@ -272,7 +275,7 @@ describe('public template entry points', () => {
       } as const;
       const message = "Invalid computeLanguage value: 'ruby'. Must be one of: node, python.";
       expect(() => new TemplateService(cwd).create(TemplateType.Project, options)).toThrow(message);
-      const error = await Effect.runPromise(Effect.flip(generate({ templateType: 'Project', options })));
+      const error = await generate({ templateType: 'Project', options }).pipe(Effect.flip, Effect.runPromise);
       assert(error instanceof Schema.SchemaError);
       expect(SchemaIssue.makeFormatterStandardSchemaV1()(error.issue).issues[0]?.message).toBe(message);
     });
@@ -507,7 +510,7 @@ describe('public template entry points', () => {
         templateType: 'ApexTrigger',
         options: { ...apexClassOptions, outputdir: path.join(cwd, 'generated') }
       });
-      const error = await Effect.runPromise(Effect.flip(program));
+      const error = await program.pipe(Effect.flip, Effect.runPromise);
       expect(issuePaths(error)).toEqual([['options', 'triggername']]);
       expect(getGenerator).not.toHaveBeenCalled();
       expect(await readdir(cwd)).toEqual([]);
@@ -527,7 +530,7 @@ describe('public template entry points', () => {
         unexpected: true
       };
       // @ts-expect-error Exercise input from JavaScript with invalid field types.
-      const error = await Effect.runPromise(Effect.flip(generate(request)));
+      const error = await generate(request).pipe(Effect.flip, Effect.runPromise);
       expect(issuePaths(error)).toEqual([
         ['options', 'hostDomains', 0],
         ['options', 'eca', 'contactEmail'],
@@ -636,9 +639,10 @@ describe('public template entry points', () => {
       'validates $paths before looking up the generator',
       async ({ request, paths }) => {
         const getGenerator = vi.spyOn(generators, 'get');
-        const error = await Effect.runPromise(
-          Effect.flip(generate({ ...request, options: { ...request.options, outputdir: cwd } } as GenerateRequest))
-        );
+        const error = await generate({
+          ...request,
+          options: { ...request.options, outputdir: cwd }
+        } as GenerateRequest).pipe(Effect.flip, Effect.runPromise);
         const actualPaths = issuePaths(error);
         expect(actualPaths).toHaveLength(paths.length);
         expect(actualPaths).toEqual(expect.arrayContaining(paths));
@@ -658,7 +662,7 @@ describe('public template entry points', () => {
     it('reports an invalid discriminator at templateType', async () => {
       // @ts-expect-error JavaScript callers can pass invalid template types.
       const program = generate({ templateType: 'Invalid', options: apexClassOptions });
-      const error = await Effect.runPromise(Effect.flip(program));
+      const error = await program.pipe(Effect.flip, Effect.runPromise);
       expect(issuePaths(error)).toEqual([['templateType']]);
     });
 
@@ -669,7 +673,7 @@ describe('public template entry points', () => {
       } as const;
       // @ts-expect-error RecordPage requests require an entityName.
       const program = generate(request);
-      const error = await Effect.runPromise(Effect.flip(program));
+      const error = await program.pipe(Effect.flip, Effect.runPromise);
       expect(issuePaths(error)).toEqual([['options', 'entityName']]);
       assert(error instanceof Schema.SchemaError);
       expect(SchemaIssue.makeFormatterStandardSchemaV1()(error.issue).issues[0]?.message).toBe(
@@ -696,7 +700,7 @@ describe('public template entry points', () => {
         }
       } as const;
       // @ts-expect-error Compute projects require a language.
-      const error = await Effect.runPromise(Effect.flip(generate(request)));
+      const error = await generate(request).pipe(Effect.flip, Effect.runPromise);
       expect(issuePaths(error)).toEqual(
         expect.arrayContaining([
           ['options', 'projectname'],
@@ -707,14 +711,10 @@ describe('public template entry points', () => {
     });
 
     it('rejects an empty RecordPage entityName at its field path', async () => {
-      const error = await Effect.runPromise(
-        Effect.flip(
-          generate({
-            templateType: 'Flexipage',
-            options: { template: 'RecordPage', flexipagename: 'Example', entityName: '' }
-          })
-        )
-      );
+      const error = await generate({
+        templateType: 'Flexipage',
+        options: { template: 'RecordPage', flexipagename: 'Example', entityName: '' }
+      }).pipe(Effect.flip, Effect.runPromise);
       expect(issuePaths(error)).toEqual([['options', 'entityName']]);
       assert(error instanceof Schema.SchemaError);
       expect(SchemaIssue.makeFormatterStandardSchemaV1()(error.issue).issues[0]?.message).toBe(
@@ -725,7 +725,7 @@ describe('public template entry points', () => {
     it('rejects a legacy numeric discriminator', async () => {
       // @ts-expect-error The Effect API accepts string template types, not legacy numeric values.
       const program = generate({ templateType: TemplateType.ApexClass, options: apexClassOptions });
-      const error = await Effect.runPromise(Effect.flip(program));
+      const error = await program.pipe(Effect.flip, Effect.runPromise);
       expect(issuePaths(error)).toEqual([['templateType']]);
     });
 
@@ -736,7 +736,7 @@ describe('public template entry points', () => {
         customTemplatesRootPathOrGitRepo: cwd
       };
       // @ts-expect-error A custom template root does not add new FlexiPage template names.
-      const error = await Effect.runPromise(Effect.flip(generate(request)));
+      const error = await generate(request).pipe(Effect.flip, Effect.runPromise);
       expect(issuePaths(error)).toEqual([['options', 'template']]);
     });
 
@@ -747,7 +747,7 @@ describe('public template entry points', () => {
         unexpected: true
       } as const;
       // @ts-expect-error JavaScript callers can supply an invalid template.
-      const error = await Effect.runPromise(Effect.flip(generate(request)));
+      const error = await generate(request).pipe(Effect.flip, Effect.runPromise);
       expect(issuePaths(error)).toEqual(
         expect.arrayContaining([
           ['options', 'template'],

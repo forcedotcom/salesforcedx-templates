@@ -143,7 +143,7 @@ function lightningOutDeveloperName(field: string, maxLength: number) {
  * or trailing underscore.
  */
 export function checkDeveloperName(value: string, field: string, maxLength: number): string | undefined {
-  const result = Schema.decodeUnknownResult(Schema.Struct({ [field]: lightningOutDeveloperName(field, maxLength) }))({
+  const result = Schema.decodeResult(Schema.Struct({ [field]: lightningOutDeveloperName(field, maxLength) }))({
     [field]: value
   });
   return Result.isFailure(result) ? result.failure.message : undefined;
@@ -161,21 +161,19 @@ const lightningOutBase = Schema.Struct({
   appName: lightningOutDeveloperName('appName', 64).annotate({
     description: 'LightningOutApp DeveloperName and applicationName (maximum 64 characters).'
   }),
-  components: Schema.optionalKey(
-    Schema.Array(
-      Schema.String.check(
-        Schema.makeFilter((value) =>
-          /^[a-z][a-zA-Z0-9_]*[-:/][A-Za-z][A-Za-z0-9_-]*[A-Za-z0-9]$/.test(value.trim())
-            ? undefined
-            : nls.localize('InvalidLightningOutComponent', value)
-        )
-      )
+  components: Schema.String.check(
+    Schema.makeFilter((value) =>
+      /^[a-z][a-zA-Z0-9_]*[-:/][A-Za-z][A-Za-z0-9_-]*[A-Za-z0-9]$/.test(value.trim())
+        ? undefined
+        : nls.localize('InvalidLightningOutComponent', value)
     )
-  ).annotate({
-    description:
-      'LWC or Aura component references. Checks the Aura-enabled Core format; org-specific Aura preferences are checked at deploy time.',
-    examples: [['c/myComponent', 'c:MyComponent']]
-  }),
+  )
+    .pipe(Schema.Array, Schema.optionalKey)
+    .annotate({
+      description:
+        'LWC or Aura component references. Checks the Aura-enabled Core format; org-specific Aura preferences are checked at deploy time.',
+      examples: [['c/myComponent', 'c:MyComponent']]
+    }),
   site: Schema.optionalKey(
     Schema.String.annotate({ message: nls.localize('InvalidLightningOutSiteName') }).check(
       Schema.isPattern(/\S/, { message: nls.localize('InvalidLightningOutSiteName') }),
@@ -231,7 +229,7 @@ export type LightningOutOptions = LightningOutBaseOptions & typeof lightningOutA
 const lightningOutGuest = Schema.Struct({
   runtime: Schema.Literal('CLWR'),
   access: Schema.Literal('guest'),
-  hostDomains: Schema.optionalKey(Schema.Array(Schema.String)).annotate({
+  hostDomains: Schema.String.pipe(Schema.Array, Schema.optionalKey).annotate({
     description: 'Optional HTTP(S) embed origins, emitted as allowedDomains.'
   }),
   eca: Schema.optionalKey(lightningOutEca).annotate({
@@ -279,7 +277,7 @@ const clwrAuthenticatedOptions = lightningOutAuthenticated.pipe(
 const clwrGuestOptions = lightningOutGuest.pipe(
   withLightningOutBase,
   Schema.fieldsAssign({
-    hostDomains: Schema.optionalKey(withValidHostDomains(lightningOutHostDomains)),
+    hostDomains: lightningOutHostDomains.pipe(withValidHostDomains, Schema.optionalKey),
     eca: Schema.optional(Schema.Unknown)
   })
 );
@@ -487,7 +485,7 @@ export function validateLightningOutOptions(options: LightningOutGeneratorOption
         : access === 'guest'
           ? clwrGuestSchema
           : clwrAuthenticatedSchema;
-  const result = Schema.decodeUnknownResult(schema, { errors: 'all' })(options);
+  const result = Schema.decodeResult(schema, { errors: 'all' })(options);
   if (Result.isFailure(result)) {
     throw new Error(nls.localize('InvalidLightningOutDefinition', `\n${formatIssues(result.failure.issue)}`));
   }

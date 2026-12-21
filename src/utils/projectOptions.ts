@@ -96,7 +96,7 @@ const projectOptionsWithDefaults = projectOptions.pipe(
     ns: Schema.optional(Schema.String),
     manifest: Schema.optional(Schema.Boolean),
     loginurl: Schema.optional(Schema.String),
-    lwcLanguage: Schema.optional(Schema.NullOr(lwcLanguageInput))
+    lwcLanguage: lwcLanguageInput.pipe(Schema.NullOr, Schema.optional)
   })
 );
 const computeProjectOptions = projectOptionsWithDefaults.pipe(

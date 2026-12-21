@@ -70,7 +70,7 @@ const generateRequestSchema = Schema.Union([
   generateRequestBranch('ComputeApp', ComputeAppOptionsSchema)
 ]).pipe(Schema.toTaggedUnion('templateType'));
 
-export type GenerateRequest = Schema.Codec.Encoded<typeof generateRequestSchema>;
+export type GenerateRequest = typeof generateRequestSchema.Encoded;
 
 const requestWithOptions = Schema.Struct({
   templateType: Schema.String,

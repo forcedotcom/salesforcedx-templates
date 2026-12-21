@@ -36,7 +36,7 @@ const flexipageOptions = Schema.Struct({
   secondaryFields: Schema.optional(flexipageSecondaryFields).annotate({
     description: 'RecordPage secondary fields for dynamic highlights.'
   }),
-  detailFields: Schema.optionalKey(Schema.Array(Schema.String)).annotate({
+  detailFields: Schema.String.pipe(Schema.Array, Schema.optionalKey).annotate({
     description: 'RecordPage fields to display in the Details tab.'
   })
 });
@@ -59,7 +59,7 @@ const flexipageOptionsWithDefaults = flexipageOptions.pipe(
         )
       )
       .pipe(Schema.decodeTo(flexipageTemplates)),
-    secondaryFields: Schema.optional(Schema.NullOr(flexipageSecondaryFields))
+    secondaryFields: flexipageSecondaryFields.pipe(Schema.NullOr, Schema.optional)
   })
 );
 const recordPageOptions = flexipageOptionsWithDefaults.pipe(
@@ -100,7 +100,7 @@ export function checkFlexipageTemplate(template: unknown, entityName?: unknown):
 
 const decodeFlexipageSecondaryFields = Schema.decodeUnknownResult(
   // The generator treats null as no fields for JavaScript callers.
-  Schema.Struct({ secondaryFields: Schema.optional(Schema.NullOr(flexipageSecondaryFields)) }),
+  Schema.Struct({ secondaryFields: flexipageSecondaryFields.pipe(Schema.NullOr, Schema.optional) }),
   { reportInput: true }
 );
 const formatFlexipageSecondaryFields = SchemaIssue.makeFormatterStandardSchemaV1({

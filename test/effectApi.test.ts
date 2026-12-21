@@ -170,6 +170,23 @@ describe('public template entry points', () => {
     expect((error.cause as Schema.SchemaError).message).toContain('Name must contain only alphanumeric characters.');
   });
 
+  it('throws the original generator setup error synchronously in the Promise API', () => {
+    const cause = new Error('filesystem unavailable');
+    const fs = {
+      ...nodeFs,
+      existsSync: () => {
+        throw cause;
+      }
+    };
+    let caught: unknown;
+    try {
+      new TemplateService(cwd, { fs }).create(TemplateType.ApexClass, apexClassOptions).catch(() => undefined);
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBe(cause);
+  });
+
   it('captures rejected generation in the Effect error channel', async () => {
     const customTemplatesRootPathOrGitRepo = path.join('test', 'fixtures', 'missing-custom-templates');
     const program = create('ApexClass', apexClassOptions, { cwd, customTemplatesRootPathOrGitRepo });

@@ -5,7 +5,7 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import { Effect, Result, Schema, SchemaIssue } from 'effect';
+import { Effect, Match, Result, SchemaIssue } from 'effect';
 import { nls } from '../i18n/index.js';
 import {
   TemplateType,
@@ -84,25 +84,29 @@ export class TemplateService {
     // The v66 Promise API throws validation errors before returning the generation Promise.
     const started = Effect.runSync(Effect.result(startGeneration(request, { ...this._context, cwd: this.cwd })));
     if (Result.isFailure(started)) {
-      if (started.failure instanceof Schema.SchemaError) {
-        const issues = SchemaIssue.makeFormatterStandardSchemaV1()(started.failure.issue).issues;
-        if (issues.some(({ path }) => path?.[0] === 'templateType')) {
-          throw new Error(nls.localize('templateTypeNotFound'));
-        }
-        if (templateType === TemplateType.LightningOut) {
-          throw formatLightningOutValidationError(started.failure, templateOptions);
-        }
-        const issue =
-          templateType === TemplateType.Project
-            ? (issues.find(({ path }) => path?.[1] === 'template') ??
-              issues.find(({ path }) => path?.[1] === 'lwcLanguage') ??
-              issues[0])
-            : templateType === TemplateType.ApexClass
-              ? (issues.find(({ path }) => path?.[1] === 'template') ?? issues[0])
-              : issues[0];
-        throw new Error(issue?.message ?? started.failure.message);
-      }
-      throw started.failure instanceof TemplateCreateError ? started.failure.cause : started.failure;
+      throw Match.value(started.failure).pipe(
+        Match.tagsExhaustive({
+          SchemaError: (error) => {
+            const issues = SchemaIssue.makeFormatterStandardSchemaV1()(error.issue).issues;
+            if (issues.some(({ path }) => path?.[0] === 'templateType')) {
+              return new Error(nls.localize('templateTypeNotFound'));
+            }
+            if (templateType === TemplateType.LightningOut) {
+              return formatLightningOutValidationError(error, templateOptions);
+            }
+            const issue =
+              templateType === TemplateType.Project
+                ? (issues.find(({ path }) => path?.[1] === 'template') ??
+                  issues.find(({ path }) => path?.[1] === 'lwcLanguage') ??
+                  issues[0])
+                : templateType === TemplateType.ApexClass
+                  ? (issues.find(({ path }) => path?.[1] === 'template') ?? issues[0])
+                  : issues[0];
+            return new Error(issue?.message ?? error.message);
+          },
+          TemplateCreateError: ({ cause }) => cause
+        })
+      );
     }
     const result = started.success();
     return Effect.runPromise(finishGeneration(() => result)).catch((error: unknown) => {

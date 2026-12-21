@@ -28,13 +28,14 @@ The `@salesforce/templates` root and `@salesforce/templates/i18n` both export `n
 `@salesforce/templates/effect` provides lazy Effect v4 APIs. `create` uses the same generator options as the root `TemplateService.create` Promise API.
 
 ```ts
-import { TemplateType } from '@salesforce/templates';
 import { create } from '@salesforce/templates/effect';
 import * as Effect from 'effect/Effect';
 
-const program = create(TemplateType.ApexClass, { template: 'DefaultApexClass', classname: 'Example', outputdir: '.' });
+const program = create('ApexClass', { template: 'DefaultApexClass', classname: 'Example', outputdir: '.' });
 const { created } = await Effect.runPromise(program);
 ```
+
+Effect template types are strings validated by the exported `TemplateTypeSchema`. The Promise API continues to use the numeric `TemplateType` enum.
 
 `create` fails with `TemplateCreateError`. `validateCustomTemplate(content, path)` fails with `CustomTemplateValidationError`. Both retain the original error as `cause`.
 

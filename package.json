@@ -102,6 +102,8 @@
     "build:templates": "wireit",
     "build:copy-templates": "wireit",
     "check:effect": "wireit",
+    "check:effect:src": "wireit",
+    "check:effect:test": "wireit",
     "check:knip": "knip",
     "clean:lib": "shx rm -rf lib && shx rm -rf coverage",
     "commit": "git-cz",
@@ -130,12 +132,32 @@
       "output": []
     },
     "check:effect": {
+      "dependencies": [
+        "check:effect:src",
+        "check:effect:test"
+      ]
+    },
+    "check:effect:src": {
       "command": "effect-tsgo tsc@7.0.2 --noEmit --incremental false -p tsconfig.json",
       "files": [
         "src/**/*.ts",
         "src/**/*.json",
         "!src/templates/**",
-        "tsconfig*.json"
+        "tsconfig*.json",
+        "package.json"
+      ],
+      "output": []
+    },
+    "check:effect:test": {
+      "command": "effect-tsgo tsc@7.0.2 --noEmit --incremental false -p tsconfig.test.json",
+      "dependencies": [
+        "compile"
+      ],
+      "files": [
+        "test/effectApi.test.ts",
+        "test/i18n.test.ts",
+        "tsconfig*.json",
+        "package.json"
       ],
       "output": []
     },

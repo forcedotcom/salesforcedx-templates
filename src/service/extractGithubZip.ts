@@ -40,16 +40,16 @@ export const extractGithubZip = Effect.fn('GithubZip.extract')(function* (
   const fs = yield* FileSystem.FileSystem;
   const selected = Predicate.isUndefined(subtree)
     ? undefined
-    : yield* Schema.decodeUnknownEffect(Schema.StringFromUriComponent)(subtree).pipe(
+    : yield* Schema.decodeEffect(Schema.StringFromUriComponent)(subtree).pipe(
         // Remove one trailing separator, but leave repeated separators invalid.
         Effect.map((value) => value.replace(/([^/])\/$/, '$1')),
-        Effect.flatMap(Schema.decodeUnknownEffect(archivePath))
+        Effect.flatMap(Schema.decodeEffect(archivePath))
       );
   yield* bytes.pipe(
     Stream.pipeThroughChannel(Zip.decode()),
     Stream.runForEach((entry) =>
       Effect.gen(function* () {
-        const validated = yield* Schema.decodeUnknownEffect(archivePath)(entry.header.path);
+        const validated = yield* Schema.decodeEffect(archivePath)(entry.header.path);
         const relative = validated.replace(/\/$/, '').split('/').slice(1).join('/');
         if (Predicate.isNotUndefined(selected) && !relative.startsWith(`${selected}/`)) {
           yield* entry.body.pipe(Stream.runDrain);

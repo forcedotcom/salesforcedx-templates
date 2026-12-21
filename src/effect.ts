@@ -5,26 +5,26 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
+import type { TemplateService } from './service/templateService.js';
+import type { TemplateType } from './utils/templateType.js';
 import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
 import { validateCustomTemplate as validateTemplateContent } from './generators/baseGenerator.js';
-import { importGenerator, TemplateService } from './service/templateService.js';
 import {
-  decodeGenerateRequest,
-  type CreateOutput,
-  type GenerateRequest,
-  type GeneratorContext
-} from './utils/types.js';
+  finishGeneration,
+  startGeneration,
+  TemplateCreateError,
+  type GenerateOptions
+} from './service/generateEffect.js';
+import { type GenerateRequest } from './utils/generateRequest.js';
+import { type CreateOutput } from './utils/generatorTypes.js';
 
-export type { GenerateRequest } from './utils/types.js';
+export type { GenerateRequest } from './utils/generateRequest.js';
+export { TemplateTypeSchema, type TemplateType } from './utils/templateType.js';
+export { TemplateCreateError };
 
 type CreateParameters = Parameters<TemplateService['create']>;
 type TemplateServiceConstructorParameters = ConstructorParameters<typeof TemplateService>;
-
-export class TemplateCreateError extends Schema.TaggedError<TemplateCreateError>()('TemplateCreateError', {
-  message: Schema.String,
-  cause: Schema.Defect()
-}) {}
 
 export class CustomTemplateValidationError extends Schema.TaggedError<CustomTemplateValidationError>()(
   'CustomTemplateValidationError',
@@ -33,7 +33,7 @@ export class CustomTemplateValidationError extends Schema.TaggedError<CustomTemp
 
 /** Generate files when the Effect runs, using the same templates and options as `TemplateService.create`. */
 export function create<TOptions extends CreateParameters[1]>(
-  templateType: CreateParameters[0],
+  templateType: TemplateType,
   templateOptions: TOptions,
   options?: {
     cwd?: TemplateServiceConstructorParameters[0];
@@ -41,38 +41,30 @@ export function create<TOptions extends CreateParameters[1]>(
     customTemplatesRootPathOrGitRepo?: CreateParameters[2];
   }
 ): Effect.Effect<Awaited<ReturnType<TemplateService['create']>>, TemplateCreateError> {
-  return Effect.tryPromise({
-    try: () =>
-      new TemplateService(options?.cwd, options?.context).create(
-        templateType,
-        templateOptions,
-        options?.customTemplatesRootPathOrGitRepo
-      ),
-    catch: (cause) => new TemplateCreateError({ message: 'Could not generate template files', cause })
-  });
+  return startGeneration(
+    {
+      templateType,
+      options: templateOptions,
+      customTemplatesRootPathOrGitRepo: options?.customTemplatesRootPathOrGitRepo
+    },
+    { ...options?.context, cwd: options?.cwd }
+  ).pipe(
+    Effect.flatMap(finishGeneration),
+    Effect.mapError((cause) =>
+      Schema.is(TemplateCreateError)(cause)
+        ? cause
+        : new TemplateCreateError({ message: 'Could not generate template files', cause })
+    )
+  );
 }
 
 /** Validate a generation request and generate files when the Effect runs. */
 export const generate = Effect.fnUntraced(function* (
   request: GenerateRequest,
-  options?: {
-    /** Absolute path to the built-in templates directory. */
-    readonly templatesRootPath?: string;
-  }
+  options?: GenerateOptions
 ): Effect.fn.Return<CreateOutput, Schema.SchemaError | TemplateCreateError> {
-  const {
-    templateType,
-    options: templateOptions,
-    customTemplatesRootPathOrGitRepo
-  } = yield* decodeGenerateRequest(request);
-  const context: GeneratorContext = { templatesRootPath: options?.templatesRootPath };
-  return yield* Effect.tryPromise({
-    try: () => {
-      const Generator = importGenerator(templateType);
-      return new Generator(templateOptions, context).run({ customTemplatesRootPathOrGitRepo });
-    },
-    catch: (cause) => new TemplateCreateError({ message: 'Could not generate template files', cause })
-  });
+  const result = yield* startGeneration(request, options);
+  return yield* finishGeneration(result);
 });
 
 export function validateCustomTemplate(

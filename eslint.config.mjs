@@ -202,8 +202,8 @@ export default defineConfig(
     }
   },
   {
-    // The package entry point exposes named re-exports.
-    files: ['src/index.ts'],
+    // Package entry points expose named re-exports.
+    files: ['src/index.ts', 'src/effect.ts'],
     rules: { 'barrel-files/avoid-barrel-files': 'off' }
   },
   {

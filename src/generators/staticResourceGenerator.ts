@@ -7,7 +7,7 @@
 import { extension } from 'mime-types';
 import * as path from 'path';
 import { CreateUtil } from '../utils/createUtil.js';
-import { staticResourceContentTypeError, type StaticResourceOptions } from '../utils/types.js';
+import { staticResourceContentTypeError, type StaticResourceOptions } from '../utils/simpleGeneratorOptions.js';
 import { BaseGenerator } from './baseGenerator.js';
 
 const EXTENSION_TEMPLATES = ['js', 'css', 'json', 'txt'];

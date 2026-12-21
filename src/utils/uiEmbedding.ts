@@ -5,13 +5,10 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
+import { Schema } from 'effect';
 import { nls } from '../i18n/index.js';
 
-/**
- * W3C-defined iframe sandbox tokens accepted by the UI embedding wrapper template.
- * Exposed so CLI plugins can derive their flag `options` list from a single source of truth.
- */
-export const UI_EMBEDDING_SANDBOX_TOKENS = [
+const sandboxTokenSchema = Schema.Literals([
   'allow-forms',
   'allow-modals',
   'allow-orientation-lock',
@@ -24,10 +21,15 @@ export const UI_EMBEDDING_SANDBOX_TOKENS = [
   'allow-storage-access-by-user-activation',
   'allow-top-navigation',
   'allow-top-navigation-by-user-activation'
-] as const;
+]);
+/**
+ * W3C-defined iframe sandbox tokens accepted by the UI embedding wrapper template.
+ * Exposed so CLI plugins can derive their flag `options` list from a single source of truth.
+ */
+export const UI_EMBEDDING_SANDBOX_TOKENS = sandboxTokenSchema.literals;
 
-export type UIEmbeddingSandboxToken = (typeof UI_EMBEDDING_SANDBOX_TOKENS)[number];
-const validSandboxTokens: ReadonlySet<string> = new Set(UI_EMBEDDING_SANDBOX_TOKENS);
+export type UIEmbeddingSandboxToken = typeof sandboxTokenSchema.Type;
+const isValidSandboxToken = Schema.is(sandboxTokenSchema);
 
 export function uiEmbeddingSrcError(src: string): string | undefined {
   if (!isAllowedUIEmbeddingSrcUrl(src)) return nls.localize('InvalidUIEmbeddingSrcUrl');
@@ -42,7 +44,7 @@ export function uiEmbeddingTitleError(title: string): string | undefined {
 }
 
 export function uiEmbeddingSandboxError(sandbox: string): string | undefined {
-  const invalid = sandbox.split(/\s+/).filter((token) => token && !validSandboxTokens.has(token));
+  const invalid = sandbox.split(/\s+/).filter((token) => token && !isValidSandboxToken(token));
   if (invalid.length) {
     return nls.localize('InvalidUIEmbeddingSandboxToken', invalid.join(', '), UI_EMBEDDING_SANDBOX_TOKENS.join(', '));
   }

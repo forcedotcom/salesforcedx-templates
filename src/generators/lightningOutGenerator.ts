@@ -5,119 +5,25 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import { Result, Schema, SchemaGetter, SchemaIssue } from 'effect';
 import * as path from 'path';
-import { nls } from '../i18n/index.js';
 import {
-  LIGHTNING_OUT_ACCESS_MODES,
-  LIGHTNING_OUT_RUNTIMES,
-  lightningOutCallbackUrlCheck,
-  lightningOutComponentCheck,
-  lightningOutContactEmailCheck,
-  lightningOutDeveloperName,
-  lightningOutHostDomains,
-  lightningOutRequiredHostDomains,
-  lightningOutSiteCheck,
-  normalizeHostDomainsEffect,
+  normalizeHostDomains,
+  validateLightningOutOptions,
+  type LightningOutGeneratorOptions,
   type NormalizedHostDomains
 } from '../utils/lightningOut.js';
-import { type LightningOutGeneratorOptions } from '../utils/types.js';
 import { BaseGenerator } from './baseGenerator.js';
-
-const siteSchema = Schema.Unknown.check(lightningOutSiteCheck);
-const runtimeSchema = Schema.Literals(LIGHTNING_OUT_RUNTIMES).annotate({
-  message: nls.localize('InvalidLightningOutRuntime', LIGHTNING_OUT_RUNTIMES.join(', '))
-});
-const accessMessage = nls.localize('InvalidLightningOutAccess', LIGHTNING_OUT_ACCESS_MODES.join(', '));
-const accessSchema = Schema.Literals(LIGHTNING_OUT_ACCESS_MODES);
-const isValidAccess = Schema.is(accessSchema);
-const componentsSchema = Schema.Array(Schema.Unknown.check(lightningOutComponentCheck));
-const normalizedHostDomainsSchema = Schema.Struct({
-  origins: Schema.mutable(Schema.Array(Schema.String)),
-  fileTokens: Schema.mutable(Schema.Array(Schema.String))
-});
-// The normalized origins need not round-trip: duplicates and spelling variants are discarded.
-const withNormalizedHostDomains = (arraySchema: typeof lightningOutHostDomains) =>
-  arraySchema.pipe(
-    Schema.decodeTo(normalizedHostDomainsSchema, {
-      decode: SchemaGetter.transformEffect(normalizeHostDomainsEffect),
-      encode: SchemaGetter.transform(({ origins }) => origins)
-    })
-  );
-const optionalHostDomainsSchema = Schema.optional(lightningOutHostDomains.pipe(withNormalizedHostDomains)).annotate({
-  message: nls.localize('InvalidLightningOutHostDomainsType')
-});
-const nonEmptyHostDomainsSchema = lightningOutRequiredHostDomains.pipe(withNormalizedHostDomains);
-const eca = Schema.Struct({
-  name: lightningOutDeveloperName('eca.name', 80),
-  contactEmail: Schema.Unknown.check(lightningOutContactEmailCheck),
-  callbackUrl: Schema.Unknown.check(lightningOutCallbackUrlCheck)
-});
-const sharedFields = {
-  appName: lightningOutDeveloperName('appName', 64),
-  components: Schema.optional(componentsSchema).annotate({
-    message: nls.localize('InvalidLightningOutComponentsType')
-  })
-};
-const clwrFields = {
-  ...sharedFields,
-  site: Schema.optional(siteSchema)
-};
-const forbidInLwrCore = (field: string) =>
-  Schema.optionalKey(
-    Schema.Undefined.annotate({
-      message: nls.localize('InvalidLightningOutClwrOnly', field, 'LWR_CORE')
-    })
-  );
-const lwrCoreSchema = Schema.Struct({
-  ...sharedFields,
-  runtime: Schema.Literal('LWR_CORE'),
-  site: forbidInLwrCore('site'),
-  access: forbidInLwrCore('access'),
-  eca,
-  hostDomains: nonEmptyHostDomainsSchema
-});
-const clwrAuthenticatedSchema = Schema.Struct({
-  ...clwrFields,
-  runtime: Schema.Literal('CLWR'),
-  access: Schema.optional(Schema.Literal('authenticated')),
-  eca,
-  hostDomains: nonEmptyHostDomainsSchema
-});
-const clwrGuestSchema = Schema.Struct({
-  ...clwrFields,
-  runtime: Schema.Literal('CLWR'),
-  access: Schema.Literal('guest'),
-  hostDomains: optionalHostDomainsSchema
-});
-// Selectors are invalid; check independent fields without guessing the ECA requirements.
-const invalidRuntimeOrAccessSchema = Schema.Struct({
-  ...clwrFields,
-  runtime: runtimeSchema,
-  access: Schema.optional(accessSchema.annotate({ message: accessMessage })).annotate({ message: accessMessage }),
-  hostDomains: optionalHostDomainsSchema
-});
-const formatIssues = SchemaIssue.makeFormatterDefault();
 
 export default class LightningOutGenerator extends BaseGenerator<LightningOutGeneratorOptions> {
   // validateOptions() initializes this during super(); do not emit a field that resets it afterward.
   declare private normalizedHostDomains: NormalizedHostDomains;
 
   public validateOptions(): void {
-    const { runtime, access } = this.options;
-    const schema =
-      runtime === 'LWR_CORE'
-        ? lwrCoreSchema
-        : runtime !== 'CLWR' || (access !== undefined && !isValidAccess(access))
-          ? invalidRuntimeOrAccessSchema
-          : access === 'guest'
-            ? clwrGuestSchema
-            : clwrAuthenticatedSchema;
-    const result = Schema.decodeUnknownResult(schema, { errors: 'all' })(this.options);
-    if (Result.isFailure(result)) {
-      throw new Error(nls.localize('InvalidLightningOutDefinition', `\n${formatIssues(result.failure.issue)}`));
-    }
-    this.normalizedHostDomains = result.success.hostDomains ?? { origins: [], fileTokens: [] };
+    this.normalizedHostDomains = validateLightningOutOptions(this.options);
+  }
+
+  protected override initializeValidatedOptions(): void {
+    this.normalizedHostDomains = normalizeHostDomains(this.options.hostDomains ?? []);
   }
 
   public async generate(): Promise<void> {

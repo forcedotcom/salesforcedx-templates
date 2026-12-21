@@ -10,8 +10,9 @@ import { Schema } from 'effect';
 // C0/C1 controls, DEL, and the XML 1.0 non-characters U+FFFE/U+FFFF.
 export const NO_CONTROL_CHARS = Schema.isPattern(/^[^\u0000-\u001f\u007f-\u009f\ufffe\uffff]*$/);
 
-export const contactEmailSchema = (message?: string) =>
-  Schema.String.annotate({ message }).check(
-    Schema.isPattern(/^[^@\s]+@[^@\s]+\.[^@\s]+$/, { message }),
-    NO_CONTROL_CHARS.annotate({ message })
-  );
+const isValidContactEmail = Schema.is(
+  Schema.String.check(Schema.isPattern(/^[^@\s]+@[^@\s]+\.[^@\s]+$/), NO_CONTROL_CHARS)
+);
+
+export const contactEmailSchema = (message: (value: string) => string) =>
+  Schema.String.check(Schema.makeFilter((value) => (isValidContactEmail(value) ? undefined : message(value))));

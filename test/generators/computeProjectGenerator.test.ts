@@ -243,11 +243,11 @@ describe('compute project template', () => {
 
     (['node', 'python'] as const).forEach((computeLanguage) => {
       it(`writes the four External Client App files named after the app (${computeLanguage})`, async () => {
-        await createCompute({ computeLanguage, computeContactEmail: 'dev@example.com' });
+        await createCompute({ computeLanguage, computeContactEmail: 'dev&ops@example.com' });
         const source = path.join(projectDir, 'force-app', 'main', 'default');
 
         const eca = read(source, 'externalClientApps', `${APP_NAME}.eca-meta.xml`);
-        expect(eca).to.contain('<contactEmail>dev@example.com</contactEmail>');
+        expect(eca).to.contain('<contactEmail>dev&amp;ops@example.com</contactEmail>');
         expect(eca).to.contain(`<label>${APP_NAME}</label>`);
         expect(read(source, 'extlClntAppGlobalOauthSets', `${APP_NAME}.ecaGlblOauth-meta.xml`)).to.contain(
           `<externalClientApplication>${APP_NAME}</externalClientApplication>`
@@ -275,23 +275,24 @@ describe('compute project template', () => {
       ).to.be.true;
     });
 
-    ['not-an-email', 'a@b', 'a b@example.com', 'a@exa<mple.com', '<x>@example.com', 'dev@exam\u0001ple.com'].forEach(
-      (email) => {
-        it(`rejects the contact email '${email}'`, async () => {
-          await expect(createCompute({ computeLanguage: 'node', computeContactEmail: email })).rejects.toThrow(
-            /Invalid computeContactEmail value\. Must be an email address\.\s+at \["computeContactEmail"\]/
-          );
-          expect(fs.existsSync(projectDir)).to.be.false;
-        });
-      }
-    );
+    it.each([
+      'not-an-email',
+      'a@b',
+      'a b@example.com',
+      ...['\u0001', '\u001f', '\u007f', '\u0080', '\u009f', '\ufffe', '\uffff'].map((c) => `dev@exam${c}ple.com`)
+    ])('rejects the contact email %j', async (email) => {
+      await expect(createCompute({ computeLanguage: 'node', computeContactEmail: email })).rejects.toThrow(
+        `Invalid computeContactEmail value: '${email}'. Must be an email address.`
+      );
+      expect(fs.existsSync(projectDir)).to.be.false;
+    });
   });
 
   describe('validation', () => {
     it('reports the complete first validation error before compute-only errors', async () => {
       await expect(
         createCompute({ lwcLanguage: 'ruby' as ProjectOptions['lwcLanguage'], projectname: '9bad' })
-      ).rejects.toThrow(/Expected "javascript" \| "typescript"\s+at \["lwcLanguage"\]/);
+      ).rejects.toThrow("Invalid lwcLanguage value: 'ruby'. Must be 'javascript' or 'typescript'.");
     });
 
     it('ignores compute-only fields for other project templates', async () => {
@@ -313,16 +314,21 @@ describe('compute project template', () => {
       await expect(
         // @ts-expect-error -- deliberately outside the supported language type
         createCompute({ computeLanguage: 'ruby' })
-      ).rejects.toThrow(/Expected "node" \| "python"\s+at \["computeLanguage"\]/);
+      ).rejects.toThrow("Invalid computeLanguage value: 'ruby'. Must be one of: node, python.");
       expect(fs.existsSync(projectDir)).to.be.false;
     });
 
-    ['my-app', 'my_app', 'My__App', '1App', 'App_', '../evil', 'My App'].forEach((projectname) => {
+    ['my-app', 'My__App', '1App', 'App_', '../evil', 'My App'].forEach((projectname) => {
       it(`rejects the project/app name '${projectname}'`, async () => {
         await expect(createCompute({ computeLanguage: 'node', projectname })).rejects.toThrow(Error);
         expect(fs.existsSync(path.join(OUTPUT_DIR, projectname))).to.be.false;
         expect(fs.existsSync(projectDir)).to.be.false;
       });
+    });
+
+    it('accepts a compute project name with a single underscore as v66 did', async () => {
+      await expect(createCompute({ computeLanguage: 'node', projectname: 'my_app' })).resolves.toBeDefined();
+      expect(fs.existsSync(path.join(OUTPUT_DIR, 'my_app'))).to.be.true;
     });
 
     it('ignores computeLanguage for other templates', async () => {

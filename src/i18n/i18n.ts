@@ -23,7 +23,12 @@ export const messages = {
   ComputeAppNameError:
     'A compute app name can contain only letters and numbers, and must start with a letter, because the deploy rejects anything else.',
   ProjectComputeLanguageRequired: 'The compute template requires computeLanguage. Must be one of: %s.',
-  InvalidComputeContactEmail: 'Invalid computeContactEmail value. Must be an email address.',
+  InvalidComputeContactEmail: "Invalid computeContactEmail value: '%s'. Must be an email address.",
+  InvalidComputeLanguage: "Invalid computeLanguage value: '%s'. Must be one of: %s.",
+  InvalidLwcLanguage: "Invalid lwcLanguage value: '%s'. Must be 'javascript' or 'typescript'.",
+  ComputeAppNameTooLong: 'The app name is %s characters. Use 80 or fewer.',
+  InvalidProjectTemplate: 'Invalid project template: %s. Valid options: %s',
+  InvalidFlexipageTemplate: 'Invalid FlexiPage template "%s". Valid templates are: %s',
   MissingComputeAppsDir:
     "The External Client App files are placed next to the '%s' folder, but the app would be created in %s. Use an output directory named '%s', or leave out the contact email.",
   InvalidMimeType: 'The value of this argument must be a valid MIME type.',
@@ -81,6 +86,7 @@ export const messages = {
   UIEmbeddingBundle: 'A Lightning Web Component that wraps the <lightning-ui-embedding> base component.',
 
   InvalidLightningOutDefinition: 'The Lightning Out definition is invalid:%s',
+  MissingLightningOutInputs: 'Missing required input(s): %s.',
   InvalidLightningOutName:
     'Invalid %s "%s": must be an ASCII developer name (start with a letter; letters, digits, single underscores; no trailing underscore).',
   InvalidLightningOutRuntime: 'runtime must be one of: %s.',

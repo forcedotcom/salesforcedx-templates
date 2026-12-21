@@ -8,6 +8,7 @@
 import { Effect, Match, Schema } from 'effect';
 import * as path from 'node:path';
 import { FlexipageOptionsSchema, selectFlexipageOptionsSchema } from './flexipageOptions.js';
+import { makeTemplateOptionsSchema } from './generatorTypes.js';
 import { LightningOutOptionsSchema, selectLightningOutOptionsSchema } from './lightningOut.js';
 import { ComputeAppOptionsSchema, ProjectOptionsSchema, selectProjectOptionsSchema } from './projectOptions.js';
 import {
@@ -29,14 +30,23 @@ import {
 } from './simpleGeneratorOptions.js';
 import { TemplateTypeSchema, type TemplateType } from './templateType.js';
 
+// The legacy create API accepts the template type and options independently.
+const createRequestSchema = Schema.Struct({
+  templateType: Schema.String,
+  options: makeTemplateOptionsSchema(),
+  customTemplatesRootPathOrGitRepo: Schema.optional(Schema.String)
+});
+
+export type CreateRequest = typeof createRequestSchema.Encoded;
+
 const generateRequestBranch = <const T extends TemplateType, const Options extends Schema.Top>(
   templateType: T,
   options: Options
 ) =>
   Schema.Struct({
+    ...createRequestSchema.fields,
     templateType: Schema.Literal(templateType),
-    options,
-    customTemplatesRootPathOrGitRepo: Schema.optional(Schema.String)
+    options
   });
 
 const generateRequestSchema = Schema.Union([

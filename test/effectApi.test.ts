@@ -42,7 +42,7 @@ import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'v
 import type { startGeneration } from '../src/service/generateEffect.js';
 import { DEFAULT_API_VERSION } from '../src/utils/constants.js';
 import { FlexipageOptionsSchema } from '../src/utils/flexipageOptions.js';
-import { decodeGenerateRequest } from '../src/utils/generateRequest.js';
+import { decodeGenerateRequest, type CreateRequest } from '../src/utils/generateRequest.js';
 
 const apexClassOptions: ApexClassOptions = { template: 'DefaultApexClass', classname: 'Example' };
 
@@ -64,6 +64,10 @@ describe('public template entry points', () => {
 
   it('exposes string template types corresponding to every legacy generator', () => {
     type SharedRequest = Parameters<typeof startGeneration>[0];
+    expectTypeOf<CreateRequest['options']>().toEqualTypeOf<Parameters<TemplateService['create']>[1]>();
+    expectTypeOf<CreateRequest['customTemplatesRootPathOrGitRepo']>().toEqualTypeOf<
+      Parameters<TemplateService['create']>[2]
+    >();
     expectTypeOf<GenerateRequest>().toExtend<SharedRequest>();
     expectTypeOf<{
       templateType: string;

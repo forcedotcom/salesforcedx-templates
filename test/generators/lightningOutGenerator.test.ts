@@ -447,7 +447,7 @@ describe('LightningOutGenerator', () => {
             expect(errorOf(eca({ callbackUrl: bad }))).to.include(nls.localize('InvalidLightningOutCallbackUrl', bad));
           });
         }
-        it.each(['\u0001', '\u007f', '\u0080', '\ufffe', '\uffff'])(
+        it.each(['\u0001', '\u001f', '\u007f', '\u0080', '\u009f', '\ufffe', '\uffff'])(
           'rejects contactEmail containing %j',
           (character) => {
             const contactEmail = `dev@exam${character}ple.com`;
@@ -536,13 +536,16 @@ describe('LightningOutGenerator', () => {
       const result = await templateService.create(
         TemplateType.LightningOut,
         baseOpts(outputDir, {
-          hostDomains: ['https://app.example.com', 'https://portal.example.com:8080']
+          hostDomains: ['https://app.example.com', 'https://portal.example.com:8080'],
+          eca: { ...baseOpts(outputDir).eca, contactEmail: 'dev&ops@example.com' }
         })
       );
       assertFileExists(path.join(outputDir, 'lightningOutApps', 'MyLoApp.lightningOutApp-meta.xml'));
       assertFileExists(path.join(outputDir, 'settings', 'MyDomain.settings-meta.xml'));
       assertFileExists(path.join(outputDir, 'settings', 'Security.settings-meta.xml'));
-      assertFileExists(path.join(outputDir, 'externalClientApps', 'MyLoApp_ECA.eca-meta.xml'));
+      expect(readFileContent(path.join(outputDir, 'externalClientApps', 'MyLoApp_ECA.eca-meta.xml'))).to.contain(
+        '<contactEmail>dev&amp;ops@example.com</contactEmail>'
+      );
       assertFileExists(path.join(outputDir, 'extlClntAppGlobalOauthSets', 'MyLoApp_ECA.ecaGlblOauth-meta.xml'));
       assertFileExists(path.join(outputDir, 'extlClntAppOauthSettings', 'MyLoApp_ECA.ecaOauth-meta.xml'));
       // one CORS file per host domain

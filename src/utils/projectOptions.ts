@@ -10,6 +10,7 @@ import { resolve } from 'node:path';
 import { nls } from '../i18n/index.js';
 import { computeAppEcaDirectoryError } from './computeApp.js';
 import { CreateUtil, templateNameError } from './createUtil.js';
+import { contactEmailSchema } from './email.js';
 import { withTemplateOptions, type TemplateOptions } from './generatorTypes.js';
 import { COMPUTE_LANGUAGES, PROJECT_TEMPLATES, computeLanguages, projectTemplate } from './projectTemplates.js';
 
@@ -79,15 +80,7 @@ const computeAppOptions = Schema.Struct({
 
 export interface ComputeAppOptions extends TemplateOptions, Types.Mutable<typeof computeAppOptions.Type> {}
 
-const computeEmail = Schema.NullOr(Schema.String)
-  .check(
-    Schema.makeFilter((value) =>
-      /^[^\s@<>&"']+@[^\s@<>&"']+\.[^\s@<>&"']+$/.test(String(value))
-        ? undefined
-        : nls.localize('InvalidComputeContactEmail', String(value))
-    )
-  )
-  .pipe(Schema.decodeTo(Schema.String));
+const computeEmail = contactEmailSchema((value) => nls.localize('InvalidComputeContactEmail', value));
 const projectOptionsWithDefaults = projectOptions.pipe(
   withTemplateOptions,
   Schema.fieldsAssign({
@@ -166,9 +159,9 @@ export function checkComputeLanguage(value: unknown): void {
 }
 
 const decodeLwcLanguage = Schema.decodeUnknownSync(Schema.Struct({ lwcLanguage: projectOptions.fields.lwcLanguage }));
-const decodeComputeEmail = Schema.decodeUnknownSync(Schema.Struct({ computeContactEmail: computeEmail }));
+const decodeComputeEmail = Schema.decodeSync(Schema.Struct({ computeContactEmail: computeEmail }));
 function checkComputeEmail(value: string | undefined): void {
-  if (value !== undefined) decodeComputeEmail({ computeContactEmail: String(value) });
+  if (value !== undefined) decodeComputeEmail({ computeContactEmail: value });
 }
 
 const decodeComputeAppName = Schema.decodeUnknownSync(Schema.Struct({ appname: computeAppOptions.fields.appname }));

@@ -33,7 +33,7 @@ Best practices for validating generator options with Effect Schema. Audience: co
 - Feed the localized message into the schema one of three ways: `.annotate({ message })` on the field schema (e.g. `InvalidLightningOutRuntime`), as the `{ message }` option of a check (`Schema.isPattern(re, { message })`, `src/utils/email.ts`), or returned from a `Schema.makeFilter` for cross-field rules (`RecordPageRequiresEntityName`). Derive list-valued messages from the schema's `.literals`.
 - Throwing validators: `Schema.decodeUnknownSync(...)`. When the caller needs the message instead of a throw: `Schema.decodeUnknownResult(...)` + `Result.isFailure` (return `failure.message`, e.g. `checkLightningOutEcaName`). When the message needs the offending input (count/length): decode with `{ reportInput: true }` and format via `SchemaIssue.makeFormatterStandardSchemaV1({ checkHook })` (e.g. `TooManySecondaryFields`).
 - Replacing a hand-written check with a schema must preserve observable behavior: same accept/reject, same message content and field path. Any intended incompatibility is a separate, explicit decision — not cleanup.
-- Match each generator's historical strictness; don't unify blindly. Example: Compute email rejects XML metacharacters (`<>&"'`), Lightning Out email does not.
+- Use `contactEmailSchema` for Compute and Lightning Out contact emails.
 
 ## Tests
 

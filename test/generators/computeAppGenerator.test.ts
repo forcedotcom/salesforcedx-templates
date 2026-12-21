@@ -74,22 +74,18 @@ describe('compute app generator', () => {
     ).rejects.toThrow('The app name is 81 characters. Use 80 or fewer.');
   });
 
-  it.each(['', 'dev&ops@example.com'])('rejects a supplied compute contact email %j', async (computeContactEmail) => {
+  it.each([
+    '',
+    ...['\u0001', '\u001f', '\u007f', '\u0080', '\u009f', '\ufffe', '\uffff'].map((c) => `dev@exam${c}ple.com`)
+  ])('rejects a supplied compute contact email %j', async (computeContactEmail) => {
     await expect(createComputeApp({ computeContactEmail })).rejects.toThrow(
       `Invalid computeContactEmail value: '${computeContactEmail}'. Must be an email address.`
     );
   });
 
-  it.each(['\u0001', '\u007f', '\u0080', '\ufffe', '\uffff'])(
-    'accepts a compute contact email containing %j as v66 did',
-    async (character) => {
-      await expect(createComputeApp({ computeContactEmail: `dev@exam${character}ple.com` })).resolves.toBeDefined();
-    }
-  );
-
   (['node', 'python'] as const).forEach((computeLanguage) => {
     it(`matches the compute project template's ${computeLanguage} app and External Client App in a custom package directory`, async () => {
-      const computeContactEmail = 'dev@example.com';
+      const computeContactEmail = 'dev&ops@example.com';
       await createComputeApp({ computeLanguage, computeContactEmail });
 
       await TemplateService.getInstance().create(TemplateType.Project, {
@@ -109,6 +105,9 @@ describe('compute app generator', () => {
         path.join('extlClntAppOauthSettings', `${APP_NAME}_oauth.ecaOauth-meta.xml`),
         path.join('extlClntAppOauthPolicies', `${APP_NAME}_oauthPlcy.ecaOauthPlcy-meta.xml`)
       ]);
+      expect(read(sourceDir, 'externalClientApps', `${APP_NAME}.eca-meta.xml`)).to.contain(
+        '<contactEmail>dev&amp;ops@example.com</contactEmail>'
+      );
       expect(files).to.deep.equal(listFiles(referenceSource));
       files.forEach((file) => expect(read(sourceDir, file), file).to.equal(read(referenceSource, file)));
     });
@@ -224,7 +223,7 @@ describe('compute app generator', () => {
       );
     });
 
-    ['not-an-email', 'a@b', 'a b@example.com', '<x>@example.com'].forEach((email) => {
+    ['not-an-email', 'a@b', 'a b@example.com'].forEach((email) => {
       it(`rejects the contact email '${email}'`, async () => {
         await expect(createComputeApp({ computeContactEmail: email })).rejects.toThrow(
           `Invalid computeContactEmail value: '${email}'. Must be an email address.`

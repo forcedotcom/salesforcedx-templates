@@ -243,11 +243,11 @@ describe('compute project template', () => {
 
     (['node', 'python'] as const).forEach((computeLanguage) => {
       it(`writes the four External Client App files named after the app (${computeLanguage})`, async () => {
-        await createCompute({ computeLanguage, computeContactEmail: 'dev@example.com' });
+        await createCompute({ computeLanguage, computeContactEmail: 'dev&ops@example.com' });
         const source = path.join(projectDir, 'force-app', 'main', 'default');
 
         const eca = read(source, 'externalClientApps', `${APP_NAME}.eca-meta.xml`);
-        expect(eca).to.contain('<contactEmail>dev@example.com</contactEmail>');
+        expect(eca).to.contain('<contactEmail>dev&amp;ops@example.com</contactEmail>');
         expect(eca).to.contain(`<label>${APP_NAME}</label>`);
         expect(read(source, 'extlClntAppGlobalOauthSets', `${APP_NAME}.ecaGlblOauth-meta.xml`)).to.contain(
           `<externalClientApplication>${APP_NAME}</externalClientApplication>`
@@ -275,13 +275,16 @@ describe('compute project template', () => {
       ).to.be.true;
     });
 
-    ['not-an-email', 'a@b', 'a b@example.com', 'a@exa<mple.com', '<x>@example.com'].forEach((email) => {
-      it(`rejects the contact email '${email}'`, async () => {
-        await expect(createCompute({ computeLanguage: 'node', computeContactEmail: email })).rejects.toThrow(
-          `Invalid computeContactEmail value: '${email}'. Must be an email address.`
-        );
-        expect(fs.existsSync(projectDir)).to.be.false;
-      });
+    it.each([
+      'not-an-email',
+      'a@b',
+      'a b@example.com',
+      ...['\u0001', '\u001f', '\u007f', '\u0080', '\u009f', '\ufffe', '\uffff'].map((c) => `dev@exam${c}ple.com`)
+    ])('rejects the contact email %j', async (email) => {
+      await expect(createCompute({ computeLanguage: 'node', computeContactEmail: email })).rejects.toThrow(
+        `Invalid computeContactEmail value: '${email}'. Must be an email address.`
+      );
+      expect(fs.existsSync(projectDir)).to.be.false;
     });
   });
 

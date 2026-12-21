@@ -147,7 +147,9 @@ export function checkDeveloperName(value: string, field: string, maxLength: numb
 const ecaName = lightningOutDeveloperName('eca.name', 80);
 const lightningOutEca = Schema.Struct({
   name: ecaName.annotate({ description: 'External Client App DeveloperName (maximum 80 characters).' }),
-  contactEmail: Schema.String.annotate({ description: 'External Client App contact email.' }),
+  contactEmail: contactEmailSchema((value) => nls.localize('InvalidLightningOutContactEmail', value)).annotate({
+    description: 'External Client App contact email.'
+  }),
   callbackUrl: Schema.String.annotate({ description: 'Absolute HTTPS callback or redirect URL.' })
 });
 export type LightningOutEcaOptions = typeof lightningOutEca.Type;
@@ -193,11 +195,6 @@ const lightningOutAuthenticated = Schema.Struct({
   eca: lightningOutEca
     .pipe(
       Schema.fieldsAssign({
-        contactEmail: lightningOutEca.fields.contactEmail.check(
-          Schema.makeFilter((value) =>
-            Schema.is(contactEmailSchema())(value) ? undefined : nls.localize('InvalidLightningOutContactEmail', value)
-          )
-        ),
         callbackUrl: lightningOutEca.fields.callbackUrl.check(
           Schema.makeFilter((value) =>
             Schema.is(

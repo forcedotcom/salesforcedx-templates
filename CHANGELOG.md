@@ -1,3 +1,7 @@
+## [67.1.2](https://github.com/forcedotcom/salesforcedx-templates/compare/67.1.1...67.1.2) (2026-12-28)
+
+
+
 ## [67.1.1](https://github.com/forcedotcom/salesforcedx-templates/compare/67.1.0...67.1.1) (2026-12-17)
 
 

@@ -94,7 +94,8 @@ describe('public template entry points', () => {
     expect(Schema.is(TemplateTypeSchema)('Invalid')).toBe(false);
   });
 
-  it('keeps generator arrays readonly and project/compute fields writable', () => {
+  // eslint-disable-next-line vitest/expect-expect -- These assertions are checked by TypeScript.
+  it('keeps generator arrays and project/compute fields readonly', () => {
     expectTypeOf<typeof COMPUTE_LANGUAGES>().toEqualTypeOf<readonly ['node', 'python']>();
     expectTypeOf<LightningOutRuntime>().toEqualTypeOf<'LWR_CORE' | 'CLWR'>();
     expectTypeOf<LightningOutAccess>().toEqualTypeOf<'guest' | 'authenticated'>();
@@ -137,20 +138,8 @@ describe('public template entry points', () => {
     expectTypeOf<FlexipageOptions['secondaryFields']>().toEqualTypeOf<readonly string[] | undefined>();
     expectTypeOf<LightningOutOptions['hostDomains']>().toEqualTypeOf<readonly string[]>();
 
-    const project: ProjectOptions = {
-      projectname: 'Example',
-      defaultpackagedir: 'force-app',
-      ns: '',
-      template: 'standard',
-      manifest: false,
-      loginurl: 'https://login.salesforce.com'
-    };
-    project.lwcLanguage = 'typescript';
-    project.computeLanguage = 'node';
-    project.computeContactEmail = 'a@b.test';
-    const compute: ComputeAppOptions = { appname: 'Example', computeLanguage: 'node' };
-    compute.computeContactEmail = 'a@b.test';
-    expect(project.computeContactEmail).toBe(compute.computeContactEmail);
+    expectTypeOf<ProjectOptions>().branded.toEqualTypeOf<Readonly<ProjectOptions>>();
+    expectTypeOf<ComputeAppOptions>().branded.toEqualTypeOf<Readonly<ComputeAppOptions>>();
   });
 
   it('rejects invalid template types in create without looking up a generator', async () => {

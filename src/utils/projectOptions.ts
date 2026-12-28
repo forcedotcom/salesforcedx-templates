@@ -5,7 +5,7 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import { Effect, Schema, type Types } from 'effect';
+import { Effect, Schema } from 'effect';
 import { resolve } from 'node:path';
 import { nls } from '../i18n/index.js';
 import { computeAppEcaDirectoryError } from './computeApp.js';
@@ -57,7 +57,7 @@ const projectOptions = Schema.Struct({
   })
 });
 
-export interface ProjectOptions extends TemplateOptions, Types.Mutable<typeof projectOptions.Type> {}
+export type ProjectOptions = TemplateOptions & typeof projectOptions.Type;
 
 const computeAppOptions = Schema.Struct({
   appname: Schema.String.check(
@@ -78,7 +78,7 @@ const computeAppOptions = Schema.Struct({
   })
 });
 
-export interface ComputeAppOptions extends TemplateOptions, Types.Mutable<typeof computeAppOptions.Type> {}
+export type ComputeAppOptions = TemplateOptions & typeof computeAppOptions.Type;
 
 const computeEmail = contactEmailSchema((value) => nls.localize('InvalidComputeContactEmail', value));
 const projectOptionsWithDefaults = projectOptions.pipe(

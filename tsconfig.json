@@ -142,7 +142,10 @@
           "schemaUnionOfLiterals": "error",
           "typeUnionToSchemaUnion": "error",
           "unsafeEffectTypeAssertion": "error",
-          "deterministicKeys": "error"
+          "deterministicKeys": "error",
+          "emptySchemaStructInTool": "error",
+          "optionMatchToCombinator": "error",
+          "optionMatchBooleanToPredicate": "error"
         },
         "overrides": [
           {

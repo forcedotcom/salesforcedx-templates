@@ -1,3 +1,12 @@
+## [67.1.3](https://github.com/forcedotcom/salesforcedx-templates/compare/67.1.2...67.1.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** bump @salesforce/vscode-i18n to 68.0.0 - W-25502814 ([#1058](https://github.com/forcedotcom/salesforcedx-templates/issues/1058)) ([130dd22](https://github.com/forcedotcom/salesforcedx-templates/commit/130dd22420ca7880842d0a80e1cb481fb78c82ca))
+
+
+
 ## [67.1.2](https://github.com/forcedotcom/salesforcedx-templates/compare/67.1.1...67.1.2) (2026-12-28)
 
 
